@@ -1,0 +1,19 @@
+model Event {
+  id        String   @id @default(uuid(7))
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  type        EventType
+  referenceId String?
+  extraData   Json
+}
+
+enum EventType {
+  TASK_CREATED
+  TASK_UPDATED
+  PROVIDER_STATUS_UPDATED
+  PROVIDER_CONFIG_UPDATED
+  TARGET_STATUS_UPDATED
+  TARGET_CONFIG_UPDATED
+  TASK_SYNCED
+}

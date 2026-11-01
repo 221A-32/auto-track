@@ -1,0 +1,30 @@
+model Task {
+  id           String   @id @default(uuid(7))
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  lastSyncedAt DateTime
+  createdBy    String
+
+  course   Course @relation(fields: [courseId], references: [id])
+  courseId String
+
+  title    String
+  brief    String
+  link     String
+  due      DateTime
+  done     Boolean
+  managed  Boolean
+  type     TaskType
+  source   SourceProviderInstance @relation(fields: [sourceId], references: [id])
+  sourceId String
+}
+
+enum TaskType {
+  ASSIGNMENT
+  QUIZ
+  EXAM
+  LECTURE
+  LAB
+  TUTORIAL
+  OTHER
+}

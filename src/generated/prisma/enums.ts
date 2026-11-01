@@ -9,7 +9,37 @@
 * 🟢 You can import this file directly.
 */
 
+export const EventType = {
+  TASK_CREATED: 'TASK_CREATED',
+  TASK_UPDATED: 'TASK_UPDATED',
+  PROVIDER_STATUS_UPDATED: 'PROVIDER_STATUS_UPDATED',
+  PROVIDER_CONFIG_UPDATED: 'PROVIDER_CONFIG_UPDATED',
+  TARGET_STATUS_UPDATED: 'TARGET_STATUS_UPDATED',
+  TARGET_CONFIG_UPDATED: 'TARGET_CONFIG_UPDATED',
+  TASK_SYNCED: 'TASK_SYNCED'
+} as const
+
+export type EventType = (typeof EventType)[keyof typeof EventType]
 
 
-// This file is empty because there are no enums in the schema.
-export {}
+export const TaskType = {
+  ASSIGNMENT: 'ASSIGNMENT',
+  QUIZ: 'QUIZ',
+  EXAM: 'EXAM',
+  LECTURE: 'LECTURE',
+  LAB: 'LAB',
+  TUTORIAL: 'TUTORIAL',
+  OTHER: 'OTHER'
+} as const
+
+export type TaskType = (typeof TaskType)[keyof typeof TaskType]
+
+
+export const Season = {
+  SPRING: 'SPRING',
+  SUMMER: 'SUMMER',
+  FALL: 'FALL',
+  WINTER: 'WINTER'
+} as const
+
+export type Season = (typeof Season)[keyof typeof Season]

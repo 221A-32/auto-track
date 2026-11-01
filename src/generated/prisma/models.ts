@@ -8,4 +8,11 @@
  *
  * 🟢 You can import this file directly.
  */
+export type * from './models/Event'
+export type * from './models/Course'
+export type * from './models/SourceProviderInstance'
+export type * from './models/TargetProviderInstance'
+export type * from './models/ScheduledTask'
+export type * from './models/Task'
+export type * from './models/Term'
 export type * from './commonInputTypes'

@@ -1,0 +1,11 @@
+model Course {
+  id        String   @id @default(uuid(7))
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  name   String
+  term   Term    @relation(fields: [termId], references: [id])
+  termId String
+  active Boolean
+  tasks  Task[]
+}

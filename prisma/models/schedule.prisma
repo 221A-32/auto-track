@@ -1,0 +1,14 @@
+model ScheduledTask {
+  id        String   @id @default(uuid(7))
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  createdBy     String
+  label         String
+  periodMs      Int
+  startedAt     DateTime
+  nextTriggerAt DateTime
+  expireAt      DateTime?
+
+  @@unique([createdBy, label])
+}

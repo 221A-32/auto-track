@@ -1,0 +1,22 @@
+model SourceProviderInstance {
+  id        String   @id @default(uuid(7))
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  providerId String
+  label      String
+  enabled    Boolean
+  config     Json
+  tasks      Task[]
+}
+
+model TargetProviderInstance {
+  id        String   @id @default(uuid(7))
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  providerId String
+  label      String
+  enabled    Boolean
+  config     Json
+}

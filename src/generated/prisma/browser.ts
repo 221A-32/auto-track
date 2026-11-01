@@ -17,4 +17,38 @@ import * as Prisma from './internal/prismaNamespaceBrowser'
 export { Prisma }
 export * as $Enums from './enums'
 export * from './enums';
-
+/**
+ * Model Event
+ * 
+ */
+export type Event = Prisma.EventModel
+/**
+ * Model Course
+ * 
+ */
+export type Course = Prisma.CourseModel
+/**
+ * Model SourceProviderInstance
+ * 
+ */
+export type SourceProviderInstance = Prisma.SourceProviderInstanceModel
+/**
+ * Model TargetProviderInstance
+ * 
+ */
+export type TargetProviderInstance = Prisma.TargetProviderInstanceModel
+/**
+ * Model ScheduledTask
+ * 
+ */
+export type ScheduledTask = Prisma.ScheduledTaskModel
+/**
+ * Model Task
+ * 
+ */
+export type Task = Prisma.TaskModel
+/**
+ * Model Term
+ * 
+ */
+export type Term = Prisma.TermModel

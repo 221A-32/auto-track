@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node esbuild.config.mjs",
     "lint": "eslint",
-    "prisma": "prisma generate",
+    "prisma:g": "prisma generate",
     "test": "vitest"
   },
   "keywords": [

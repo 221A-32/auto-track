@@ -1,0 +1,19 @@
+model Term {
+  id        String   @id @default(uuid(7))
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  year       Int
+  season     Season
+  term       Int
+  startingAt DateTime
+  endsAt     DateTime
+  courses    Course[]
+}
+
+enum Season {
+  SPRING
+  SUMMER
+  FALL
+  WINTER
+}
