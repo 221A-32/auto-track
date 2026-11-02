@@ -1,0 +1,12 @@
+import type { AutoTrack } from '@auto-track/server'
+
+/**
+ * Entry point called by PluginManager after the plugin is loaded.
+ *
+ * @param app the running application
+ * @pre `app.runApp` has resolved
+ * @post the Canvas source is registered to the core and can be chosen as a SourceProviderInstance
+ */
+export async function onLoad(app: AutoTrack) {
+    // TODO Register CanvasSource once the core exposes a registration API
+}

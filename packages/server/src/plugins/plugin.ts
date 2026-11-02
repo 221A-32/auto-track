@@ -1,5 +1,9 @@
-// Stub Type
-// TODO Complete this class/interface/type
+import type { AutoTrack } from '../core'
+
+type PluginInstance = {
+    onLoad: (app: AutoTrack) => (Promise<void> | void)
+} & object
+
 /**
  * A plugin package loaded by PluginManager.
  */
@@ -13,5 +17,5 @@ export interface Plugin {
     /** Path of the package directory the plugin was loaded from */
     path: string
     /** Module exported by the package entry point */
-    instance: object
+    instance: PluginInstance
 }
