@@ -31,7 +31,7 @@ export type ScheduledTaskAvgAggregateOutputType = {
 }
 
 export type ScheduledTaskSumAggregateOutputType = {
-  periodMs: bigint | null
+  periodMs: number | null
 }
 
 export type ScheduledTaskMinAggregateOutputType = {
@@ -40,7 +40,7 @@ export type ScheduledTaskMinAggregateOutputType = {
   updatedAt: Date | null
   createdBy: string | null
   label: string | null
-  periodMs: bigint | null
+  periodMs: number | null
   startedAt: Date | null
   nextTriggerAt: Date | null
   expireAt: Date | null
@@ -52,7 +52,7 @@ export type ScheduledTaskMaxAggregateOutputType = {
   updatedAt: Date | null
   createdBy: string | null
   label: string | null
-  periodMs: bigint | null
+  periodMs: number | null
   startedAt: Date | null
   nextTriggerAt: Date | null
   expireAt: Date | null
@@ -209,7 +209,7 @@ export type ScheduledTaskGroupByOutputType = {
   updatedAt: Date
   createdBy: string
   label: string
-  periodMs: bigint
+  periodMs: number
   startedAt: Date
   nextTriggerAt: Date
   expireAt: Date | null
@@ -244,7 +244,7 @@ export type ScheduledTaskWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"ScheduledTask"> | Date | string
   createdBy?: Prisma.StringFilter<"ScheduledTask"> | string
   label?: Prisma.StringFilter<"ScheduledTask"> | string
-  periodMs?: Prisma.BigIntFilter<"ScheduledTask"> | bigint | number
+  periodMs?: Prisma.IntFilter<"ScheduledTask"> | number
   startedAt?: Prisma.DateTimeFilter<"ScheduledTask"> | Date | string
   nextTriggerAt?: Prisma.DateTimeFilter<"ScheduledTask"> | Date | string
   expireAt?: Prisma.DateTimeNullableFilter<"ScheduledTask"> | Date | string | null
@@ -272,7 +272,7 @@ export type ScheduledTaskWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"ScheduledTask"> | Date | string
   createdBy?: Prisma.StringFilter<"ScheduledTask"> | string
   label?: Prisma.StringFilter<"ScheduledTask"> | string
-  periodMs?: Prisma.BigIntFilter<"ScheduledTask"> | bigint | number
+  periodMs?: Prisma.IntFilter<"ScheduledTask"> | number
   startedAt?: Prisma.DateTimeFilter<"ScheduledTask"> | Date | string
   nextTriggerAt?: Prisma.DateTimeFilter<"ScheduledTask"> | Date | string
   expireAt?: Prisma.DateTimeNullableFilter<"ScheduledTask"> | Date | string | null
@@ -304,7 +304,7 @@ export type ScheduledTaskScalarWhereWithAggregatesInput = {
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"ScheduledTask"> | Date | string
   createdBy?: Prisma.StringWithAggregatesFilter<"ScheduledTask"> | string
   label?: Prisma.StringWithAggregatesFilter<"ScheduledTask"> | string
-  periodMs?: Prisma.BigIntWithAggregatesFilter<"ScheduledTask"> | bigint | number
+  periodMs?: Prisma.IntWithAggregatesFilter<"ScheduledTask"> | number
   startedAt?: Prisma.DateTimeWithAggregatesFilter<"ScheduledTask"> | Date | string
   nextTriggerAt?: Prisma.DateTimeWithAggregatesFilter<"ScheduledTask"> | Date | string
   expireAt?: Prisma.DateTimeNullableWithAggregatesFilter<"ScheduledTask"> | Date | string | null
@@ -316,7 +316,7 @@ export type ScheduledTaskCreateInput = {
   updatedAt?: Date | string
   createdBy: string
   label: string
-  periodMs: bigint | number
+  periodMs: number
   startedAt: Date | string
   nextTriggerAt: Date | string
   expireAt?: Date | string | null
@@ -328,7 +328,7 @@ export type ScheduledTaskUncheckedCreateInput = {
   updatedAt?: Date | string
   createdBy: string
   label: string
-  periodMs: bigint | number
+  periodMs: number
   startedAt: Date | string
   nextTriggerAt: Date | string
   expireAt?: Date | string | null
@@ -340,7 +340,7 @@ export type ScheduledTaskUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   label?: Prisma.StringFieldUpdateOperationsInput | string
-  periodMs?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  periodMs?: Prisma.IntFieldUpdateOperationsInput | number
   startedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   nextTriggerAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   expireAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -352,7 +352,7 @@ export type ScheduledTaskUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   label?: Prisma.StringFieldUpdateOperationsInput | string
-  periodMs?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  periodMs?: Prisma.IntFieldUpdateOperationsInput | number
   startedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   nextTriggerAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   expireAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -364,7 +364,7 @@ export type ScheduledTaskCreateManyInput = {
   updatedAt?: Date | string
   createdBy: string
   label: string
-  periodMs: bigint | number
+  periodMs: number
   startedAt: Date | string
   nextTriggerAt: Date | string
   expireAt?: Date | string | null
@@ -376,7 +376,7 @@ export type ScheduledTaskUpdateManyMutationInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   label?: Prisma.StringFieldUpdateOperationsInput | string
-  periodMs?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  periodMs?: Prisma.IntFieldUpdateOperationsInput | number
   startedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   nextTriggerAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   expireAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -388,7 +388,7 @@ export type ScheduledTaskUncheckedUpdateManyInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   label?: Prisma.StringFieldUpdateOperationsInput | string
-  periodMs?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  periodMs?: Prisma.IntFieldUpdateOperationsInput | number
   startedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   nextTriggerAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   expireAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -443,12 +443,12 @@ export type ScheduledTaskSumOrderByAggregateInput = {
   periodMs?: Prisma.SortOrder
 }
 
-export type BigIntFieldUpdateOperationsInput = {
-  set?: bigint | number
-  increment?: bigint | number
-  decrement?: bigint | number
-  multiply?: bigint | number
-  divide?: bigint | number
+export type IntFieldUpdateOperationsInput = {
+  set?: number
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
 }
 
 export type NullableDateTimeFieldUpdateOperationsInput = {
@@ -516,7 +516,7 @@ export type $ScheduledTaskPayload<ExtArgs extends runtime.Types.Extensions.Inter
     updatedAt: Date
     createdBy: string
     label: string
-    periodMs: bigint
+    periodMs: number
     startedAt: Date
     nextTriggerAt: Date
     expireAt: Date | null
@@ -948,7 +948,7 @@ export interface ScheduledTaskFieldRefs {
   readonly updatedAt: Prisma.FieldRef<"ScheduledTask", 'DateTime'>
   readonly createdBy: Prisma.FieldRef<"ScheduledTask", 'String'>
   readonly label: Prisma.FieldRef<"ScheduledTask", 'String'>
-  readonly periodMs: Prisma.FieldRef<"ScheduledTask", 'BigInt'>
+  readonly periodMs: Prisma.FieldRef<"ScheduledTask", 'Int'>
   readonly startedAt: Prisma.FieldRef<"ScheduledTask", 'DateTime'>
   readonly nextTriggerAt: Prisma.FieldRef<"ScheduledTask", 'DateTime'>
   readonly expireAt: Prisma.FieldRef<"ScheduledTask", 'DateTime'>

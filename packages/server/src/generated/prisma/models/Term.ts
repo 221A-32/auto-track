@@ -447,14 +447,6 @@ export type TermUpdateOneRequiredWithoutCoursesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.TermUpdateToOneWithWhereWithoutCoursesInput, Prisma.TermUpdateWithoutCoursesInput>, Prisma.TermUncheckedUpdateWithoutCoursesInput>
 }
 
-export type IntFieldUpdateOperationsInput = {
-  set?: number
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
-}
-
 export type EnumSeasonFieldUpdateOperationsInput = {
   set?: $Enums.Season
 }
