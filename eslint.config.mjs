@@ -143,7 +143,8 @@ export default defineConfig(
             ],
 
             /* Braces */
-            curly: [ "error", "all" ]
+            curly: [ "error", "all" ],
+            "@stylistic/brace-style": [ "error", "1tbs" ]
         }
     }
 )
