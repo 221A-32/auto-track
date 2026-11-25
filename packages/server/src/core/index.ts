@@ -106,7 +106,21 @@ export class AutoTrack {
      * @post a Task with the fields of `task` is persisted
      */
     async addTask(plugin: Plugin, task: RawTask): Promise<void> {
-
+        await this.prisma.task.create({
+            data: {
+                lastSyncedAt: new Date(),
+                createdBy: plugin.name,
+                title: task.title,
+                brief: task.brief,
+                link: task.link,
+                due: new Date(task.due),
+                done: task.done,
+                managed: false,
+                type: task.type,
+                courseId: task.course,
+                sourceId: task.source
+            }
+        })
     }
 
     /**
