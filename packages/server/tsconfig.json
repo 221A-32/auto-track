@@ -33,5 +33,7 @@
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "esModuleInterop": true
-  }
+  },
+  // Tests are type-checked by test/tsconfig.json
+  "include": ["src"]
 }
