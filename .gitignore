@@ -273,3 +273,7 @@ vite.config.ts.timestamp-*
 # Turbo Repo
 .turbo
 dist/
+
+# Per-user AI agent state (shared project config such as .claude/settings.json stays tracked)
+.claude/settings.local.json
+.claude/worktrees/
