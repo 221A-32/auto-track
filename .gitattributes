@@ -1,0 +1,3 @@
+# Line endings are normalised to LF in the repository and in every working tree,
+# regardless of each machine's core.autocrlf (the tree is shared between Windows and the dev container)
+* text=auto eol=lf
