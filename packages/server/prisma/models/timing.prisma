@@ -1,13 +1,13 @@
 model Term {
   id        String   @id @default(uuid(7))
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
   year       Int
   season     Season
   term       Int
-  startingAt DateTime
-  endsAt     DateTime
+  startingAt DateTime @db.Timestamptz(3)
+  endsAt     DateTime @db.Timestamptz(3)
   courses    Course[]
 }
 

@@ -1,8 +1,8 @@
 model Task {
   id           String   @id @default(uuid(7))
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  lastSyncedAt DateTime
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+  lastSyncedAt DateTime @db.Timestamptz(3)
   createdBy    String
 
   course   Course @relation(fields: [courseId], references: [id])
@@ -11,7 +11,7 @@ model Task {
   title    String
   brief    String
   link     String
-  due      DateTime
+  due      DateTime               @db.Timestamptz(3)
   done     Boolean
   managed  Boolean
   type     TaskType
