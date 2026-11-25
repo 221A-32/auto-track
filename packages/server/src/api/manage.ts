@@ -3,7 +3,7 @@ import type { FastifyPluginAsync } from 'fastify'
 /**
  * Routes for managing source and target provider instances, mounted at `/api/v1/manage`.
  */
-export const manageRouets: FastifyPluginAsync = async (fastify) => {
+export const manageRoutes: FastifyPluginAsync = async (fastify) => {
     /**
      * Add a SourceProviderInstance.
      *

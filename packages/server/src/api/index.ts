@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import { manageRouets } from './manage'
+import { manageRoutes } from './manage'
 import { taskRoutes } from './task'
 
 /**
@@ -11,6 +11,6 @@ import { taskRoutes } from './task'
  * @post manage routes are mounted at `/api/v1/manage` and task routes at `/api/v1/task`
  */
 export function registerRoutes(fastify: FastifyInstance) {
-    fastify.register(manageRouets, { prefix: "/api/v1/manage" })
+    fastify.register(manageRoutes, { prefix: "/api/v1/manage" })
     fastify.register(taskRoutes, { prefix: "/api/v1/task" })
 }
