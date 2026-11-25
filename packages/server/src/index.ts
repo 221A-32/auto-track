@@ -1,1 +1,1 @@
-export type { AutoTrack } from "./core"
+export type { AutoTrack } from './core'
