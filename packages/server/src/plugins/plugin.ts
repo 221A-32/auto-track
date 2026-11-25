@@ -13,9 +13,11 @@ export interface Plugin {
     /** Package version */
     version: string
     /** Package author */
-    author: string
+    author: string[]
     /** Path of the package directory the plugin was loaded from */
     path: string
+    /** Absolute path of the frontend base dir, or null if the plugin has no web config page */
+    webBase: string | null
     /** Module exported by the package entry point */
     instance: PluginInstance
 }
