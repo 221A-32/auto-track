@@ -1,27 +1,41 @@
-import type { FastifyInstance } from 'fastify'
-import type { Config } from './config'
-import type { PrismaClient } from '../generated/prisma/client'
+import { fastify, type FastifyBaseLogger, type FastifyInstance } from 'fastify'
+import fastifyStatic from '@fastify/static'
+import path from 'path'
+import fs from 'fs'
+import { unifyDatabaseConfig, type Config } from './config'
+import { PrismaClient } from '../generated/prisma/client'
 import type { RawTask } from './task'
-import type { Scheduler } from '../schedule'
-import type { AssetRouter } from '../api/asset-router'
-import type { PluginManager } from '../plugins/plugin-manager'
+import { Scheduler } from '../schedule'
+import { AssetRouter } from '../api/asset-router'
+import { PluginManager } from '../plugins/plugin-manager'
+import { lateinit } from '../utils'
+import type { Logger } from 'pino'
+import pino from 'pino'
+import { PrismaPg } from '@prisma/adapter-pg'
+import { registerRoutes } from '../api'
+import { Events } from '../plugins/events'
+import type { Plugin } from '../plugins/plugin'
 
 // Used for attaching prisma to fastify instance
 // so that fastify can manage prisma life-cycle
-// TODO call fastify.decorate after initialized fastify and prisma
 declare module "fastify" {
     interface FastifyInstance {
         prisma: PrismaClient
     }
 }
 
-// Stub Type
-// TODO Complete this class/interface/type
 /**
  * Core of the application. Bootstraps every core component and exposes
  * the API that plugins and other components use to work with Tasks.
  */
-export interface AutoTrack {
+export class AutoTrack {
+    @lateinit private accessor fastify!: FastifyInstance
+    @lateinit private accessor logger!: Logger
+    @lateinit private accessor prisma!: PrismaClient
+    @lateinit private accessor pluginManager!: PluginManager
+    @lateinit private accessor assetRouter!: AssetRouter
+    @lateinit private accessor scheduler!: Scheduler
+
     /**
      * Start the application.
      *
@@ -31,7 +45,58 @@ export interface AutoTrack {
      * @post PrismaClient is connected and attached to the Fastify instance
      * @post the Fastify instance is listening on `config.listenAddress` and `config.port`
      */
-    runApp(config: Config): Promise<void>
+    async runApp(config: Config): Promise<void> {
+        this.logger = pino({
+            level: config.logLevel,
+            ...config.pinoExtraConfig
+        })
+
+        this.pluginManager = new PluginManager(config.pluginBaseDir, this)
+
+        fs.readdirSync(config.pluginBaseDir).forEach((it) => {
+            try {
+                this.pluginManager.loadPlugin(it)
+            } catch (err: unknown) {
+                this.logger.error(err, `Failed to load plugin ${it}`)
+            }
+        })
+
+        Events.evFastifyPreInit.invoke(new Events.EventFastifyPreInit(config))
+
+        this.fastify = fastify({
+            loggerInstance: this.logger as FastifyBaseLogger,
+            ...config.fastifyExtraConfig
+        })
+
+        this.prisma = new PrismaClient({
+            adapter: new PrismaPg(unifyDatabaseConfig(config.database))
+        })
+
+        this.fastify.decorate("prisma", this.prisma)
+
+        registerRoutes(this.fastify)
+
+        await this.fastify.register(fastifyStatic, {
+            root: path.resolve(config.frontEndBaseDir),
+            serve: true
+        })
+
+        this.assetRouter = new AssetRouter()
+        await this.fastify.register(this.assetRouter.registerRoutes, {
+            base: config.frontEndBaseDir
+        })
+
+        Events.evFastifyPostInit.invoke(new Events.EventFastifyPostInit(this.fastify, this.prisma, config))
+
+        this.scheduler = new Scheduler(this)
+
+        Events.evEventServerReady.invoke(new Events.EventServerReady(this))
+
+        await this.fastify.listen({
+            host: config.listenAddress,
+            port: config.port
+        })
+    }
 
     /**
      * Create a Task.
@@ -40,7 +105,9 @@ export interface AutoTrack {
      * @pre `runApp` has resolved
      * @post a Task with the fields of `task` is persisted
      */
-    addTask(task: RawTask): Promise<void>
+    async addTask(plugin: Plugin, task: RawTask): Promise<void> {
+
+    }
 
     /**
      * Update an existing Task.
@@ -50,7 +117,9 @@ export interface AutoTrack {
      * @pre a Task with `id` exists
      * @post the Task with `id` is updated
      */
-    updateTask(id: string, /* TODO */): Promise<void>
+    async updateTask(id: string /* TODO */): Promise<void> {
+
+    }
 
     /**
      * Get a Task by id.
@@ -61,7 +130,9 @@ export interface AutoTrack {
      * @pre a Task with `id` exists
      * @post persisted Tasks are unchanged
      */
-    getTask(id: string): Promise<RawTask>
+    async getTask(id: string): Promise<RawTask> {
+
+    }
 
     /**
      * Run one sync of Tasks from source providers to target providers.
@@ -69,35 +140,47 @@ export interface AutoTrack {
      * @pre `runApp` has resolved
      * @post every enabled TargetProviderInstance has received the current Tasks
      */
-    sync(): Promise<void>
+    async sync(): Promise<void> {
+
+    }
 
     /**
      * @returns the Scheduler of the application
      * @pre `runApp` has resolved
      */
-    getScheduler(): Scheduler
+    getScheduler(): Scheduler {
+        return this.scheduler
+    }
 
     /**
      * @returns the AssetRouter of the application
      * @pre `runApp` has resolved
      */
-    getAssetRouter(): AssetRouter
+    getAssetRouter(): AssetRouter {
+        return this.assetRouter
+    }
 
     /**
      * @returns the Fastify instance of the application
      * @pre `runApp` has resolved
      */
-    getFastify(): FastifyInstance
+    getFastify(): FastifyInstance {
+        return this.fastify
+    }
 
     /**
      * @returns the PrismaClient of the application
      * @pre `runApp` has resolved
      */
-    getPrisma(): PrismaClient
+    getPrisma(): PrismaClient {
+        return this.prisma
+    }
 
     /**
      * @returns the PluginManager of the application
      * @pre `runApp` has resolved
      */
-    getPluginManager(): PluginManager
+    getPluginManager(): PluginManager {
+        return this.pluginManager
+    }
 }

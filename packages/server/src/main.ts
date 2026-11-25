@@ -4,6 +4,7 @@ import fs from 'fs'
 import path from 'path'
 import { Config, declareConfig } from './core/config'
 import z from 'zod'
+import { AutoTrack } from './core'
 
 type Issue = z.core.$ZodIssue
 type Style = Parameters<typeof styleText>[0]
@@ -170,6 +171,12 @@ function printConfigError(error: z.ZodError, file: string) {
     console.error(paint("dim", `${problems.length} problem${problems.length === 1 ? "" : "s"} found. Fix the field${problems.length === 1 ? "" : "s"} above and restart.`))
 }
 
+const app = new AutoTrack()
+
+export function getAppInstance() {
+    return app
+}
+
 ;(async () => {
     if (!fs.existsSync(configPath)) {
         fs.writeFileSync(configPath, JSON.stringify(declareConfig({
@@ -187,6 +194,8 @@ function printConfigError(error: z.ZodError, file: string) {
     }
 
     const config = await loadConfigAnyType(configPath)
+
+    await app.runApp(config)
 })().catch((it: unknown) => {
     if (it instanceof z.ZodError) {
         printConfigError(it, configPath)
