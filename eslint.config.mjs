@@ -32,7 +32,7 @@ const contextQuotes = {
                 const parent = node.parent
 
                 const isImportSpecifier = (
-                    ([ "ImportDeclaration", "ImportExpression" ].includes(parent?.type) && parent.source === node)
+                    ([ "ImportDeclaration", "ImportExpression", "ExportNamedDeclaration", "ExportAllDeclaration" ].includes(parent?.type) && parent.source === node)
                     || (parent?.type === "TSExternalModuleReference" && parent.expression === node)
                     || (parent?.type === "TSImportType" && parent.argument === node)
                     || (parent?.type === "TSLiteralType" && parent.parent?.type === "TSImportType")
