@@ -1,0 +1,8 @@
+{
+  // Type-checks tests together with the sources they import
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".."
+  },
+  "include": ["."]
+}
