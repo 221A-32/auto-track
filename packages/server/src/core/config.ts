@@ -31,6 +31,8 @@ export const Config = z.object({
     listenAddress: z.string(),
     /** Port the HTTP server listens on */
     port: Port,
+    pluginBaseDir: z.string(),
+    frontEndBaseDir: z.string(),
     logLevel: z.enum([ "debug", "info", "warning", "error" ]),
     fastifyExtraConfig: z.object().optional(),
     pinoExtraConfig: z.object().optional(),

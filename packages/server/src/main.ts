@@ -177,6 +177,8 @@ function printConfigError(error: z.ZodError, file: string) {
             port: 80,
             logLevel: "info",
             database: "postgresql://username:password@localhost:5432/mydatabase",
+            pluginBaseDir: "./plugins",
+            frontEndBaseDir: "./static",
             fastifyExtraConfig: {},
             pinoExtraConfig: {}
         }), null, 4))
