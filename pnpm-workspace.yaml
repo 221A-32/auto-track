@@ -5,3 +5,9 @@ onlyBuiltDependencies:
 packages:
   - "packages/*"
   - "plugins/*"
+# @fastify/static's types augment 'fastify' but don't declare it as a dependency,
+# so under pnpm's strict layout they can't resolve it and `reply.sendFile` is lost
+packageExtensions:
+  "@fastify/static":
+    peerDependencies:
+      fastify: "*"
