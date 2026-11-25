@@ -15,12 +15,21 @@
     },
 
     "mounts": [
-        "source=auto-track-pnpm-store,target=/pnpm-store,type=volume"
+        "source=auto-track-pnpm-store,target=/pnpm-store,type=volume",
+        // Optional: keep Claude Code / Codex login, settings and sessions across rebuilds.
+        // The volume names are deliberately not project-specific, so any dev container that
+        // mounts the same names shares one login. They stay empty unless you use the tools.
+        // To share this state with the host instead, pick the config in host-agent-state/
+        "source=claude-code-config,target=/home/vscode/.claude,type=volume",
+        "source=codex-config,target=/home/vscode/.codex,type=volume"
     ],
 
     "containerEnv": {
         // Development-only credentials, created by post-create.sh
-        "DATABASE_URL": "postgresql://autotrack:autotrack@localhost:5432/autotrack"
+        "DATABASE_URL": "postgresql://autotrack:autotrack@localhost:5432/autotrack",
+        // Makes Claude Code keep ~/.claude.json inside the persisted volume too.
+        // Codex already keeps everything under ~/.codex
+        "CLAUDE_CONFIG_DIR": "/home/vscode/.claude"
     },
 
     // 5173: Vite dev server, 8080: auto-track server
@@ -41,7 +50,7 @@
             ],
             "settings": {
                 "eslint.useFlatConfig": true,
-                "typescript.tsdk": "node_modules/typescript/lib"
+                "js/ts.tsdk.path": "node_modules/typescript/lib"
             }
         }
     }

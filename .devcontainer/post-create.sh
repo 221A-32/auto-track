@@ -2,8 +2,10 @@
 # Runs once after the dev container is created
 set -euo pipefail
 
-# The store volume is created root-owned; hand it to the dev user before installing
+# Volumes may be created root-owned; hand them to the dev user before anything writes to them
 sudo chown "$(id -u):$(id -g)" /pnpm-store
+# In the host-agent-state config these are host directories, where chown may not be permitted
+sudo chown "$(id -u):$(id -g)" "$HOME/.claude" "$HOME/.codex" 2>/dev/null || true
 pnpm config set store-dir /pnpm-store
 pnpm install
 

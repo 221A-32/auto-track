@@ -1,0 +1,65 @@
+// Variant of ../devcontainer.json that shares Claude Code / Codex state with the host.
+// Dev containers cannot extend another config, so apart from "name", the Dockerfile path
+// and the two agent mounts this must be kept identical to ../devcontainer.json
+{
+    "name": "auto-track (host Claude Code / Codex state)",
+    "build": {
+        "dockerfile": "../Dockerfile"
+    },
+    "remoteUser": "vscode",
+
+    "features": {
+        // Node 25+ no longer bundles corepack, so pnpm is installed by the feature.
+        // Keep pnpmVersion in sync with "packageManager" in package.json
+        "ghcr.io/devcontainers/features/node:2": {
+            "version": "26",
+            "pnpmVersion": "10.15.1"
+        }
+    },
+
+    "mounts": [
+        "source=auto-track-pnpm-store,target=/pnpm-store,type=volume",
+        // Shares Claude Code / Codex login, settings and sessions with the host by mounting the
+        // host's ~/.claude and ~/.codex (created by initializeCommand if missing).
+        // Only one of HOME (Linux, macOS) and USERPROFILE (Windows) is normally set.
+        // The container can modify these host files, so only use this with code you trust
+        "source=${localEnv:HOME}${localEnv:USERPROFILE}/.claude,target=/home/vscode/.claude,type=bind",
+        "source=${localEnv:HOME}${localEnv:USERPROFILE}/.codex,target=/home/vscode/.codex,type=bind"
+    ],
+
+    "containerEnv": {
+        // Development-only credentials, created by post-create.sh
+        "DATABASE_URL": "postgresql://autotrack:autotrack@localhost:5432/autotrack",
+        // Makes Claude Code keep ~/.claude.json inside the persisted volume too.
+        // Codex already keeps everything under ~/.codex
+        "CLAUDE_CONFIG_DIR": "/home/vscode/.claude"
+    },
+
+    // 5173: Vite dev server, 8080: auto-track server
+    "forwardPorts": [ 5173, 8080 ],
+    "portsAttributes": {
+        "5173": { "label": "web (vite)" },
+        "8080": { "label": "server" }
+    },
+
+    // Runs on the host, where the shell is cmd.exe on Windows and sh elsewhere, so this one line
+    // has to work in both: `ver` only exists in cmd, which selects the Windows half.
+    // A bind mount fails when its source is missing, hence creating both directories up front
+    "initializeCommand": "ver && (mkdir \"%USERPROFILE%\\.claude\" 2>nul & mkdir \"%USERPROFILE%\\.codex\" 2>nul & ver >nul) || mkdir -p \"$HOME/.claude\" \"$HOME/.codex\"",
+
+    "postCreateCommand": "bash .devcontainer/post-create.sh",
+    "postStartCommand": "sudo service postgresql start",
+
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "dbaeumer.vscode-eslint",
+                "Prisma.prisma"
+            ],
+            "settings": {
+                "eslint.useFlatConfig": true,
+                "js/ts.tsdk.path": "node_modules/typescript/lib"
+            }
+        }
+    }
+}
