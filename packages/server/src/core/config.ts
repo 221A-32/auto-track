@@ -1,31 +1,67 @@
-// Stub Type
-// TODO Complete this class/interface/type
-/**
- * Configuration of the application, passed to `AutoTrack.runApp`.
- */
-export type Config = Partial<{
-    /** Address the HTTP server listens on */
-    listenAddress: string
-    /** Port the HTTP server listens on */
-    port: number
-    /** Database to connect to */
-    database: DatabaseConnectionInfo
-}>
+import z from 'zod'
+import pg from 'pg'
+
+const Port = z.number().positive().lte(65535)
 
 /**
  * Database connection, either a connection URL or its separate parts.
  */
-type DatabaseConnectionInfo = Partial<{
+export const DatabaseConnectionInfo = z.object({
     /** Host of the database server */
-    url: string
+    url: z.string(),
     /** Port of the database server */
-    port: number
+    port: Port,
     /** User to connect as */
-    username: string
+    username: z.string(),
     /** Password of `username` */
-    password: string
+    password: z.string(),
     /** Name of the database */
-    database: string
+    database: z.string(),
     /** Extra connection parameters */
-    extraConfig: Record<string, string>
-}> | string
+    extraConfig: z.object().optional()
+}).or(z.url())
+
+export type DatabaseConnectionInfo = z.infer<typeof DatabaseConnectionInfo>
+
+/**
+ * Configuration of the application, passed to `AutoTrack.runApp`.
+ */
+export const Config = z.object({
+    /** Address the HTTP server listens on */
+    listenAddress: z.string(),
+    /** Port the HTTP server listens on */
+    port: Port,
+    logLevel: z.enum([ "debug", "info", "warning", "error" ]),
+    fastifyExtraConfig: z.object().optional(),
+    pinoExtraConfig: z.object().optional(),
+    /** Database to connect to */
+    database: DatabaseConnectionInfo
+})
+
+export type Config = z.infer<typeof Config>
+
+/**
+ * Declares a config via code for type checking and completion
+ *
+ * @param obj config object
+ * @returns obj
+ */
+export function declareConfig(obj: Config) {
+    return obj
+}
+
+export function unifyDatabaseConfig(conf: DatabaseConnectionInfo): pg.PoolConfig {
+    if (typeof (conf) == "string") {
+        return {
+            connectionString: conf
+        }
+    } else {
+        return {
+            host: conf.url,
+            port: conf.port,
+            user: conf.username,
+            password: conf.password,
+            database: conf.database
+        }
+    }
+}
