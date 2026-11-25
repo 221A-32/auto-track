@@ -1,0 +1,48 @@
+{
+    "name": "auto-track",
+    "build": {
+        "dockerfile": "Dockerfile"
+    },
+    "remoteUser": "vscode",
+
+    "features": {
+        // Node 25+ no longer bundles corepack, so pnpm is installed by the feature.
+        // Keep pnpmVersion in sync with "packageManager" in package.json
+        "ghcr.io/devcontainers/features/node:2": {
+            "version": "26",
+            "pnpmVersion": "10.15.1"
+        }
+    },
+
+    "mounts": [
+        "source=auto-track-pnpm-store,target=/pnpm-store,type=volume"
+    ],
+
+    "containerEnv": {
+        // Development-only credentials, created by post-create.sh
+        "DATABASE_URL": "postgresql://autotrack:autotrack@localhost:5432/autotrack"
+    },
+
+    // 5173: Vite dev server, 8080: auto-track server
+    "forwardPorts": [ 5173, 8080 ],
+    "portsAttributes": {
+        "5173": { "label": "web (vite)" },
+        "8080": { "label": "server" }
+    },
+
+    "postCreateCommand": "bash .devcontainer/post-create.sh",
+    "postStartCommand": "sudo service postgresql start",
+
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "dbaeumer.vscode-eslint",
+                "Prisma.prisma"
+            ],
+            "settings": {
+                "eslint.useFlatConfig": true,
+                "typescript.tsdk": "node_modules/typescript/lib"
+            }
+        }
+    }
+}
