@@ -38,15 +38,21 @@ export type EventHandlerFn<T extends EventParameter> = MaybeAsync<(param: T) => 
 
 export type EventHandler<T extends EventParameter> = EventHandlerFn<T> & {
     id: number
+    /** 0 runs first; larger runs later */
+    priority: number
 }
 
 export class Void {}
+
+/** Priority of a handler registered without one */
+export const DEFAULT_PRIORITY = 100
 
 /**
  * Interception point of a workflow step that plugins can attach hooks to.
  */
 export class EventBus<T extends EventParameter> {
     private nextId = 0
+    /** Sorted by priority, then by registration order */
     private handlers: EventHandler<T>[] = []
 
     /**
@@ -55,12 +61,19 @@ export class EventBus<T extends EventParameter> {
      * You should not pass one function into EventBus twice (same or different bus)
      *
      * @param handler event handler function
+     * @param priority 0 runs first, larger runs later; handlers with equal priority
+     *        run in registration order
      * @returns Id of your handler
      */
-    register(handler: EventHandlerFn<T>): number {
-        const h = Object.assign(handler, { id: this.nextId++ })
+    register(handler: EventHandlerFn<T>, priority: number = DEFAULT_PRIORITY): number {
+        const h = Object.assign(handler, { id: this.nextId++, priority })
 
-        this.handlers.push(h)
+        const at = this.handlers.findIndex(it => it.priority > priority)
+        if (at === -1) {
+            this.handlers.push(h)
+        } else {
+            this.handlers.splice(at, 0, h)
+        }
 
         return h.id
     }
