@@ -1,14 +1,24 @@
 import type { MaybeAsync } from '../../utils'
 
 export abstract class CancellableEvent {
+    protected canceled = false
     name: string
 
     constructor(name: string) {
         this.name = name
     }
 
-    abstract cancel(): void
-    abstract setCanceled(status: boolean): void
+    cancel() {
+        this.canceled = true
+    }
+
+    setCanceled(status: boolean) {
+        this.canceled = status
+    }
+
+    isCanceled(): boolean {
+        return this.canceled
+    }
 }
 
 export class Event {
