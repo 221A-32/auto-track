@@ -93,13 +93,30 @@ export class PluginManager {
             throw new PluginLoadError(dir, `"at:server:entryPoint" (${entryPoint}) does not export an onLoad function`)
         }
 
-        const plugin: Plugin = {
+        return this.loadPluginInstance({
             name: manifest.name,
             version: manifest.version,
             author: typeof manifest.author === "string" ? [ manifest.author ] : manifest.author,
             path: dir,
             webBase: manifest["at:web:baseDir"] ? path.resolve(dir, manifest["at:web:baseDir"]) : null,
             instance
+        })
+    }
+
+    /**
+     * Add an already constructed plugin to the registry and run its `onLoad`.
+     * Used for builtin plugins that are not loaded from a package directory.
+     *
+     * @param plugin the plugin to load
+     * @returns `plugin`
+     * @throws PluginLoadError if a plugin with the same name is loaded, or `onLoad` throws
+     * @pre no plugin named `plugin.name` is loaded
+     * @post `plugin` is available via `getPlugin` and `listPlugins`
+     * @post the plugin's `onLoad` has resolved
+     */
+    async loadPluginInstance(plugin: Plugin): Promise<Plugin> {
+        if (this.plugins.has(plugin.name)) {
+            throw new PluginLoadError(plugin.path, `a plugin named "${plugin.name}" is already loaded`)
         }
 
         // Register before onLoad so the plugin can already see itself, and so a concurrent
@@ -109,7 +126,7 @@ export class PluginManager {
             await plugin.instance.onLoad(this.app)
         } catch (e) {
             this.plugins.delete(plugin.name)
-            throw new PluginLoadError(dir, `onLoad of "${plugin.name}" threw`, { cause: e })
+            throw new PluginLoadError(plugin.path, `onLoad of "${plugin.name}" threw`, { cause: e })
         }
 
         return plugin
