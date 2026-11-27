@@ -109,7 +109,7 @@ export class AutoTrack {
             serve: true
         })
 
-        await this.fastify.register(this.assetRouter.registerRoutes)
+        await this.fastify.register(this.assetRouter.registerRoutes.bind(this.assetRouter))
 
         await Events.evFastifyPostInit.invoke(new Events.EventFastifyPostInit(this.fastify, this.prisma, config))
 
@@ -548,5 +548,13 @@ export class AutoTrack {
      */
     getPluginManager(): PluginManager {
         return this.pluginManager
+    }
+
+    /**
+     * @returns every EventBus of the application. Plugins must register handlers through this,
+     *          not by importing the server package, which would load a separate copy of it.
+     */
+    getEvents(): typeof Events {
+        return Events
     }
 }
