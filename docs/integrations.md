@@ -21,6 +21,7 @@ Implemented by `plugins/plugin-canvas`. What follows was checked against the Can
 | Link | `html_url`, resolved against the instance |
 | Type | `assignment`, `sub_assignment` → assignment; `quiz` → quiz; `announcement` → announcement; anything else → other |
 | Course | One Course per `course_id` (or `group_id`), named `context_name`; items outside any course share one |
+| Term of the Course | `term.name` from `GET /api/v1/courses?include[]=term`, stored as Canvas gives it; none for groups and for courses Canvas names no term for |
 | Due | See below |
 | Done | The user's tick in the planner (`planner_override.marked_complete`) if they set one; otherwise submitted, graded or excused, and no redo requested |
 

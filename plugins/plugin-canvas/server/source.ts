@@ -65,7 +65,8 @@ function parseConfig(raw: unknown): CanvasConfig {
  *
  * Every pull first asks Canvas who the credentials belong to, which tells an expired session
  * apart from other failures and catches credentials of another account. Then it reads the
- * whole window before yielding anything, so a pull that fails halfway changes no Task.
+ * whole window, and the term of every course, before yielding anything, so a pull that fails
+ * halfway changes no Task.
  *
  * With cookies, the session is kept alive on a best effort basis: Canvas renews the session
  * cookie with every response, and the renewed cookies are saved after every pull. That works
@@ -103,6 +104,7 @@ export class CanvasSource implements SourceProvider {
 
         let account: CanvasAccount
         let listed: Awaited<ReturnType<CanvasClient["listPlannerItems"]>>
+        let terms: Map<string, string>
         try {
             account = await this.client.getSelf()
 
@@ -113,6 +115,8 @@ export class CanvasSource implements SourceProvider {
             }
 
             listed = await this.client.listPlannerItems(new Date(now - WINDOW_BEFORE), new Date(now + WINDOW_AFTER))
+            // The planner names the course of an item but not its term
+            terms = await this.client.listCourseTerms()
         } catch (e) {
             if (e instanceof CanvasAuthError) {
                 throw new SourceAuthExpiredError(this.config.token !== undefined
@@ -141,7 +145,8 @@ export class CanvasSource implements SourceProvider {
             if (courseId === undefined) {
                 courseId = await this.deps.app.addCourse({
                     name: course.name,
-                    term: null,
+                    // Kept as Canvas names it: institutions name terms in ways that cannot be told apart reliably
+                    term: course.canvasCourseId === null ? null : terms.get(course.canvasCourseId) ?? null,
                     active: true,
                     source: this.instanceId,
                     identifier: course.identifier

@@ -8,7 +8,7 @@ const TIMEOUT = 30_000
 /** Largest page Canvas serves by default */
 const PAGE_SIZE = 100
 
-/** More pages than any planner holds; stops a pagination that never ends */
+/** More pages than any list of this plugin holds; stops a pagination that never ends */
 const MAX_PAGES = 200
 
 /** Ids are requested as strings: as numbers they can exceed what JavaScript represents exactly */
@@ -19,6 +19,15 @@ const Id = z.union([ z.string(), z.number() ]).transform(String)
 const Self = z.object({
     id: Id,
     name: z.string().nullish()
+})
+
+/** The fields of a course this plugin uses; see the Courses API of Canvas */
+const Course = z.object({
+    id: Id,
+    /** Present because the list is requested with `include[]=term` */
+    term: z.object({
+        name: z.string().nullish()
+    }).nullish()
 })
 
 /** The fields of a planner item this plugin uses; see the Planner API of Canvas */
@@ -143,31 +152,63 @@ export class CanvasClient {
 
         const items: PlannerItem[] = []
         let unreadable = 0
+
+        for (const raw of await this.list(first)) {
+            const item = PlannerItem.safeParse(raw)
+            if (item.success) {
+                items.push(item.data)
+            } else {
+                unreadable++
+            }
+        }
+
+        return { items, unreadable }
+    }
+
+    /**
+     * List the name of the term of every course of the user, as Canvas names it.
+     *
+     * @returns Canvas course id -> term name; a course whose term Canvas does not name is left out
+     * @throws CanvasAuthError if Canvas does not accept the credentials
+     * @throws CanvasError if any page fails; a partial list is never returned
+     */
+    async listCourseTerms(): Promise<Map<string, string>> {
+        const first = new URL(`${this.origin}/api/v1/courses`)
+        first.searchParams.append("include[]", "term")
+        first.searchParams.set("per_page", String(PAGE_SIZE))
+
+        const terms = new Map<string, string>()
+        for (const raw of await this.list(first)) {
+            // Canvas lists a course the user may no longer open as little more than an id
+            const course = Course.safeParse(raw)
+            if (course.success && course.data.term?.name) {
+                terms.set(course.data.id, course.data.term.name)
+            }
+        }
+
+        return terms
+    }
+
+    /** Reads a list from its first page to its last, following the pages Canvas links to */
+    private async list(first: URL): Promise<unknown[]> {
+        const all: unknown[] = []
         let url: string | null = first.href
 
         for (let page = 0; url !== null; page++) {
             if (page === MAX_PAGES) {
-                throw new CanvasError(`Canvas listed more than ${MAX_PAGES} pages of planner items.`)
+                throw new CanvasError(`Canvas listed more than ${MAX_PAGES} pages for ${first.pathname}.`)
             }
 
             const { body, next } = await this.get(url)
             if (!Array.isArray(body)) {
-                throw new CanvasError("Canvas answered with something that is not a list of planner items.")
+                throw new CanvasError(`Canvas answered ${first.pathname} with something that is not a list.`)
             }
 
-            for (const raw of body) {
-                const item = PlannerItem.safeParse(raw)
-                if (item.success) {
-                    items.push(item.data)
-                } else {
-                    unreadable++
-                }
-            }
-
+            all.push(...(body as unknown[]))
             url = next
         }
 
-        return { items, unreadable }
+        return all
     }
 
     /** Sends one GET request and returns its JSON body and the URL of the next page, if any */

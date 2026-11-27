@@ -41,6 +41,14 @@ export function fakeCanvas(options: { items?: unknown[]; pageSize?: number; user
         token: `${CANARY}-token`,
         user: options.user ?? { id: "11", name: "Jane Doe" },
         items: options.items ?? [ plannerItem(1), plannerItem(2), plannerItem(3) ],
+        /** What `GET /api/v1/courses` lists; the last one is a course the user may no longer open */
+        courses: [
+            { id: "101", name: "Algorithms", term: { id: "7", name: "2026W1", start_at: "2026-09-01T07:00:00Z", end_at: null } },
+            { id: "202", name: "Calculus", term: { id: "1", name: "Default Term", start_at: null, end_at: null } },
+            { id: "303", access_restricted_by_date: true }
+        ] as unknown[],
+        /** Answers the course list with this status instead */
+        failCourses: null as number | null,
         /** Answers the planner with this status instead, from the given page on */
         failPlanner: null as { status: number; fromPage: number } | null,
         /** Where the `next` link of the planner points, to imitate a hostile or broken instance */
@@ -79,6 +87,14 @@ export function fakeCanvas(options: { items?: unknown[]; pageSize?: number; user
 
         if (url.pathname === "/api/v1/users/self") {
             return Response.json(state.user, { headers: answer })
+        }
+
+        if (url.pathname === "/api/v1/courses") {
+            if (state.failCourses !== null) {
+                return new Response("upstream error", { status: state.failCourses, headers: answer })
+            }
+
+            return Response.json(state.courses, { headers: answer })
         }
 
         if (url.pathname === "/api/v1/planner/items") {

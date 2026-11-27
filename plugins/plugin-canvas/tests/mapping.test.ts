@@ -33,7 +33,7 @@ describe("toTask", () => {
                 type: "ASSIGNMENT",
                 identifier: "assignment:42"
             },
-            course: { identifier: "course:101", name: "Algorithms" }
+            course: { identifier: "course:101", name: "Algorithms", canvasCourseId: "101" }
         })
     })
 
@@ -57,9 +57,9 @@ describe("toTask", () => {
 
     it("files an item of a group or of no course under a Course of its own", () => {
         expect(toTask(item({ context_type: "Group", course_id: null, group_id: "7", context_name: "Team 7" }), ORIGIN).course)
-            .toEqual({ identifier: "group:7", name: "Team 7" })
+            .toEqual({ identifier: "group:7", name: "Team 7", canvasCourseId: null })
         expect(toTask(item({ context_type: "User", course_id: null, context_name: null, plannable_type: "planner_note", html_url: null }), ORIGIN))
-            .toMatchObject({ course: { identifier: "personal", name: "Personal" }, task: { link: ORIGIN + "/" } })
+            .toMatchObject({ course: { identifier: "personal", name: "Personal", canvasCourseId: null }, task: { link: ORIGIN + "/" } })
     })
 
     it("uses the text of a planner note as the description", () => {

@@ -84,8 +84,8 @@ describe("CanvasSource", () => {
             [ "quiz:3", "QUIZ", "id-of-course:202", `${ORIGIN}/courses/101/assignments/3` ]
         ])
         expect(courses).toEqual([
-            { name: "Algorithms", term: null, active: true, source: "source-1", identifier: "course:101" },
-            { name: "Calculus", term: null, active: true, source: "source-1", identifier: "course:202" }
+            { name: "Algorithms", term: "2026W1", active: true, source: "source-1", identifier: "course:101" },
+            { name: "Calculus", term: "Default Term", active: true, source: "source-1", identifier: "course:202" }
         ])
 
         const planner = canvas.state.seen.find(it => it.path === "/api/v1/planner/items")!
@@ -153,6 +153,31 @@ describe("CanvasSource", () => {
 
         expect(tasks).toEqual([])
         expect(saved.at(-1)).toMatchObject({ cookies: `canvas_session=${canvas.state.session}` })
+    })
+
+    it("gives no term to a group, to items outside any course, or to a course Canvas names no term for", async () => {
+        canvas = fakeCanvas({
+            items: [
+                plannerItem(1, { course_id: "999", context_name: "Unlisted" }),
+                plannerItem(2, { context_type: "Group", course_id: null, group_id: "7", context_name: "Team 7" }),
+                plannerItem(3, { context_type: "User", course_id: null, context_name: null, plannable_type: "planner_note" })
+            ],
+            pageSize: 10
+        })
+        const { deps, courses } = fakeDeps(canvas)
+
+        await pull(new CanvasSource(deps, instance({ instanceUrl: ORIGIN, token: canvas.state.token })))
+
+        expect(courses.map(it => [ it["identifier"], it["term"] ])).toEqual([ [ "course:999", null ], [ "group:7", null ], [ "personal", null ] ])
+    })
+
+    it("yields nothing when the terms cannot be read, rather than Courses that lost theirs", async () => {
+        canvas.state.failCourses = 503
+        const { deps, courses } = fakeDeps(canvas)
+        const source = new CanvasSource(deps, instance({ instanceUrl: ORIGIN, token: canvas.state.token }))
+
+        await expect(pull(source)).rejects.toThrow("answered 503 for /api/v1/courses")
+        expect(courses).toEqual([])
     })
 
     it("writes nothing back once it was replaced, so new settings are not undone", async () => {

@@ -57,6 +57,14 @@ describe("CanvasClient", () => {
         })
     })
 
+    it("lists the term of every course as Canvas names it", async () => {
+        const canvas = fakeCanvas()
+        const { client } = withCookies(canvas)
+
+        expect(await client.listCourseTerms()).toEqual(new Map([ [ "101", "2026W1" ], [ "202", "Default Term" ] ]))
+        expect(canvas.state.seen[0]!.query.getAll("include[]")).toEqual([ "term" ])
+    })
+
     it("leaves out an item it cannot read and says so", async () => {
         const canvas = fakeCanvas({ items: [ plannerItem(1), { plannable_type: "assignment" }, plannerItem(3) ], pageSize: 10 })
         const { client } = withCookies(canvas)

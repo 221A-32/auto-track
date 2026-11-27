@@ -6,6 +6,8 @@ export interface CourseRef {
     /** Identifier of the Course on the source, e.g. `course:12345` */
     identifier: string
     name: string
+    /** Id of the Canvas course, by which its term is looked up; null for a group or for items outside any course */
+    canvasCourseId: string | null
 }
 
 /** A planner item as a Task, with the Course it belongs to still to be looked up */
@@ -79,13 +81,13 @@ function courseOf(item: PlannerItem): CourseRef {
     const name = item.context_name?.trim()
 
     if (item.course_id) {
-        return { identifier: `course:${item.course_id}`, name: name || `Course ${item.course_id}` }
+        return { identifier: `course:${item.course_id}`, name: name || `Course ${item.course_id}`, canvasCourseId: item.course_id }
     }
     if (item.group_id) {
-        return { identifier: `group:${item.group_id}`, name: name || `Group ${item.group_id}` }
+        return { identifier: `group:${item.group_id}`, name: name || `Group ${item.group_id}`, canvasCourseId: null }
     }
 
-    return { identifier: "personal", name: "Personal" }
+    return { identifier: "personal", name: "Personal", canvasCourseId: null }
 }
 
 /**
