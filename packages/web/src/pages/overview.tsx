@@ -73,7 +73,7 @@ function describeResult(run: Run): string {
         + (targetResults.length > 0 ? ` · ${ok} of ${plural(targetResults.length, "target")} OK` : "")
 }
 
-/** What a run fetched, e.g. "27 fetched" or "12 fetched · UBC failed" */
+/** What a run fetched, e.g. "27 fetched" or "12 fetched · School failed" */
 function describeFetch(run: Run): string {
     if (!run.result) {
         return run.status === "running" ? "Running…" : "Failed. See the server log."
