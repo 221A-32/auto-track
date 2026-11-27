@@ -68,7 +68,9 @@ export class AutoTrack {
         })
 
         // Plugins only register handlers and factories in onLoad; nothing else exists yet
-        this.providers = new ProviderRegistry()
+        this.providers = new ProviderRegistry(() => this.prisma, () => this.logger)
+        // Created before plugins load, so they can register their assets from onLoad
+        this.assetRouter = new AssetRouter()
         this.pluginManager = new PluginManager(config.pluginBaseDir, this)
 
         for (const plugin of builtinPlugins) {
@@ -107,10 +109,7 @@ export class AutoTrack {
             serve: true
         })
 
-        this.assetRouter = new AssetRouter()
-        await this.fastify.register(this.assetRouter.registerRoutes, {
-            base: config.frontEndBaseDir
-        })
+        await this.fastify.register(this.assetRouter.registerRoutes)
 
         await Events.evFastifyPostInit.invoke(new Events.EventFastifyPostInit(this.fastify, this.prisma, config))
 
@@ -119,7 +118,7 @@ export class AutoTrack {
         // Plugins initialize here: read their config, schedule jobs, register factories
         await Events.evEventServerReady.invoke(new Events.EventServerReady(this))
 
-        await this.providers.instantiate(this.prisma, this.logger)
+        await this.providers.instantiate()
 
         await this.scheduler.restoreState()
         this.schedulerRun = this.scheduler.start().catch((err: unknown) => {
@@ -158,7 +157,7 @@ export class AutoTrack {
         await this.scheduler.stop()
         await this.schedulerRun
 
-        await this.providers.close(this.logger)
+        await this.providers.close()
 
         await this.prisma.$disconnect()
 
@@ -192,11 +191,20 @@ export class AutoTrack {
     }
 
     /**
+     * @returns the source and target provider slots, which add, change, reload and remove
+     *          provider instances at runtime (e.g. from HTTP handlers)
+     * @pre `runApp` has resolved
+     */
+    getProviders(): ProviderRegistry {
+        return this.providers
+    }
+
+    /**
      * @returns the providers built from enabled SourceProviderInstances
      * @pre `runApp` has resolved
      */
     getActiveSources(): readonly ActiveSource[] {
-        return this.providers.getSources()
+        return this.providers.sources.list()
     }
 
     /**
@@ -204,25 +212,28 @@ export class AutoTrack {
      * @pre `runApp` has resolved
      */
     getActiveTargets(): readonly ActiveTarget[] {
-        return this.providers.getTargets()
+        return this.providers.targets.list()
     }
 
     /**
-     * Create a Task.
+     * Create a Task, or replace the Task from the same source with the same identifier.
      *
-     * Fires `evTaskCreate` before the Task is persisted. Handlers may modify or
-     * replace the creation arguments; the Task is created with what they hold after
-     * all handlers ran. If a handler cancels it, nothing is persisted.
+     * Fires `evTaskCreate` before anything is persisted. Handlers may modify or replace the
+     * creation arguments; the Task is created or replaced with what they hold after all
+     * handlers ran. If a handler cancels it, nothing is persisted.
+     *
+     * The existing Task is looked up by (`task.source`, `task.identifier`), not by what
+     * handlers put into the creation arguments. A replaced Task keeps its id and `createdAt`.
      *
      * @param plugin the Plugin creating the Task, recorded as its creator
      * @param task fields of the Task to create
-     * @returns id of the created Task, or null if `evTaskCreate` was canceled
+     * @returns id of the created or replaced Task, or null if `evTaskCreate` was canceled
      * @pre `runApp` has resolved
      * @pre the Course `task.course` and the SourceProviderInstance `task.source` exist
-     * @pre no Task from `task.source` has `task.identifier`
      * @pre handlers keep `id` in the selected fields of the creation arguments
-     * @post if the result is not null, a Task created from the final creation arguments is persisted
-     * @post if the result is null, no new Task is persisted
+     * @post if the result is not null, the Task from `task.source` with `task.identifier`
+     *       holds the final creation arguments
+     * @post if the result is null, persisted Tasks are unchanged
      */
     async addTask(plugin: Plugin, task: StudentTask): Promise<string | null> {
         const ev = await Events.evTaskCreate.invoke(new Events.EventTaskCreate(task, {
@@ -245,9 +256,16 @@ export class AutoTrack {
             return null
         }
 
-        const created = await this.prisma.task.create(ev.dbTask)
+        const { data, ...rest } = ev.dbTask
+        const saved = await this.prisma.task.upsert({
+            ...rest,
+            where: { sourceId_identifier: { sourceId: task.source, identifier: task.identifier } },
+            create: data,
+            // Creation data also works as replacement data, except for nested `create` relations
+            update: data as Prisma.TaskUncheckedUpdateInput
+        })
 
-        return created.id
+        return saved.id
     }
 
     /**
@@ -486,6 +504,7 @@ export class AutoTrack {
      * @param config the new config
      * @pre `runApp` has resolved
      * @post the config of `plugin` is `config`
+     * @post `evPluginConfigUpdate` has been handled
      */
     async saveConfig(plugin: Plugin, config: Prisma.InputJsonObject): Promise<void> {
         await savePluginConfig(plugin, config)

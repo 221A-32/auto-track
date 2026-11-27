@@ -18,23 +18,24 @@ type SyncConfig = z.infer<typeof SyncConfig>
 
 /** Counts of one source's pull */
 interface PullResult {
-    created: number
-    updated: number
+    /** Tasks created or replaced */
+    saved: number
+    /** Tasks a handler of `evTaskCreate` canceled */
+    canceled: number
     failed: number
 }
 
 /**
- * Pull every Task of one source into the database.
+ * Pull every Task of one source into the database through `addTask`, which replaces the
+ * Task already known by (source, identifier). Tasks are attributed to the source's plugin.
  *
- * A Task already known by (source, identifier) gets its source-owned fields updated;
- * an unknown one is created through `addTask`, attributed to the source's plugin.
  * A Task that fails is logged and skipped; if the pull itself fails, the Tasks
  * pulled so far are kept and the rest of the source is skipped.
  */
 async function pullSource(app: AutoTrack, { instance, provider }: ActiveSource): Promise<PullResult> {
     const log = app.getFastify().log.child({ source: instance.id, plugin: instance.pluginId })
     const owner = app.getPluginManager().getPlugin(instance.pluginId) ?? pluginInstance
-    const result: PullResult = { created: 0, updated: 0, failed: 0 }
+    const result: PullResult = { saved: 0, canceled: 0, failed: 0 }
 
     try {
         for await (const pulled of provider.pullStreaming()) {
@@ -42,27 +43,10 @@ async function pullSource(app: AutoTrack, { instance, provider }: ActiveSource):
             const task: StudentTask = { ...pulled, source: instance.id }
 
             try {
-                const id = await app.resolveTaskId(task.source, task.identifier)
-
-                if (id === null) {
-                    if (await app.addTask(owner, task) !== null) {
-                        result.created++
-                    }
+                if (await app.addTask(owner, task) === null) {
+                    result.canceled++
                 } else {
-                    await app.getPrisma().task.update({
-                        where: { id },
-                        data: {
-                            lastSyncedAt: new Date(),
-                            title: task.title,
-                            brief: task.brief,
-                            link: task.link,
-                            due: new Date(task.due),
-                            done: task.done,
-                            type: task.type,
-                            courseId: task.course
-                        }
-                    })
-                    result.updated++
+                    result.saved++
                 }
             } catch (err) {
                 result.failed++
@@ -128,11 +112,11 @@ async function onSync(): Promise<void> {
     const log = app.getFastify().log.child({ plugin: pluginInstance.name })
     const startedAt = Date.now()
 
-    const pulled: PullResult = { created: 0, updated: 0, failed: 0 }
+    const pulled: PullResult = { saved: 0, canceled: 0, failed: 0 }
     for (const source of app.getActiveSources()) {
         const result = await pullSource(app, source)
-        pulled.created += result.created
-        pulled.updated += result.updated
+        pulled.saved += result.saved
+        pulled.canceled += result.canceled
         pulled.failed += result.failed
     }
 

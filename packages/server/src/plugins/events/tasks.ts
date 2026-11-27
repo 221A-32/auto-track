@@ -4,9 +4,10 @@ import type { Prisma, Task } from '../../generated/prisma/client'
 import { CancellableEvent, Event, EventBus } from './bus'
 
 /**
- * Fired before a Task is persisted. Handlers may modify or replace `dbTask`;
- * the Task is created with whatever `dbTask` holds after all handlers ran.
- * Canceling it skips the creation.
+ * Fired before a Task is created, or replaces the Task from the same source with the
+ * same identifier. Handlers may modify or replace `dbTask`; the Task is created or
+ * replaced with whatever `dbTask` holds after all handlers ran.
+ * Canceling it skips the creation or replacement.
  */
 export class EventTaskCreate extends CancellableEvent {
     stuTask: StudentTask
