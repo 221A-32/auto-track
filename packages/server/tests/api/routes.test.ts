@@ -76,7 +76,7 @@ function plugin(name: string, webBase: string | null = null): Plugin {
     return { name, version: "1.0.0", author: [ "someone" ], path: `/plugins/${name}`, webBase, instance: { onLoad: () => undefined } }
 }
 
-const course = { id: "course-1", name: "CPEN 221", active: true, termId: "term-1" }
+const course = { id: "course-1", name: "CPEN 221", active: true, term: "2026W1" }
 
 const task = {
     id: "task-1",

@@ -1,7 +1,6 @@
 import z from 'zod'
 
 const TaskTypes = [ "ASSIGNMENT", "QUIZ", "EXAM", "LECTURE", "LAB", "TUTORIAL", "ANNOUNCEMENT", "OTHER" ] as const
-const Seasons = [ "SPRING", "SUMMER", "FALL", "WINTER" ] as const
 
 /** Config of the plugin itself, stored through `app.getConfig` / `app.saveConfig` */
 export const PluginConfig = z.object({
@@ -48,16 +47,9 @@ export const InstanceBody = z.object({
     config: z.record(z.string(), z.json()).optional()
 })
 
-export const TermBody = z.object({
-    year: z.number().int(),
-    season: z.enum(Seasons),
-    term: z.number().int(),
-    startingAt: z.coerce.date(),
-    endsAt: z.coerce.date()
-})
-
 export const CourseBody = z.object({
     name: z.string(),
+    /** Name of the term, kept as given */
     term: z.string().nullable().default(null),
     active: z.boolean().default(true)
 })

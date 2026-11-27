@@ -95,7 +95,7 @@ export function taskRoutes(): FastifyPluginAsync {
         }, async () => {
             const courses = await app.getPrisma().course.findMany({ orderBy: [ { name: "asc" }, { id: "asc" } ] })
 
-            return courses.map(it => ({ id: it.id, name: it.name, active: it.active, termId: it.termId }))
+            return courses.map(it => ({ id: it.id, name: it.name, active: it.active, term: it.term }))
         })
     }
 }

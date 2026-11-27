@@ -43,13 +43,3 @@ export const TaskType = {
 } as const
 
 export type TaskType = (typeof TaskType)[keyof typeof TaskType]
-
-
-export const Season = {
-  SPRING: 'SPRING',
-  SUMMER: 'SUMMER',
-  FALL: 'FALL',
-  WINTER: 'WINTER'
-} as const
-
-export type Season = (typeof Season)[keyof typeof Season]

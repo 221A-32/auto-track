@@ -37,10 +37,10 @@ export class Context {
     }
 
     /**
-     * Id of the demo Course, creating it and its Term on first use and remembering
+     * Id of the demo Course, creating it on first use and remembering
      * it in the plugin config.
      *
-     * @throws Error if a handler cancels creating the Term or the Course
+     * @throws Error if a handler cancels creating the Course
      */
     async demoCourse(): Promise<string> {
         const known = this.config.demoCourseId
@@ -48,19 +48,7 @@ export class Context {
             return known
         }
 
-        const now = new Date()
-        const term = await this.app.addTerm({
-            year: now.getUTCFullYear(),
-            season: now.getUTCMonth() < 4 ? "SPRING" : now.getUTCMonth() < 8 ? "SUMMER" : "FALL",
-            term: 1,
-            startingAt: new Date(now.getTime() - 30 * 86_400_000),
-            endsAt: new Date(now.getTime() + 90 * 86_400_000)
-        })
-        if (term === null) {
-            throw new Error("Creating the demo Term was canceled")
-        }
-
-        const course = await this.app.addCourse({ name: "Example Course", term, active: true })
+        const course = await this.app.addCourse({ name: "Example Course", term: "Example Term", active: true })
         if (course === null) {
             throw new Error("Creating the demo Course was canceled")
         }

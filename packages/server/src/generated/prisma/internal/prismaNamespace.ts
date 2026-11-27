@@ -403,8 +403,7 @@ export const ModelName = {
   TargetProviderInstance: 'TargetProviderInstance',
   PluginInstance: 'PluginInstance',
   ScheduledTask: 'ScheduledTask',
-  Task: 'Task',
-  Term: 'Term'
+  Task: 'Task'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -420,7 +419,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "event" | "course" | "sourceProviderInstance" | "targetProviderInstance" | "pluginInstance" | "scheduledTask" | "task" | "term"
+    modelProps: "event" | "course" | "sourceProviderInstance" | "targetProviderInstance" | "pluginInstance" | "scheduledTask" | "task"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -942,80 +941,6 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
-    Term: {
-      payload: Prisma.$TermPayload<ExtArgs>
-      fields: Prisma.TermFieldRefs
-      operations: {
-        findUnique: {
-          args: Prisma.TermFindUniqueArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$TermPayload> | null
-        }
-        findUniqueOrThrow: {
-          args: Prisma.TermFindUniqueOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$TermPayload>
-        }
-        findFirst: {
-          args: Prisma.TermFindFirstArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$TermPayload> | null
-        }
-        findFirstOrThrow: {
-          args: Prisma.TermFindFirstOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$TermPayload>
-        }
-        findMany: {
-          args: Prisma.TermFindManyArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$TermPayload>[]
-        }
-        create: {
-          args: Prisma.TermCreateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$TermPayload>
-        }
-        createMany: {
-          args: Prisma.TermCreateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        createManyAndReturn: {
-          args: Prisma.TermCreateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$TermPayload>[]
-        }
-        delete: {
-          args: Prisma.TermDeleteArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$TermPayload>
-        }
-        update: {
-          args: Prisma.TermUpdateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$TermPayload>
-        }
-        deleteMany: {
-          args: Prisma.TermDeleteManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateMany: {
-          args: Prisma.TermUpdateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateManyAndReturn: {
-          args: Prisma.TermUpdateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$TermPayload>[]
-        }
-        upsert: {
-          args: Prisma.TermUpsertArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$TermPayload>
-        }
-        aggregate: {
-          args: Prisma.TermAggregateArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.AggregateTerm>
-        }
-        groupBy: {
-          args: Prisma.TermGroupByArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.TermGroupByOutputType>[]
-        }
-        count: {
-          args: Prisma.TermCountArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.TermCountAggregateOutputType> | number
-        }
-      }
-    }
   }
 } & {
   other: {
@@ -1072,7 +997,7 @@ export const CourseScalarFieldEnum = {
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   name: 'name',
-  termId: 'termId',
+  term: 'term',
   active: 'active',
   sourceId: 'sourceId',
   identifier: 'identifier'
@@ -1154,20 +1079,6 @@ export const TaskScalarFieldEnum = {
 } as const
 
 export type TaskScalarFieldEnum = (typeof TaskScalarFieldEnum)[keyof typeof TaskScalarFieldEnum]
-
-
-export const TermScalarFieldEnum = {
-  id: 'id',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-  year: 'year',
-  season: 'season',
-  term: 'term',
-  startingAt: 'startingAt',
-  endsAt: 'endsAt'
-} as const
-
-export type TermScalarFieldEnum = (typeof TermScalarFieldEnum)[keyof typeof TermScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1318,20 +1229,6 @@ export type EnumTaskTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaM
  * Reference to a field of type 'TaskType[]'
  */
 export type ListEnumTaskTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TaskType[]'>
-    
-
-
-/**
- * Reference to a field of type 'Season'
- */
-export type EnumSeasonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Season'>
-    
-
-
-/**
- * Reference to a field of type 'Season[]'
- */
-export type ListEnumSeasonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Season[]'>
     
 
 
@@ -1506,7 +1403,6 @@ export type GlobalOmitConfig = {
   pluginInstance?: Prisma.PluginInstanceOmit
   scheduledTask?: Prisma.ScheduledTaskOmit
   task?: Prisma.TaskOmit
-  term?: Prisma.TermOmit
 }
 
 /* Types for Logging */

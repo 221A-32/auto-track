@@ -177,12 +177,12 @@ export const taskQuerySchema = {
 export const courseSchema = {
     type: "object",
     additionalProperties: false,
-    required: [ "id", "name", "active", "termId" ],
+    required: [ "id", "name", "active", "term" ],
     properties: {
         id: { type: "string" },
         name: { type: "string" },
         active: { type: "boolean" },
-        termId: { ...nullableString, description: "Id of its Term, or null if that is not known." }
+        term: { ...nullableString, description: "Name of the term it belongs to, as its source gives it, or null if that is not known." }
     }
 } as const
 

@@ -52,8 +52,3 @@ export type ScheduledTask = Prisma.ScheduledTaskModel
  * 
  */
 export type Task = Prisma.TaskModel
-/**
- * Model Term
- * 
- */
-export type Term = Prisma.TermModel

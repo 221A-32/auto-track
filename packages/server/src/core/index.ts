@@ -3,8 +3,8 @@ import fastifyStatic from '@fastify/static'
 import path from 'path'
 import fs from 'fs'
 import { unifyDatabaseConfig, type Config } from './config'
-import { PrismaClient, type Course, type Prisma, type Task, type Term } from '../generated/prisma/client'
-import type { StudentCourse, StudentTask, StudentTerm } from './task'
+import { PrismaClient, type Course, type Prisma, type Task } from '../generated/prisma/client'
+import type { StudentCourse, StudentTask } from './task'
 import { Scheduler } from '../schedule'
 import { AssetRouter } from '../api/asset-router'
 import { PluginManager } from '../plugins/plugin-manager'
@@ -371,7 +371,7 @@ export class AutoTrack {
      * @param course fields of the Course to create
      * @returns id of the created or replaced Course, or null if `evCourseCreate` was canceled
      * @pre `runApp` has resolved
-     * @pre the Term `course.term`, if not null, and the SourceProviderInstance `course.source`, if set, exist
+     * @pre the SourceProviderInstance `course.source`, if set, exists
      * @pre `course.source` and `course.identifier` are either both set or both omitted
      * @pre handlers keep `id` in the selected fields of the creation arguments
      * @post if the result is not null, a Course holding the final creation arguments is persisted
@@ -386,7 +386,7 @@ export class AutoTrack {
             data: {
                 name: course.name,
                 active: course.active,
-                termId: course.term,
+                term: course.term,
                 sourceId: course.source ?? null,
                 identifier: course.identifier ?? null
             }
@@ -470,83 +470,6 @@ export class AutoTrack {
         }
 
         await this.prisma.course.delete({ where: { id } })
-        return true
-    }
-
-    /**
-     * Create a Term.
-     *
-     * Fires `evTermCreate` before the Term is persisted. Handlers may modify or
-     * replace the creation arguments; the Term is created with what they hold after
-     * all handlers ran. If a handler cancels it, nothing is persisted.
-     *
-     * @param term fields of the Term to create
-     * @returns id of the created Term, or null if `evTermCreate` was canceled
-     * @pre `runApp` has resolved
-     * @pre handlers keep `id` in the selected fields of the creation arguments
-     * @post if the result is not null, a Term created from the final creation arguments is persisted
-     * @post if the result is null, no new Term is persisted
-     */
-    async addTerm(term: StudentTerm): Promise<string | null> {
-        const ev = await Events.evTermCreate.invoke(new Events.EventTermCreate(term, {
-            data: {
-                year: term.year,
-                season: term.season,
-                term: term.term,
-                startingAt: term.startingAt,
-                endsAt: term.endsAt
-            }
-        }))
-        if (ev.isCanceled()) {
-            return null
-        }
-
-        const created = await this.prisma.term.create(ev.dbTerm)
-
-        return created.id
-    }
-
-    /**
-     * Get a Term by id.
-     *
-     * Fires `evTermQuery` with the result.
-     *
-     * @param id id of the Term
-     * @returns the Term with `id`, or null if there is none
-     * @pre `runApp` has resolved
-     * @post persisted Terms are unchanged
-     */
-    async getTerm(id: string): Promise<Term | null> {
-        const found = await this.prisma.term.findUnique({ where: { id } })
-
-        await Events.evTermQuery.invoke(new Events.EventTermQuery(id, found))
-
-        return found
-    }
-
-    /**
-     * Delete a Term.
-     *
-     * Fires `evTermDelete` before the Term is deleted; if a handler cancels it,
-     * the Term is kept.
-     *
-     * @param id id of the Term to delete
-     * @returns true if the Term was deleted, false if `evTermDelete` was canceled
-     * @pre `runApp` has resolved
-     * @pre a Term with `id` exists
-     * @pre no Course belongs to the Term with `id`
-     * @post if the result is true, no Term with `id` is persisted
-     * @post if the result is false, the Term with `id` is unchanged
-     */
-    async deleteTerm(id: string): Promise<boolean> {
-        const found = await this.prisma.term.findUniqueOrThrow({ where: { id } })
-
-        const ev = await Events.evTermDelete.invoke(new Events.EventTermDelete(found))
-        if (ev.isCanceled()) {
-            return false
-        }
-
-        await this.prisma.term.delete({ where: { id } })
         return true
     }
 

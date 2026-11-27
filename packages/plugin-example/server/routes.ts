@@ -1,6 +1,6 @@
 import { ProviderInstanceError, type AutoTrack } from '@auto-track/server'
 import z from 'zod'
-import { BuiltinSyncBody, CourseBody, InstanceBody, PluginConfig, TaskBody, TermBody } from './config'
+import { BuiltinSyncBody, CourseBody, InstanceBody, PluginConfig, TaskBody } from './config'
 import type { Context } from './context'
 import { ExampleSource } from './source'
 import { ExampleTarget } from './target'
@@ -131,11 +131,7 @@ export function registerRoutes(fastify: Fastify, ctx: Context): void {
         instanceRoutes(f, ctx, "/sources", () => app.getProviders().sources)
         instanceRoutes(f, ctx, "/targets", () => app.getProviders().targets)
 
-        // Terms, Courses and Tasks: add returns the id, or null if a handler canceled it
-        f.post("/terms", async req => ({ id: await app.addTerm(TermBody.parse(req.body)) }))
-        f.get("/terms/:id", async req => app.getTerm(IdParams.parse(req.params).id))
-        f.delete("/terms/:id", async req => ({ deleted: await app.deleteTerm(IdParams.parse(req.params).id) }))
-
+        // Courses and Tasks: add returns the id, or null if a handler canceled it
         f.post("/courses", async req => ({ id: await app.addCourse(CourseBody.parse(req.body)) }))
         f.get("/courses/:id", async req => app.getCourse(IdParams.parse(req.params).id))
         f.delete("/courses/:id", async req => ({ deleted: await app.deleteCourse(IdParams.parse(req.params).id) }))

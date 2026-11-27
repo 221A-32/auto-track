@@ -20,14 +20,9 @@ The MVC model will be divided into several submodules:
             + TargetProvider should read Task instance via CoreController
     + Course
         - Source: `packages/server/prisma/models/course.prisma`
-        - Description: Represent a course in a given Term that Tasks belong to
+        - Description: Represent a course that Tasks belong to, with the name of its term as its source gives it
         - Access:
             + Plugins should create, read and update Course instance via CoreController
-    + Term
-        - Source: `packages/server/prisma/models/timing.prisma`
-        - Description: Represent a single academic term with its season and date range that Courses belong to
-        - Access:
-            + Plugins should create, read and update Term instance via CoreController
     + SourceProviderInstance
         - Source: `packages/server/prisma/models/plugin.prisma`
         - Description: Represent a single configured instance of a source provider, e.g. one Canvas account

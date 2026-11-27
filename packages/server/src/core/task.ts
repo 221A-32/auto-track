@@ -1,4 +1,4 @@
-import type { Season, TaskType } from '../generated/prisma/enums'
+import type { TaskType } from '../generated/prisma/enums'
 
 /**
  * Fields of a Task exchanged between plugins and the core.
@@ -25,7 +25,7 @@ export interface StudentTask {
 
 export interface StudentCourse {
     name: string
-    /** Term UUID, or null if it is not known which Term the Course belongs to */
+    /** Name of the term the Course belongs to, kept as the source gives it, or null if that is not known */
     term: string | null
     active: boolean
     /** UUID of the source the Course comes from; set it together with `identifier` */
@@ -35,12 +35,4 @@ export interface StudentCourse {
      * adding it again replaces the existing one instead of creating a duplicate.
      */
     identifier?: string
-}
-
-export interface StudentTerm {
-    year: number
-    season: Season
-    term: number
-    startingAt: Date
-    endsAt: Date
 }

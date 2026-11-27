@@ -4,9 +4,8 @@ model Course {
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
   name   String
-  /// Null if it is not known which Term the Course belongs to
-  term   Term?   @relation(fields: [termId], references: [id], onDelete: Restrict)
-  termId String?
+  /// Name of the term the Course belongs to, as its source gives it; null if that is not known
+  term   String?
   active Boolean
   tasks  Task[]
 

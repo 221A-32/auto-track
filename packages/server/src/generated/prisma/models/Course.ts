@@ -29,7 +29,7 @@ export type CourseMinAggregateOutputType = {
   createdAt: Date | null
   updatedAt: Date | null
   name: string | null
-  termId: string | null
+  term: string | null
   active: boolean | null
   sourceId: string | null
   identifier: string | null
@@ -40,7 +40,7 @@ export type CourseMaxAggregateOutputType = {
   createdAt: Date | null
   updatedAt: Date | null
   name: string | null
-  termId: string | null
+  term: string | null
   active: boolean | null
   sourceId: string | null
   identifier: string | null
@@ -51,7 +51,7 @@ export type CourseCountAggregateOutputType = {
   createdAt: number
   updatedAt: number
   name: number
-  termId: number
+  term: number
   active: number
   sourceId: number
   identifier: number
@@ -64,7 +64,7 @@ export type CourseMinAggregateInputType = {
   createdAt?: true
   updatedAt?: true
   name?: true
-  termId?: true
+  term?: true
   active?: true
   sourceId?: true
   identifier?: true
@@ -75,7 +75,7 @@ export type CourseMaxAggregateInputType = {
   createdAt?: true
   updatedAt?: true
   name?: true
-  termId?: true
+  term?: true
   active?: true
   sourceId?: true
   identifier?: true
@@ -86,7 +86,7 @@ export type CourseCountAggregateInputType = {
   createdAt?: true
   updatedAt?: true
   name?: true
-  termId?: true
+  term?: true
   active?: true
   sourceId?: true
   identifier?: true
@@ -170,7 +170,7 @@ export type CourseGroupByOutputType = {
   createdAt: Date
   updatedAt: Date
   name: string
-  termId: string | null
+  term: string | null
   active: boolean
   sourceId: string | null
   identifier: string | null
@@ -202,11 +202,10 @@ export type CourseWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"Course"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Course"> | Date | string
   name?: Prisma.StringFilter<"Course"> | string
-  termId?: Prisma.StringNullableFilter<"Course"> | string | null
+  term?: Prisma.StringNullableFilter<"Course"> | string | null
   active?: Prisma.BoolFilter<"Course"> | boolean
   sourceId?: Prisma.StringNullableFilter<"Course"> | string | null
   identifier?: Prisma.StringNullableFilter<"Course"> | string | null
-  term?: Prisma.XOR<Prisma.TermNullableScalarRelationFilter, Prisma.TermWhereInput> | null
   tasks?: Prisma.TaskListRelationFilter
   source?: Prisma.XOR<Prisma.SourceProviderInstanceNullableScalarRelationFilter, Prisma.SourceProviderInstanceWhereInput> | null
 }
@@ -216,11 +215,10 @@ export type CourseOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   name?: Prisma.SortOrder
-  termId?: Prisma.SortOrderInput | Prisma.SortOrder
+  term?: Prisma.SortOrderInput | Prisma.SortOrder
   active?: Prisma.SortOrder
   sourceId?: Prisma.SortOrderInput | Prisma.SortOrder
   identifier?: Prisma.SortOrderInput | Prisma.SortOrder
-  term?: Prisma.TermOrderByWithRelationInput
   tasks?: Prisma.TaskOrderByRelationAggregateInput
   source?: Prisma.SourceProviderInstanceOrderByWithRelationInput
 }
@@ -234,11 +232,10 @@ export type CourseWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"Course"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Course"> | Date | string
   name?: Prisma.StringFilter<"Course"> | string
-  termId?: Prisma.StringNullableFilter<"Course"> | string | null
+  term?: Prisma.StringNullableFilter<"Course"> | string | null
   active?: Prisma.BoolFilter<"Course"> | boolean
   sourceId?: Prisma.StringNullableFilter<"Course"> | string | null
   identifier?: Prisma.StringNullableFilter<"Course"> | string | null
-  term?: Prisma.XOR<Prisma.TermNullableScalarRelationFilter, Prisma.TermWhereInput> | null
   tasks?: Prisma.TaskListRelationFilter
   source?: Prisma.XOR<Prisma.SourceProviderInstanceNullableScalarRelationFilter, Prisma.SourceProviderInstanceWhereInput> | null
 }, "id" | "sourceId_identifier">
@@ -248,7 +245,7 @@ export type CourseOrderByWithAggregationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   name?: Prisma.SortOrder
-  termId?: Prisma.SortOrderInput | Prisma.SortOrder
+  term?: Prisma.SortOrderInput | Prisma.SortOrder
   active?: Prisma.SortOrder
   sourceId?: Prisma.SortOrderInput | Prisma.SortOrder
   identifier?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -265,7 +262,7 @@ export type CourseScalarWhereWithAggregatesInput = {
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Course"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Course"> | Date | string
   name?: Prisma.StringWithAggregatesFilter<"Course"> | string
-  termId?: Prisma.StringNullableWithAggregatesFilter<"Course"> | string | null
+  term?: Prisma.StringNullableWithAggregatesFilter<"Course"> | string | null
   active?: Prisma.BoolWithAggregatesFilter<"Course"> | boolean
   sourceId?: Prisma.StringNullableWithAggregatesFilter<"Course"> | string | null
   identifier?: Prisma.StringNullableWithAggregatesFilter<"Course"> | string | null
@@ -276,9 +273,9 @@ export type CourseCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   name: string
+  term?: string | null
   active: boolean
   identifier?: string | null
-  term?: Prisma.TermCreateNestedOneWithoutCoursesInput
   tasks?: Prisma.TaskCreateNestedManyWithoutCourseInput
   source?: Prisma.SourceProviderInstanceCreateNestedOneWithoutCoursesInput
 }
@@ -288,7 +285,7 @@ export type CourseUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   name: string
-  termId?: string | null
+  term?: string | null
   active: boolean
   sourceId?: string | null
   identifier?: string | null
@@ -300,9 +297,9 @@ export type CourseUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  term?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   identifier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  term?: Prisma.TermUpdateOneWithoutCoursesNestedInput
   tasks?: Prisma.TaskUpdateManyWithoutCourseNestedInput
   source?: Prisma.SourceProviderInstanceUpdateOneWithoutCoursesNestedInput
 }
@@ -312,7 +309,7 @@ export type CourseUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
-  termId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  term?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   sourceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   identifier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -324,7 +321,7 @@ export type CourseCreateManyInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   name: string
-  termId?: string | null
+  term?: string | null
   active: boolean
   sourceId?: string | null
   identifier?: string | null
@@ -335,6 +332,7 @@ export type CourseUpdateManyMutationInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  term?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   identifier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
@@ -344,7 +342,7 @@ export type CourseUncheckedUpdateManyInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
-  termId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  term?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   sourceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   identifier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -360,7 +358,7 @@ export type CourseCountOrderByAggregateInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   name?: Prisma.SortOrder
-  termId?: Prisma.SortOrder
+  term?: Prisma.SortOrder
   active?: Prisma.SortOrder
   sourceId?: Prisma.SortOrder
   identifier?: Prisma.SortOrder
@@ -371,7 +369,7 @@ export type CourseMaxOrderByAggregateInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   name?: Prisma.SortOrder
-  termId?: Prisma.SortOrder
+  term?: Prisma.SortOrder
   active?: Prisma.SortOrder
   sourceId?: Prisma.SortOrder
   identifier?: Prisma.SortOrder
@@ -382,7 +380,7 @@ export type CourseMinOrderByAggregateInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   name?: Prisma.SortOrder
-  termId?: Prisma.SortOrder
+  term?: Prisma.SortOrder
   active?: Prisma.SortOrder
   sourceId?: Prisma.SortOrder
   identifier?: Prisma.SortOrder
@@ -463,56 +461,14 @@ export type CourseUpdateOneRequiredWithoutTasksNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.CourseUpdateToOneWithWhereWithoutTasksInput, Prisma.CourseUpdateWithoutTasksInput>, Prisma.CourseUncheckedUpdateWithoutTasksInput>
 }
 
-export type CourseCreateNestedManyWithoutTermInput = {
-  create?: Prisma.XOR<Prisma.CourseCreateWithoutTermInput, Prisma.CourseUncheckedCreateWithoutTermInput> | Prisma.CourseCreateWithoutTermInput[] | Prisma.CourseUncheckedCreateWithoutTermInput[]
-  connectOrCreate?: Prisma.CourseCreateOrConnectWithoutTermInput | Prisma.CourseCreateOrConnectWithoutTermInput[]
-  createMany?: Prisma.CourseCreateManyTermInputEnvelope
-  connect?: Prisma.CourseWhereUniqueInput | Prisma.CourseWhereUniqueInput[]
-}
-
-export type CourseUncheckedCreateNestedManyWithoutTermInput = {
-  create?: Prisma.XOR<Prisma.CourseCreateWithoutTermInput, Prisma.CourseUncheckedCreateWithoutTermInput> | Prisma.CourseCreateWithoutTermInput[] | Prisma.CourseUncheckedCreateWithoutTermInput[]
-  connectOrCreate?: Prisma.CourseCreateOrConnectWithoutTermInput | Prisma.CourseCreateOrConnectWithoutTermInput[]
-  createMany?: Prisma.CourseCreateManyTermInputEnvelope
-  connect?: Prisma.CourseWhereUniqueInput | Prisma.CourseWhereUniqueInput[]
-}
-
-export type CourseUpdateManyWithoutTermNestedInput = {
-  create?: Prisma.XOR<Prisma.CourseCreateWithoutTermInput, Prisma.CourseUncheckedCreateWithoutTermInput> | Prisma.CourseCreateWithoutTermInput[] | Prisma.CourseUncheckedCreateWithoutTermInput[]
-  connectOrCreate?: Prisma.CourseCreateOrConnectWithoutTermInput | Prisma.CourseCreateOrConnectWithoutTermInput[]
-  upsert?: Prisma.CourseUpsertWithWhereUniqueWithoutTermInput | Prisma.CourseUpsertWithWhereUniqueWithoutTermInput[]
-  createMany?: Prisma.CourseCreateManyTermInputEnvelope
-  set?: Prisma.CourseWhereUniqueInput | Prisma.CourseWhereUniqueInput[]
-  disconnect?: Prisma.CourseWhereUniqueInput | Prisma.CourseWhereUniqueInput[]
-  delete?: Prisma.CourseWhereUniqueInput | Prisma.CourseWhereUniqueInput[]
-  connect?: Prisma.CourseWhereUniqueInput | Prisma.CourseWhereUniqueInput[]
-  update?: Prisma.CourseUpdateWithWhereUniqueWithoutTermInput | Prisma.CourseUpdateWithWhereUniqueWithoutTermInput[]
-  updateMany?: Prisma.CourseUpdateManyWithWhereWithoutTermInput | Prisma.CourseUpdateManyWithWhereWithoutTermInput[]
-  deleteMany?: Prisma.CourseScalarWhereInput | Prisma.CourseScalarWhereInput[]
-}
-
-export type CourseUncheckedUpdateManyWithoutTermNestedInput = {
-  create?: Prisma.XOR<Prisma.CourseCreateWithoutTermInput, Prisma.CourseUncheckedCreateWithoutTermInput> | Prisma.CourseCreateWithoutTermInput[] | Prisma.CourseUncheckedCreateWithoutTermInput[]
-  connectOrCreate?: Prisma.CourseCreateOrConnectWithoutTermInput | Prisma.CourseCreateOrConnectWithoutTermInput[]
-  upsert?: Prisma.CourseUpsertWithWhereUniqueWithoutTermInput | Prisma.CourseUpsertWithWhereUniqueWithoutTermInput[]
-  createMany?: Prisma.CourseCreateManyTermInputEnvelope
-  set?: Prisma.CourseWhereUniqueInput | Prisma.CourseWhereUniqueInput[]
-  disconnect?: Prisma.CourseWhereUniqueInput | Prisma.CourseWhereUniqueInput[]
-  delete?: Prisma.CourseWhereUniqueInput | Prisma.CourseWhereUniqueInput[]
-  connect?: Prisma.CourseWhereUniqueInput | Prisma.CourseWhereUniqueInput[]
-  update?: Prisma.CourseUpdateWithWhereUniqueWithoutTermInput | Prisma.CourseUpdateWithWhereUniqueWithoutTermInput[]
-  updateMany?: Prisma.CourseUpdateManyWithWhereWithoutTermInput | Prisma.CourseUpdateManyWithWhereWithoutTermInput[]
-  deleteMany?: Prisma.CourseScalarWhereInput | Prisma.CourseScalarWhereInput[]
-}
-
 export type CourseCreateWithoutSourceInput = {
   id?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   name: string
+  term?: string | null
   active: boolean
   identifier?: string | null
-  term?: Prisma.TermCreateNestedOneWithoutCoursesInput
   tasks?: Prisma.TaskCreateNestedManyWithoutCourseInput
 }
 
@@ -521,7 +477,7 @@ export type CourseUncheckedCreateWithoutSourceInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   name: string
-  termId?: string | null
+  term?: string | null
   active: boolean
   identifier?: string | null
   tasks?: Prisma.TaskUncheckedCreateNestedManyWithoutCourseInput
@@ -561,7 +517,7 @@ export type CourseScalarWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"Course"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Course"> | Date | string
   name?: Prisma.StringFilter<"Course"> | string
-  termId?: Prisma.StringNullableFilter<"Course"> | string | null
+  term?: Prisma.StringNullableFilter<"Course"> | string | null
   active?: Prisma.BoolFilter<"Course"> | boolean
   sourceId?: Prisma.StringNullableFilter<"Course"> | string | null
   identifier?: Prisma.StringNullableFilter<"Course"> | string | null
@@ -572,9 +528,9 @@ export type CourseCreateWithoutTasksInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   name: string
+  term?: string | null
   active: boolean
   identifier?: string | null
-  term?: Prisma.TermCreateNestedOneWithoutCoursesInput
   source?: Prisma.SourceProviderInstanceCreateNestedOneWithoutCoursesInput
 }
 
@@ -583,7 +539,7 @@ export type CourseUncheckedCreateWithoutTasksInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   name: string
-  termId?: string | null
+  term?: string | null
   active: boolean
   sourceId?: string | null
   identifier?: string | null
@@ -610,9 +566,9 @@ export type CourseUpdateWithoutTasksInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  term?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   identifier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  term?: Prisma.TermUpdateOneWithoutCoursesNestedInput
   source?: Prisma.SourceProviderInstanceUpdateOneWithoutCoursesNestedInput
 }
 
@@ -621,58 +577,10 @@ export type CourseUncheckedUpdateWithoutTasksInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
-  termId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  term?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   sourceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   identifier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-}
-
-export type CourseCreateWithoutTermInput = {
-  id?: string
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  name: string
-  active: boolean
-  identifier?: string | null
-  tasks?: Prisma.TaskCreateNestedManyWithoutCourseInput
-  source?: Prisma.SourceProviderInstanceCreateNestedOneWithoutCoursesInput
-}
-
-export type CourseUncheckedCreateWithoutTermInput = {
-  id?: string
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  name: string
-  active: boolean
-  sourceId?: string | null
-  identifier?: string | null
-  tasks?: Prisma.TaskUncheckedCreateNestedManyWithoutCourseInput
-}
-
-export type CourseCreateOrConnectWithoutTermInput = {
-  where: Prisma.CourseWhereUniqueInput
-  create: Prisma.XOR<Prisma.CourseCreateWithoutTermInput, Prisma.CourseUncheckedCreateWithoutTermInput>
-}
-
-export type CourseCreateManyTermInputEnvelope = {
-  data: Prisma.CourseCreateManyTermInput | Prisma.CourseCreateManyTermInput[]
-  skipDuplicates?: boolean
-}
-
-export type CourseUpsertWithWhereUniqueWithoutTermInput = {
-  where: Prisma.CourseWhereUniqueInput
-  update: Prisma.XOR<Prisma.CourseUpdateWithoutTermInput, Prisma.CourseUncheckedUpdateWithoutTermInput>
-  create: Prisma.XOR<Prisma.CourseCreateWithoutTermInput, Prisma.CourseUncheckedCreateWithoutTermInput>
-}
-
-export type CourseUpdateWithWhereUniqueWithoutTermInput = {
-  where: Prisma.CourseWhereUniqueInput
-  data: Prisma.XOR<Prisma.CourseUpdateWithoutTermInput, Prisma.CourseUncheckedUpdateWithoutTermInput>
-}
-
-export type CourseUpdateManyWithWhereWithoutTermInput = {
-  where: Prisma.CourseScalarWhereInput
-  data: Prisma.XOR<Prisma.CourseUpdateManyMutationInput, Prisma.CourseUncheckedUpdateManyWithoutTermInput>
 }
 
 export type CourseCreateManySourceInput = {
@@ -680,7 +588,7 @@ export type CourseCreateManySourceInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   name: string
-  termId?: string | null
+  term?: string | null
   active: boolean
   identifier?: string | null
 }
@@ -690,9 +598,9 @@ export type CourseUpdateWithoutSourceInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  term?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   identifier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  term?: Prisma.TermUpdateOneWithoutCoursesNestedInput
   tasks?: Prisma.TaskUpdateManyWithoutCourseNestedInput
 }
 
@@ -701,7 +609,7 @@ export type CourseUncheckedUpdateWithoutSourceInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
-  termId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  term?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   identifier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tasks?: Prisma.TaskUncheckedUpdateManyWithoutCourseNestedInput
@@ -712,50 +620,8 @@ export type CourseUncheckedUpdateManyWithoutSourceInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
-  termId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  term?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  identifier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-}
-
-export type CourseCreateManyTermInput = {
-  id?: string
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  name: string
-  active: boolean
-  sourceId?: string | null
-  identifier?: string | null
-}
-
-export type CourseUpdateWithoutTermInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  identifier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tasks?: Prisma.TaskUpdateManyWithoutCourseNestedInput
-  source?: Prisma.SourceProviderInstanceUpdateOneWithoutCoursesNestedInput
-}
-
-export type CourseUncheckedUpdateWithoutTermInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  sourceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  identifier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  tasks?: Prisma.TaskUncheckedUpdateManyWithoutCourseNestedInput
-}
-
-export type CourseUncheckedUpdateManyWithoutTermInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  sourceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   identifier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
@@ -795,11 +661,10 @@ export type CourseSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   createdAt?: boolean
   updatedAt?: boolean
   name?: boolean
-  termId?: boolean
+  term?: boolean
   active?: boolean
   sourceId?: boolean
   identifier?: boolean
-  term?: boolean | Prisma.Course$termArgs<ExtArgs>
   tasks?: boolean | Prisma.Course$tasksArgs<ExtArgs>
   source?: boolean | Prisma.Course$sourceArgs<ExtArgs>
   _count?: boolean | Prisma.CourseCountOutputTypeDefaultArgs<ExtArgs>
@@ -810,11 +675,10 @@ export type CourseSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   createdAt?: boolean
   updatedAt?: boolean
   name?: boolean
-  termId?: boolean
+  term?: boolean
   active?: boolean
   sourceId?: boolean
   identifier?: boolean
-  term?: boolean | Prisma.Course$termArgs<ExtArgs>
   source?: boolean | Prisma.Course$sourceArgs<ExtArgs>
 }, ExtArgs["result"]["course"]>
 
@@ -823,11 +687,10 @@ export type CourseSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   createdAt?: boolean
   updatedAt?: boolean
   name?: boolean
-  termId?: boolean
+  term?: boolean
   active?: boolean
   sourceId?: boolean
   identifier?: boolean
-  term?: boolean | Prisma.Course$termArgs<ExtArgs>
   source?: boolean | Prisma.Course$sourceArgs<ExtArgs>
 }, ExtArgs["result"]["course"]>
 
@@ -836,35 +699,28 @@ export type CourseSelectScalar = {
   createdAt?: boolean
   updatedAt?: boolean
   name?: boolean
-  termId?: boolean
+  term?: boolean
   active?: boolean
   sourceId?: boolean
   identifier?: boolean
 }
 
-export type CourseOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "createdAt" | "updatedAt" | "name" | "termId" | "active" | "sourceId" | "identifier", ExtArgs["result"]["course"]>
+export type CourseOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "createdAt" | "updatedAt" | "name" | "term" | "active" | "sourceId" | "identifier", ExtArgs["result"]["course"]>
 export type CourseInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  term?: boolean | Prisma.Course$termArgs<ExtArgs>
   tasks?: boolean | Prisma.Course$tasksArgs<ExtArgs>
   source?: boolean | Prisma.Course$sourceArgs<ExtArgs>
   _count?: boolean | Prisma.CourseCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type CourseIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  term?: boolean | Prisma.Course$termArgs<ExtArgs>
   source?: boolean | Prisma.Course$sourceArgs<ExtArgs>
 }
 export type CourseIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  term?: boolean | Prisma.Course$termArgs<ExtArgs>
   source?: boolean | Prisma.Course$sourceArgs<ExtArgs>
 }
 
 export type $CoursePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Course"
   objects: {
-    /**
-     * Null if it is not known which Term the Course belongs to
-     */
-    term: Prisma.$TermPayload<ExtArgs> | null
     tasks: Prisma.$TaskPayload<ExtArgs>[]
     /**
      * The source the Course comes from; null for a Course no source owns, and once the source is deleted
@@ -876,7 +732,10 @@ export type $CoursePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     createdAt: Date
     updatedAt: Date
     name: string
-    termId: string | null
+    /**
+     * Name of the term the Course belongs to, as its source gives it; null if that is not known
+     */
+    term: string | null
     active: boolean
     sourceId: string | null
     /**
@@ -1277,7 +1136,6 @@ readonly fields: CourseFieldRefs;
  */
 export interface Prisma__CourseClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
-  term<T extends Prisma.Course$termArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Course$termArgs<ExtArgs>>): Prisma.Prisma__TermClient<runtime.Types.Result.GetResult<Prisma.$TermPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   tasks<T extends Prisma.Course$tasksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Course$tasksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TaskPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   source<T extends Prisma.Course$sourceArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Course$sourceArgs<ExtArgs>>): Prisma.Prisma__SourceProviderInstanceClient<runtime.Types.Result.GetResult<Prisma.$SourceProviderInstancePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
@@ -1313,7 +1171,7 @@ export interface CourseFieldRefs {
   readonly createdAt: Prisma.FieldRef<"Course", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Course", 'DateTime'>
   readonly name: Prisma.FieldRef<"Course", 'String'>
-  readonly termId: Prisma.FieldRef<"Course", 'String'>
+  readonly term: Prisma.FieldRef<"Course", 'String'>
   readonly active: Prisma.FieldRef<"Course", 'Boolean'>
   readonly sourceId: Prisma.FieldRef<"Course", 'String'>
   readonly identifier: Prisma.FieldRef<"Course", 'String'>
@@ -1715,25 +1573,6 @@ export type CourseDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Intern
    * Limit how many Courses to delete.
    */
   limit?: number
-}
-
-/**
- * Course.term
- */
-export type Course$termArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the Term
-   */
-  select?: Prisma.TermSelect<ExtArgs> | null
-  /**
-   * Omit specific fields from the Term
-   */
-  omit?: Prisma.TermOmit<ExtArgs> | null
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.TermInclude<ExtArgs> | null
-  where?: Prisma.TermWhereInput
 }
 
 /**

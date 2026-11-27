@@ -57,8 +57,7 @@ export const ModelName = {
   TargetProviderInstance: 'TargetProviderInstance',
   PluginInstance: 'PluginInstance',
   ScheduledTask: 'ScheduledTask',
-  Task: 'Task',
-  Term: 'Term'
+  Task: 'Task'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -94,7 +93,7 @@ export const CourseScalarFieldEnum = {
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   name: 'name',
-  termId: 'termId',
+  term: 'term',
   active: 'active',
   sourceId: 'sourceId',
   identifier: 'identifier'
@@ -176,20 +175,6 @@ export const TaskScalarFieldEnum = {
 } as const
 
 export type TaskScalarFieldEnum = (typeof TaskScalarFieldEnum)[keyof typeof TaskScalarFieldEnum]
-
-
-export const TermScalarFieldEnum = {
-  id: 'id',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-  year: 'year',
-  season: 'season',
-  term: 'term',
-  startingAt: 'startingAt',
-  endsAt: 'endsAt'
-} as const
-
-export type TermScalarFieldEnum = (typeof TermScalarFieldEnum)[keyof typeof TermScalarFieldEnum]
 
 
 export const SortOrder = {
