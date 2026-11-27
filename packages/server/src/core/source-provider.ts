@@ -27,6 +27,14 @@ export interface SourceProvider {
      */
     pullStreaming(): AsyncGenerator<StudentTask>
 
+    /**
+     * One line about the connection for the user, e.g. the address and the account it uses.
+     * It is shown wherever the instance is, so it must not contain credentials.
+     *
+     * @returns the line, or null if there is nothing to tell yet
+     */
+    describe?(): string | null
+
     /** Release resources; called once when the provider is replaced, removed or shut down */
     close?(): Promise<void> | void
 }

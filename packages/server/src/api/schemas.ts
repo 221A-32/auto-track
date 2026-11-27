@@ -58,7 +58,7 @@ export const providerInstanceSchema = {
     description: "A source or a target. Its config is never returned.",
     type: "object",
     additionalProperties: false,
-    required: [ "id", "pluginId", "label", "enabled", "active", "createdAt", "updatedAt" ],
+    required: [ "id", "pluginId", "label", "enabled", "active", "summary", "createdAt", "updatedAt" ],
     properties: {
         id: { type: "string" },
         pluginId: { type: "string", description: "Name of the plugin that provides it." },
@@ -68,6 +68,11 @@ export const providerInstanceSchema = {
             type: "boolean",
             description: "Whether its provider is built and used by runs. False when it is disabled, and when it is "
                 + "enabled but its plugin is not loaded or rejected the saved config."
+        },
+        summary: {
+            ...nullableString,
+            description: "One line from the plugin about the connection, e.g. its address and account; never credentials. "
+                + "Null if the instance is not active or the plugin tells nothing."
         },
         createdAt: timestamp,
         updatedAt: timestamp

@@ -138,7 +138,11 @@ function fakeApp() {
                 throw new Error(`url is missing from ${JSON.stringify(config)}`)
             }
 
-            return { pullStreaming: async function* () { /* nothing to pull */ }, push: async () => undefined }
+            return {
+                pullStreaming: async function* () { /* nothing to pull */ },
+                push: async () => undefined,
+                describe: () => `${String(config["url"])} · Jane Doe`
+            }
         }
     }
     providers.registerSourceFactory(canvas, factory)
@@ -327,6 +331,7 @@ describe("HTTP API", () => {
                 label: "UBC",
                 enabled: true,
                 active: true,
+                summary: "https://canvas.example · Jane Doe",
                 createdAt: "2026-11-20T10:00:00.000Z",
                 updatedAt: "2026-11-20T10:00:00.000Z",
                 status: "OK",
@@ -372,7 +377,8 @@ describe("HTTP API", () => {
             const res = await call("PATCH", "/sources/instance-1", { enabled: false })
 
             expect(res.statusCode).toBe(200)
-            expect(res.json()).toMatchObject({ label: "UBC", enabled: false, active: false, updatedAt: "2026-11-21T10:00:00.000Z" })
+            // A disabled instance has no provider that could describe it
+            expect(res.json()).toMatchObject({ label: "UBC", enabled: false, active: false, summary: null, updatedAt: "2026-11-21T10:00:00.000Z" })
         })
 
         it("reports the outcome of the last pull of a source, until new settings are accepted", async () => {

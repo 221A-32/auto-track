@@ -133,6 +133,12 @@ export class CanvasSource implements SourceProvider {
         }
     }
 
+    /** @returns the instance and, once a pull has identified it, the account, e.g. `https://canvas.ubc.ca · Jane Doe (#12345)` */
+    describe(): string {
+        const account = this.config.account
+        return account ? `${this.config.instanceUrl} · ${account.name} (#${account.id})` : this.config.instanceUrl
+    }
+
     close(): void {
         this.closed = true
     }

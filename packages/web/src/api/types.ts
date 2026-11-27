@@ -38,6 +38,8 @@ export interface ProviderInstance {
     enabled: boolean
     /** Whether its provider is built; false when disabled or when the saved config was rejected */
     active: boolean
+    /** One line from the plugin about the connection, e.g. its address and account; null if it tells nothing */
+    summary: string | null
     /** ISO 8601 timestamp */
     createdAt: string
     /** ISO 8601 timestamp */
