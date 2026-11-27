@@ -1,3 +1,4 @@
+import type { ActiveTarget } from '../../core/providers'
 import type { StudentTask } from '../../core/task'
 import type { Prisma, Task } from '../../generated/prisma/client'
 import { CancellableEvent, Event, EventBus } from './bus'
@@ -52,3 +53,26 @@ export class EventTaskDelete extends CancellableEvent {
 export const evTaskCreate = new EventBus<EventTaskCreate>()
 export const evTaskQuery = new EventBus<EventTaskQuery>()
 export const evTaskDelete = new EventBus<EventTaskDelete>()
+
+/**
+ * Fired before a Task is pushed to one target, once per (Task, target) pair of a sync run.
+ *
+ * Canceling it keeps the Task from that target only, e.g. for exclusion rules.
+ * Handlers may also modify `task`, which is what gets pushed; it is a copy per target,
+ * so changes affect neither the database nor other targets.
+ */
+export class EventTaskPush extends CancellableEvent {
+    /** The Task that will be pushed */
+    task: Task
+    /** The target it will be pushed to */
+    target: ActiveTarget
+
+    constructor(task: Task, target: ActiveTarget) {
+        super("EventTaskPush")
+
+        this.task = task
+        this.target = target
+    }
+}
+
+export const evTaskPush = new EventBus<EventTaskPush>()

@@ -144,7 +144,10 @@ export default defineConfig(
 
             /* Braces */
             curly: [ "error", "all" ],
-            "@stylistic/brace-style": [ "error", "1tbs" ]
+            "@stylistic/brace-style": [ "error", "1tbs" ],
+
+            /* Other */
+            "@typescript-eslint/no-this-alias": [ "off" ]
         }
     }
 )

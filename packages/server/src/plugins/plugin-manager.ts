@@ -46,7 +46,7 @@ export class PluginManager {
 
     /**
      * @param basePath directory relative plugin paths are resolved against
-     * @param app application passed to each plugin's `onLoad`
+     * @param app application passed to each plugin's `onLoad`, with `this` bound to the plugin
      */
     constructor(basePath: string, app: AutoTrack) {
         this.basePath = path.resolve(basePath)
@@ -123,7 +123,7 @@ export class PluginManager {
         // load of the same name is rejected; roll back if onLoad fails
         this.plugins.set(plugin.name, plugin)
         try {
-            await plugin.instance.onLoad(this.app)
+            await plugin.instance.onLoad.call(plugin, this.app)
         } catch (e) {
             this.plugins.delete(plugin.name)
             throw new PluginLoadError(plugin.path, `onLoad of "${plugin.name}" threw`, { cause: e })
