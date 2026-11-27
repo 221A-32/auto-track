@@ -358,35 +358,75 @@ export class AutoTrack {
     }
 
     /**
-     * Create a Course.
+     * Create a Course, or replace the Course from the same source with the same identifier.
      *
-     * Fires `evCourseCreate` before the Course is persisted. Handlers may modify or
-     * replace the creation arguments; the Course is created with what they hold after
+     * Fires `evCourseCreate` before anything is persisted. Handlers may modify or replace
+     * the creation arguments; the Course is created or replaced with what they hold after
      * all handlers ran. If a handler cancels it, nothing is persisted.
      *
+     * A Course with both `course.source` and `course.identifier` is looked up by them, not by
+     * what handlers put into the creation arguments; a replaced Course keeps its id, its Tasks
+     * and `createdAt`. Without them a new Course is created on every call.
+     *
      * @param course fields of the Course to create
-     * @returns id of the created Course, or null if `evCourseCreate` was canceled
+     * @returns id of the created or replaced Course, or null if `evCourseCreate` was canceled
      * @pre `runApp` has resolved
-     * @pre the Term `course.term` exists
+     * @pre the Term `course.term` and the SourceProviderInstance `course.source`, if set, exist
+     * @pre `course.source` and `course.identifier` are either both set or both omitted
      * @pre handlers keep `id` in the selected fields of the creation arguments
-     * @post if the result is not null, a Course created from the final creation arguments is persisted
-     * @post if the result is null, no new Course is persisted
+     * @post if the result is not null, a Course holding the final creation arguments is persisted
+     * @post if the result is null, persisted Courses are unchanged
      */
     async addCourse(course: StudentCourse): Promise<string | null> {
+        if ((course.source === undefined) !== (course.identifier === undefined)) {
+            throw new Error("A Course needs both a source and an identifier, or neither")
+        }
+
         const ev = await Events.evCourseCreate.invoke(new Events.EventCourseCreate(course, {
             data: {
                 name: course.name,
                 active: course.active,
-                termId: course.term
+                termId: course.term,
+                sourceId: course.source ?? null,
+                identifier: course.identifier ?? null
             }
         }))
         if (ev.isCanceled()) {
             return null
         }
 
-        const created = await this.prisma.course.create(ev.dbCourse)
+        if (course.source === undefined || course.identifier === undefined) {
+            return (await this.prisma.course.create(ev.dbCourse)).id
+        }
 
-        return created.id
+        const { data, ...rest } = ev.dbCourse
+        const saved = await this.prisma.course.upsert({
+            ...rest,
+            where: { sourceId_identifier: { sourceId: course.source, identifier: course.identifier } },
+            create: data,
+            // Creation data also works as replacement data, except for nested `create` relations
+            update: data as Prisma.CourseUncheckedUpdateInput
+        })
+
+        return saved.id
+    }
+
+    /**
+     * Map the source specific identifier of a Course to its id.
+     *
+     * @param source id of the SourceProviderInstance the Course comes from
+     * @param identifier identifier of the Course on `source`
+     * @returns id of the Course from `source` with `identifier`, or null if there is none
+     * @pre `runApp` has resolved
+     * @post persisted Courses are unchanged
+     */
+    async resolveCourseId(source: string, identifier: string): Promise<string | null> {
+        const found = await this.prisma.course.findUnique({
+            where: { sourceId_identifier: { sourceId: source, identifier } },
+            select: { id: true }
+        })
+
+        return found?.id ?? null
     }
 
     /**

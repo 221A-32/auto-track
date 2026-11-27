@@ -28,6 +28,13 @@ export interface StudentCourse {
     /** Term UUID */
     term: string
     active: boolean
+    /** UUID of the source the Course comes from; set it together with `identifier` */
+    source?: string
+    /**
+     * Source specific identifier. A Course with `source` and `identifier` is unique:
+     * adding it again replaces the existing one instead of creating a duplicate.
+     */
+    identifier?: string
 }
 
 export interface StudentTerm {

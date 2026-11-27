@@ -8,4 +8,12 @@ model Course {
   termId String
   active Boolean
   tasks  Task[]
+
+  /// The source the Course comes from; null for a Course no source owns, and once the source is deleted
+  source     SourceProviderInstance? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  sourceId   String?
+  /// Identifier of the Course on its source, e.g. the Canvas course id
+  identifier String?
+
+  @@unique([sourceId, identifier])
 }

@@ -1073,7 +1073,9 @@ export const CourseScalarFieldEnum = {
   updatedAt: 'updatedAt',
   name: 'name',
   termId: 'termId',
-  active: 'active'
+  active: 'active',
+  sourceId: 'sourceId',
+  identifier: 'identifier'
 } as const
 
 export type CourseScalarFieldEnum = (typeof CourseScalarFieldEnum)[keyof typeof CourseScalarFieldEnum]

@@ -9,6 +9,7 @@ model SourceProviderInstance {
   enabled  Boolean
   config   Json
   tasks    Task[]
+  courses  Course[]
 }
 
 model TargetProviderInstance {

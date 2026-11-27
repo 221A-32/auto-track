@@ -3,9 +3,10 @@ import type { Course, Prisma } from '../../generated/prisma/client'
 import { CancellableEvent, Event, EventBus } from './bus'
 
 /**
- * Fired before a Course is persisted. Handlers may modify or replace `dbCourse`;
- * the Course is created with whatever `dbCourse` holds after all handlers ran.
- * Canceling it skips the creation.
+ * Fired before a Course is created, or replaces the Course from the same source with the
+ * same identifier. Handlers may modify or replace `dbCourse`; the Course is created or
+ * replaced with whatever `dbCourse` holds after all handlers ran.
+ * Canceling it skips the creation or replacement.
  */
 export class EventCourseCreate extends CancellableEvent {
     stuCourse: StudentCourse
