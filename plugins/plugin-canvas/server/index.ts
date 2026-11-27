@@ -1,13 +1,12 @@
-import type { AutoTrack } from '@auto-track/server'
+import type { AutoTrack, Plugin } from '@auto-track/server'
+import { sourceFactory } from './source'
 
 /**
  * Entry point called by PluginManager after the plugin is loaded.
  *
- * @param app the running application
- * @pre `app.runApp` has resolved
- * @post the Canvas source is registered to the core and can be chosen as a SourceProviderInstance
+ * @param app the application
+ * @post Canvas can be chosen as the plugin of a SourceProviderInstance
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- used once the TODO below is done
-export async function onLoad(app: AutoTrack) {
-    // TODO Register CanvasSource once the core exposes a registration API
+export function onLoad(this: Plugin, app: AutoTrack): void {
+    app.registerSourceFactory(this, sourceFactory({ app, plugin: this }))
 }

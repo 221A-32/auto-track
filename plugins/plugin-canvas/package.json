@@ -8,7 +8,9 @@
   "packageManager": "pnpm@10.15.1",
   "scripts": {
     "build": "node build.mjs",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc",
+    "test": "vitest"
   },
   "at:server:entryPoint": "dist/server.cjs",
   "peerDependencies": {
@@ -16,6 +18,11 @@
   },
   "devDependencies": {
     "@auto-track/server": "workspace:*",
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "typescript": "^6.0.2",
+    "vitest": "^5.0.5"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
   }
 }

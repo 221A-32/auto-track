@@ -4,10 +4,29 @@ Platform-specific notes for the source and target adapters. The shared behavior 
 
 ## Canvas (source)
 
-- **Connection:** instance URL plus browser cookies pasted by the user. Identity is verified with `GET /api/v1/users/self`; the returned user id and the canonical instance host form the connection identity.
-- **Items:** `GET /api/v1/planner/items` with a date window, following `Link` pagination until the last page. A partial read is treated as a failure, not as an empty result. See the [Planner API](https://developerdocs.instructure.com/services/canvas/resources/planner).
-- **Mapping:** `plannable_type` → item type (assignment, quiz, discussion_topic, announcement, calendar_event, wiki_page, planner_note); `plannable.due_at` → due; `html_url` → link; `context_name` → course. `plannable_date` is a display date and is not used as a deadline.
-- **Session:** the backend keeps a cookie jar and applies `Set-Cookie` updates. A 401 or a redirect to the login page marks the source expired and asks for new cookies. Automated SSO login is out of scope; see Instructure's [cookie notice](https://www.instructure.com/policies/canvas-lms-cookie-notice).
+Implemented by `plugins/plugin-canvas`. What follows was checked against the Canvas source and a live instance.
+
+- **Connection:** instance URL plus exactly one kind of credentials:
+  - **Cookies** of a browser session, pasted by the user as the value of the `Cookie` header or as a Netscape `cookies.txt` export, of which only the cookies for the instance host are kept. Only `canvas_session` matters. This works where the institution does not let students create access tokens.
+  - **Access token** generated under Account > Settings, sent as `Authorization: Bearer`.
+- **Identity:** `GET /api/v1/users/self`; the returned user id and the origin of the instance form the connection identity. It is checked when a source is added or changed and at the start of every pull: the same account cannot be connected twice, and a source cannot be given credentials of another account.
+- **Items:** `GET /api/v1/planner/items` from 7 days ago to 90 days ahead with `per_page=100`, following the `rel="next"` link until there is none. Nothing is saved unless every page was read. The next link is only followed on the instance itself. See the [Planner API](https://developerdocs.instructure.com/services/canvas/resources/planner). Ids are requested as strings (`Accept: application/json+canvas-string-ids`).
+- **Mapping:**
+
+| Task field | Planner item |
+| --- | --- |
+| Identifier | `{plannable_type}:{plannable_id}`; ids are only unique per type |
+| Title | `plannable.title` |
+| Description | `plannable.details` (planner notes only) |
+| Link | `html_url`, resolved against the instance |
+| Type | `assignment`, `sub_assignment` → assignment; `quiz` → quiz; `announcement` → announcement; anything else → other |
+| Course | One Course per `course_id` (or `group_id`), named `context_name`; items outside any course share one |
+| Due | See below |
+| Done | The user's tick in the planner (`planner_override.marked_complete`) if they set one; otherwise submitted, graded or excused, and no redo requested |
+
+- **Due:** for assignments and quizzes it is `plannable_date`, **not** `plannable.due_at`. `plannable_date` is the due date for this user, including an extension or a date set for their section; `plannable.due_at` is the date of the assignment itself and is empty when only sections have one. Pages, planner notes and ungraded discussions are due on their `todo_date`, if they have one. Announcements and calendar events have no deadline: their `plannable_date` only says when they were posted or start.
+- **Session (cookies):** kept alive on a best effort basis. Canvas keeps the session in the `canvas_session` cookie and issues a new one with every response; a cookie stops working a while after it was issued (one day unless the instance changed `session_store.expire_after`). The plugin applies every `Set-Cookie` and saves the renewed cookies after each pull, so the session lasts as long as pulls are more frequent than that. Once it is gone the plugin cannot get a new one: automated SSO login is out of scope, and the user has to paste new cookies.
+- **Failures:** a `401`, or a redirect (as to the login page), marks the source **Expired** and asks for new credentials. Any other failure marks it **Stale**. Either way the Tasks of the last successful pull are kept.
 
 PrairieLearn and PrairieTest are planned for future support, and their adapters will follow the same contract.
 

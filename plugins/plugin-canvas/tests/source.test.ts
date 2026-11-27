@@ -1,0 +1,232 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { SourceProviderInstance, StudentTask } from '@auto-track/server'
+import { CanvasSource, sourceFactory, type SourceDeps } from '../server/source'
+import { CANARY, fakeCanvas, ORIGIN, plannerItem } from './fake-canvas'
+
+// The real module is the running server. Only this class is needed from it at runtime.
+vi.mock("@auto-track/server", () => ({
+    SourceAuthExpiredError: class SourceAuthExpiredError extends Error {
+        override name = "SourceAuthExpiredError"
+    }
+}))
+
+const PLUGIN = "@auto-track/plugin-canvas"
+const NOW = Date.parse("2026-11-27T12:00:00Z")
+
+type Canvas = ReturnType<typeof fakeCanvas>
+
+function instance(config: Record<string, unknown>, fields: Partial<SourceProviderInstance> = {}): SourceProviderInstance {
+    return { id: "source-1", pluginId: PLUGIN, label: "UBC", enabled: true, config, ...fields } as SourceProviderInstance
+}
+
+/** The application around a source: saved instances, Courses, and everything that was logged */
+function fakeDeps(canvas: Canvas, instances: SourceProviderInstance[] = []) {
+    const saved: Record<string, unknown>[] = []
+    const courses: Record<string, unknown>[] = []
+    const logged: unknown[] = []
+    const log = {
+        child: () => log,
+        warn: (...args: unknown[]) => void logged.push(args),
+        error: (...args: unknown[]) => void logged.push(args)
+    }
+
+    const deps = {
+        plugin: { name: PLUGIN },
+        fetch: canvas.fetch,
+        now: () => NOW,
+        app: {
+            getFastify: () => ({ log }),
+            addCourse: async (course: Record<string, unknown>) => {
+                courses.push(course)
+                return `id-of-${String(course["identifier"])}`
+            },
+            getProviders: () => ({
+                sources: {
+                    listInstances: async () => instances,
+                    saveConfig: async (_id: string, config: Record<string, unknown>) => void saved.push(config)
+                }
+            })
+        }
+    } as unknown as SourceDeps
+
+    return { deps, saved, courses, logged }
+}
+
+async function pull(source: CanvasSource): Promise<StudentTask[]> {
+    const tasks: StudentTask[] = []
+    for await (const task of source.pullStreaming()) {
+        tasks.push(task)
+    }
+
+    return tasks
+}
+
+describe("CanvasSource", () => {
+    let canvas: Canvas
+
+    beforeEach(() => {
+        canvas = fakeCanvas({ items: [ plannerItem(1), plannerItem(2), plannerItem(3, { course_id: "202", context_name: "MATH 220", plannable_type: "quiz" }) ] })
+    })
+
+    it("pulls the planner of the window as Tasks, with one Course per Canvas course", async () => {
+        const { deps, courses } = fakeDeps(canvas)
+        const source = new CanvasSource(deps, instance({ instanceUrl: `${ORIGIN}/login/canvas`, cookies: `canvas_session=${canvas.state.session}` }))
+
+        const tasks = await pull(source)
+
+        expect(tasks.map(it => [ it.identifier, it.type, it.course, it.link ])).toEqual([
+            [ "assignment:1", "ASSIGNMENT", "id-of-course:101", `${ORIGIN}/courses/101/assignments/1` ],
+            [ "assignment:2", "ASSIGNMENT", "id-of-course:101", `${ORIGIN}/courses/101/assignments/2` ],
+            [ "quiz:3", "QUIZ", "id-of-course:202", `${ORIGIN}/courses/101/assignments/3` ]
+        ])
+        expect(courses).toEqual([
+            { name: "CPEN 221", term: null, active: true, source: "source-1", identifier: "course:101" },
+            { name: "MATH 220", term: null, active: true, source: "source-1", identifier: "course:202" }
+        ])
+
+        const planner = canvas.state.seen.find(it => it.path === "/api/v1/planner/items")!
+        expect(planner.query.get("start_date")).toBe("2026-11-20T12:00:00.000Z")
+        expect(planner.query.get("end_date")).toBe("2027-02-25T12:00:00.000Z")
+    })
+
+    it("saves the renewed session and the account, so the next pull and a restart still work", async () => {
+        const { deps, saved } = fakeDeps(canvas)
+        const source = new CanvasSource(deps, instance({ instanceUrl: ORIGIN, cookies: `Cookie: canvas_session=${canvas.state.session}; other=1` }))
+
+        await pull(source)
+
+        expect(saved.at(-1)).toEqual({
+            instanceUrl: ORIGIN,
+            cookies: `canvas_session=${canvas.state.session}; other=1`,
+            account: { id: "11", name: "Jane Doe" }
+        })
+
+        // The same provider keeps working, and so does one built from what was saved
+        expect(await pull(source)).toHaveLength(3)
+        expect(await pull(new CanvasSource(deps, instance(saved.at(-1)!)))).toHaveLength(3)
+    })
+
+    it("pulls with a token and has no session to save after the first pull", async () => {
+        const { deps, saved } = fakeDeps(canvas)
+        const source = new CanvasSource(deps, instance({ instanceUrl: ORIGIN, token: canvas.state.token }))
+
+        expect(await pull(source)).toHaveLength(3)
+        expect(saved).toEqual([ { instanceUrl: ORIGIN, token: canvas.state.token, account: { id: "11", name: "Jane Doe" } } ])
+
+        await pull(source)
+        expect(saved).toHaveLength(1)
+    })
+
+    it("reports a session that ran out as expired", async () => {
+        const { deps, saved } = fakeDeps(canvas)
+        const source = new CanvasSource(deps, instance({ instanceUrl: ORIGIN, cookies: "canvas_session=expired" }))
+
+        await expect(pull(source)).rejects.toMatchObject({
+            name: "SourceAuthExpiredError",
+            message: "The Canvas session ran out. Edit this source to paste new cookies."
+        })
+        expect(saved).toEqual([])
+    })
+
+    it("reports credentials of another account as expired instead of mixing two accounts", async () => {
+        const { deps } = fakeDeps(canvas)
+        const source = new CanvasSource(deps, instance({ instanceUrl: ORIGIN, token: canvas.state.token, account: { id: "99", name: "Someone Else" } }))
+
+        await expect(pull(source)).rejects.toMatchObject({ name: "SourceAuthExpiredError", message: expect.stringContaining("another Canvas account") })
+    })
+
+    it("yields nothing but still saves the renewed session when the planner fails halfway", async () => {
+        canvas.state.failPlanner = { status: 500, fromPage: 2 }
+        const { deps, saved } = fakeDeps(canvas)
+        const source = new CanvasSource(deps, instance({ instanceUrl: ORIGIN, cookies: `canvas_session=${canvas.state.session}` }))
+
+        const tasks: StudentTask[] = []
+        await expect((async () => {
+            for await (const task of source.pullStreaming()) {
+                tasks.push(task)
+            }
+        })()).rejects.toThrow("answered 500")
+
+        expect(tasks).toEqual([])
+        expect(saved.at(-1)).toMatchObject({ cookies: `canvas_session=${canvas.state.session}` })
+    })
+
+    it("writes nothing back once it was replaced, so new settings are not undone", async () => {
+        const { deps, saved } = fakeDeps(canvas)
+        const source = new CanvasSource(deps, instance({ instanceUrl: ORIGIN, cookies: `canvas_session=${canvas.state.session}` }))
+
+        source.close()
+        await pull(source)
+
+        expect(saved).toEqual([])
+    })
+
+    it("never logs or throws a credential", async () => {
+        canvas.state.failPlanner = { status: 500, fromPage: 1 }
+        const { deps, logged } = fakeDeps(canvas)
+        const source = new CanvasSource(deps, instance({ instanceUrl: ORIGIN, cookies: `canvas_session=${canvas.state.session}` }))
+
+        const error = await pull(source).catch((e: unknown) => e)
+
+        expect(`${String(error)} ${JSON.stringify(logged)}`).not.toContain(CANARY)
+    })
+})
+
+describe("sourceFactory", () => {
+    const valid = (canvas: Canvas) => ({ instanceUrl: ORIGIN, cookies: `canvas_session=${canvas.state.session}` })
+
+    it("accepts credentials Canvas accepts", async () => {
+        const canvas = fakeCanvas()
+        const factory = sourceFactory(fakeDeps(canvas).deps)
+
+        await expect(factory.validate!(instance(valid(canvas)))).resolves.toBeUndefined()
+    })
+
+    it("rejects a config without a URL, with both or neither kind of credentials, or with cookies of another site", async () => {
+        const canvas = fakeCanvas()
+        const factory = sourceFactory(fakeDeps(canvas).deps)
+
+        for (const config of [
+            { cookies: "canvas_session=x" },
+            { instanceUrl: "canvas.example.edu", token: "t" },
+            { instanceUrl: "ftp://canvas.example.edu", token: "t" },
+            { instanceUrl: ORIGIN },
+            { instanceUrl: ORIGIN, cookies: "canvas_session=x", token: "t" },
+            { instanceUrl: ORIGIN, cookies: "other.example\tFALSE\t/\tTRUE\t0\tcanvas_session\tx" }
+        ]) {
+            await expect(Promise.resolve().then(() => factory.validate!(instance(config))), JSON.stringify(config)).rejects.toThrow()
+        }
+        // None of them got as far as a request
+        expect(canvas.state.seen).toEqual([])
+    })
+
+    it("rejects credentials Canvas rejects", async () => {
+        const canvas = fakeCanvas()
+        const factory = sourceFactory(fakeDeps(canvas).deps)
+
+        await expect(factory.validate!(instance({ instanceUrl: ORIGIN, token: "wrong" }))).rejects.toThrow("did not accept the credentials")
+    })
+
+    it("rejects an account that is already connected, but not the same account on another instance", async () => {
+        const canvas = fakeCanvas()
+        const account = { id: "11", name: "Jane Doe" }
+        const here = instance({ instanceUrl: ORIGIN, token: "t", account }, { id: "source-0", label: "Old one" })
+        const elsewhere = instance({ instanceUrl: "https://canvas.other.edu", token: "t", account }, { id: "source-0" })
+        const otherPlugin = instance({ instanceUrl: ORIGIN, token: "t", account }, { id: "source-0", pluginId: "another-plugin" })
+
+        await expect(sourceFactory(fakeDeps(canvas, [ here ]).deps).validate!(instance(valid(canvas))))
+            .rejects.toThrow("already connected as \"Old one\"")
+        await expect(sourceFactory(fakeDeps(canvas, [ elsewhere, otherPlugin ]).deps).validate!(instance(valid(canvas))))
+            .resolves.toBeUndefined()
+    })
+
+    it("lets a source take new credentials of its own account only", async () => {
+        const canvas = fakeCanvas()
+        const mine = instance({ instanceUrl: ORIGIN, token: "old", account: { id: "11", name: "Jane Doe" } })
+        const someoneElses = instance({ instanceUrl: ORIGIN, token: "old", account: { id: "99", name: "Someone Else" } })
+
+        await expect(sourceFactory(fakeDeps(canvas, [ mine ]).deps).validate!(instance(valid(canvas)))).resolves.toBeUndefined()
+        await expect(sourceFactory(fakeDeps(canvas, [ someoneElses ]).deps).validate!(instance(valid(canvas))))
+            .rejects.toThrow("another Canvas account")
+    })
+})

@@ -160,27 +160,29 @@ The frontend is a separate package (Solid, built with Vite) served to the browse
 
 ## Canvas
 
-Fetches assignments and quizzes from Canvas as Tasks. Each SourceProviderInstance of this plugin is one Canvas account on one Canvas instance.
+Fetches the planner items of a Canvas account as Tasks. Each SourceProviderInstance of this plugin is one Canvas account on one Canvas instance. The Canvas side is specified in [integrations.md](integrations.md#canvas-source).
 
 - Models
     + CanvasConfig
         - Source: `plugins/plugin-canvas/server/config.ts`
-        - Description: Canvas instance URL and access token of one SourceProviderInstance, stored in `SourceProviderInstance.config`
+        - Description: Canvas instance URL, either cookies or an access token, and the verified account of one SourceProviderInstance, stored in `SourceProviderInstance.config`
         - Access:
-            + CanvasSource and CanvasClient should read CanvasConfig of the instance via CoreController
-    + CanvasCourse and CanvasAssignment
+            + CanvasSource should read CanvasConfig from the instance it is built for
+            + CanvasSource should write renewed cookies and the account back via `ProviderSlot.saveConfig`
+    + CookieJar
+        - Source: `plugins/plugin-canvas/server/cookies.ts`
+        - Description: The cookies sent to one Canvas instance, read from what the user pasted and kept up to date with what Canvas sets
+        - Access:
+            + CanvasClient should send the jar and apply `Set-Cookie` headers to it
+    + PlannerItem
         - Source: `plugins/plugin-canvas/server/client.ts`
-        - Description: Courses and assignments as returned by the Canvas REST API
+        - Description: A planner item as returned by the Canvas REST API
         - Access:
             + CanvasClient should create them from Canvas API responses
-            + CanvasSource should convert them to Task, Course and Term via `toTask`
+            + CanvasSource should convert them to Task and Course via `toTask` (`plugins/plugin-canvas/server/mapping.ts`)
 
 - Views
-    + CanvasConfigView
-        - Source: `plugins/plugin-canvas/web/index.tsx` (TBD)
-        - Description: Form for entering CanvasConfig, served by AssetRouter
-        - Access:
-            + CanvasConfigView should save CanvasConfig via ManageApi (`addSource`, `setSourceConfig`)
+    + None yet. Sources are added through the generic settings form of SourcesView, e.g. `{"instanceUrl": "https://canvas.ubc.ca", "cookies": "…"}` or `{"instanceUrl": "…", "token": "…"}`
 
 - Controller
     + CanvasPlugin
@@ -188,20 +190,21 @@ Fetches assignments and quizzes from Canvas as Tasks. Each SourceProviderInstanc
         - Description: Entry point of the plugin
         - Access:
             + PluginManager should call `onLoad` with the running application after loading the plugin
-            + CanvasPlugin should register CanvasSource to the core (TBD)
+            + CanvasPlugin should register the factory of CanvasSource via `registerSourceFactory`
     + CanvasSource
         - Source: `plugins/plugin-canvas/server/source.ts`
-        - Description: Fetch Tasks from the Canvas instance of one SourceProviderInstance
+        - Description: Fetch Tasks from the Canvas instance of one SourceProviderInstance, and check new credentials before they are saved
         - Access:
-            + CoreAPIController should fetch Tasks via `fetch` during `sync`, and receive the fetched Tasks and failed courses
-            + CanvasSource should list courses and assignments via CanvasClient
-            + CanvasSource should create Course and Term of fetched Tasks via CoreController
+            + The builtin sync should fetch Tasks via `pullStreaming`; a `SourceAuthExpiredError` marks the source expired
+            + CoreAPIController should check an added or changed instance via `validate` of the factory
+            + CanvasSource should read the account and the planner via CanvasClient
+            + CanvasSource should create the Course of fetched Tasks via `addCourse`
     + CanvasClient
         - Source: `plugins/plugin-canvas/server/client.ts`
-        - Description: Talk to the Canvas REST API on behalf of one SourceProviderInstance
+        - Description: Read from the Canvas REST API on behalf of one SourceProviderInstance
         - Access:
-            + CanvasSource should check the token via `validate`, and list courses and assignments via `listCourses` and `listAssignments`
-            + CanvasClient communicates with the Canvas instance over HTTP
+            + CanvasSource should identify the account via `getSelf` and list planner items via `listPlannerItems`
+            + CanvasClient communicates with the Canvas instance over HTTP, with GET requests only
 
 ## Calendar
 
