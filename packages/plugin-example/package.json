@@ -1,6 +1,6 @@
 {
   "name": "@auto-track/plugin-example",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Example plugin that exercises every core feature, for manual testing",
   "private": true,
   "author": "auto-track",

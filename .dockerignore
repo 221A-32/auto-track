@@ -1,0 +1,13 @@
+# Everything is built inside the image; nothing from the host's build or its secrets goes in
+.git
+.github
+.devcontainer
+docs
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/config.json
+compose.yaml
+Dockerfile
+.dockerignore

@@ -1,6 +1,6 @@
 {
   "name": "@auto-track/plugin-mstd",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Microsoft To Do target for auto-track",
   "private": true,
   "author": "auto-track",

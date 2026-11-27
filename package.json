@@ -1,6 +1,6 @@
 {
   "name": "auto-track",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "A modular tool for collecting student to-do items from different learning platforms and publishing them to task services",
   "private": true,
   "scripts": {

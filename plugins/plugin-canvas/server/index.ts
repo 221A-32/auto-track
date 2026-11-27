@@ -7,6 +7,7 @@ import type { AutoTrack } from '@auto-track/server'
  * @pre `app.runApp` has resolved
  * @post the Canvas source is registered to the core and can be chosen as a SourceProviderInstance
  */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- used once the TODO below is done
 export async function onLoad(app: AutoTrack) {
     // TODO Register CanvasSource once the core exposes a registration API
 }
