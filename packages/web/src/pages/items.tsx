@@ -2,7 +2,7 @@ import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js'
 import { sourcesApi } from '../api/providers'
 import { createList } from '../api/resource'
 import { listCourses, listTasks } from '../api/tasks'
-import type { TaskFilter } from '../api/types'
+import type { ProviderInstance, Task, TaskFilter } from '../api/types'
 import { controlClass, Field, Notice } from '../components/form'
 import { formatDateTime } from '../components/format'
 import layout from '../components/layout.module.css'
@@ -35,11 +35,32 @@ export function ItemsPage() {
     const courses = createList(listCourses)
     const tasks = createList(listTasks, filter)
 
-    const sourceLabel = (id: string | null) => {
-        if (id === null) {
+    const sourceOf = (task: Task): ProviderInstance | undefined => sources.items().find(it => it.id === task.sourceId)
+    const sourceLabel = (task: Task) => {
+        if (task.sourceId === null) {
             return "Removed source"
         }
-        return sources.items().find(it => it.id === id)?.label ?? "—"
+        return sourceOf(task)?.label ?? "—"
+    }
+
+    /** Id of the item whose details are shown, if any */
+    const [ expanded, setExpanded ] = createSignal<string | null>(null)
+
+    /** Whether the item can still be trusted to be current, as far as the state of its source tells */
+    const freshness = (task: Task): string => {
+        const fetched = `Last fetched ${formatDateTime(task.lastSyncedAt)}`
+        if (task.sourceId === null) {
+            return `${fetched}. Its source was removed, so it is no longer updated.`
+        }
+
+        switch (sourceOf(task)?.status) {
+            case "EXPIRED":
+                return `${fetched}. Unconfirmed since: the source needs new credentials.`
+            case "STALE":
+                return `${fetched}. Unconfirmed since: the last fetch of the source failed.`
+            default:
+                return `${fetched}.`
+        }
     }
 
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -101,17 +122,46 @@ export function ItemsPage() {
                         <tbody>
                             <For each={tasks.items()}>
                                 {task => (
-                                    <tr>
-                                        <td>
-                                            <Show when={task.link} fallback={task.title}>
-                                                <a href={task.link} target="_blank" rel="noreferrer">{task.title}</a>
-                                            </Show>
-                                        </td>
-                                        <td>{task.course.name}</td>
-                                        <td>{typeLabel(task.type)}</td>
-                                        <td class={layout["nowrap"]}>{task.due === null ? "—" : formatDateTime(task.due)}</td>
-                                        <td>{sourceLabel(task.sourceId)}</td>
-                                    </tr>
+                                    <>
+                                        <tr>
+                                            <td>
+                                                <button
+                                                    type="button"
+                                                    class={layout["disclosure"]}
+                                                    aria-expanded={expanded() === task.id}
+                                                    onClick={() => setExpanded(expanded() === task.id ? null : task.id)}
+                                                >
+                                                    <span aria-hidden="true">{expanded() === task.id ? "▾" : "▸"}</span>
+                                                    {task.title}
+                                                </button>
+                                            </td>
+                                            <td>{task.course.name}</td>
+                                            <td>{typeLabel(task.type)}</td>
+                                            <td class={layout["nowrap"]}>{task.due === null ? "—" : formatDateTime(task.due)}</td>
+                                            <td>{sourceLabel(task)}</td>
+                                        </tr>
+                                        <Show when={expanded() === task.id}>
+                                            <tr>
+                                                <td colSpan={5} class={layout["details"]}>
+                                                    <div class={layout["detailsBody"]}>
+                                                        <Show when={task.brief}>
+                                                            <p>{task.brief}</p>
+                                                        </Show>
+                                                        <p class={layout["muted"]}>
+                                                            {task.done ? "Completed on the source. " : ""}{freshness(task)}
+                                                        </p>
+                                                        <Show when={task.link}>
+                                                            <p>
+                                                                <a href={task.link} target="_blank" rel="noreferrer">
+                                                                    Open in {task.sourceId === null ? "its source" : sourceLabel(task)}
+                                                                </a>
+                                                            </p>
+                                                        </Show>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </Show>
+                                    </>
                                 )}
                             </For>
                         </tbody>

@@ -110,6 +110,37 @@ a.card:hover {
     white-space: nowrap;
 }
 
+/* A table cell's text that opens the row's details when clicked; looks like text, works like a button */
+.disclosure {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.disclosure:hover {
+    color: var(--color-accent-text);
+}
+
+/* The details of a table row, in a row of their own below it. The cell must stay a table
+   cell to span the columns, so the stacking is done by the element inside it. */
+.table td.details {
+    padding-left: var(--space-5);
+    background: var(--color-bg-subtle);
+}
+
+.detailsBody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
 /* A form control that sits inside a line of text instead of filling its container */
 .inlineControl {
     width: auto;
