@@ -275,7 +275,11 @@ export function OverviewPage() {
                                                             {target => (
                                                                 <Show
                                                                     when={target.failed > 0}
-                                                                    fallback={<StatusBadge tone="ok">{target.label} · {target.pushed}</StatusBadge>}
+                                                                    fallback={(
+                                                                        <StatusBadge tone="ok">
+                                                                            {target.label} · {target.created} new · {target.updated} updated
+                                                                        </StatusBadge>
+                                                                    )}
                                                                 >
                                                                     <A href="/targets">
                                                                         <StatusBadge tone="error">

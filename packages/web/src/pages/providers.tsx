@@ -288,7 +288,10 @@ export function providerPage(api: ProviderApi, words: ProviderPageWords): Compon
                                                 <Match when={instance.status === "STALE"}>
                                                     <StatusBadge tone="warn">Stale</StatusBadge>
                                                 </Match>
-                                                <Match when={(lastResult(instance)?.failed ?? 0) > 0}>
+                                                <Match when={instance.status === "SIGN_IN_REQUIRED"}>
+                                                    <StatusBadge tone="error">Sign-in required</StatusBadge>
+                                                </Match>
+                                                <Match when={instance.status === "ERROR"}>
                                                     <StatusBadge tone="error">Error</StatusBadge>
                                                 </Match>
                                                 <Match when={true}>
@@ -313,19 +316,22 @@ export function providerPage(api: ProviderApi, words: ProviderPageWords): Compon
                                     <Show when={lastResult(instance)}>
                                         {result => (
                                             <p class={layout["muted"]}>
-                                                Last run: {result().pushed} published
-                                                <Show when={result().excluded > 0}> · {result().excluded} excluded</Show>
-                                                {" "}· {result().failed} failed
+                                                Last run: {result().created} created · {result().updated} updated · {result().failed} failed
+                                                <Show when={result().removed > 0}> · {result().removed} removed in the list</Show>
                                             </p>
                                         )}
                                     </Show>
-                                    <Show when={instance.active && (lastResult(instance)?.failed ?? 0) > 0}>
-                                        <p>
-                                            The last run could not publish {plural(lastResult(instance)?.failed ?? 0, "item")}.
-                                            {" "}{words.runLabel} to try again; the server log has the cause.
-                                        </p>
+                                    <Show when={api.kind === "target" && instance.active && instance.lastError}>
+                                        {message => (
+                                            <p>
+                                                {message()}
+                                                <Show when={instance.status === "ERROR"}>
+                                                    {" "}{words.runLabel} to try again; the Items page tells which and why.
+                                                </Show>
+                                            </p>
+                                        )}
                                     </Show>
-                                    <Show when={instance.active && instance.lastError}>
+                                    <Show when={api.kind === "source" && instance.active && instance.lastError}>
                                         {message => <p>{message()}</p>}
                                     </Show>
                                     <Show when={instance.enabled && !instance.active}>

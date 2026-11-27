@@ -45,13 +45,17 @@ export interface ProviderInstance {
     /** ISO 8601 timestamp */
     updatedAt: string
     /**
-     * Sources only: outcome of the last fetch. `STALE`: it failed, and the items are from an
-     * earlier one. `EXPIRED`: the source no longer accepts the saved credentials.
+     * How the last run went. For a source: `STALE`, the fetch failed and the items are from an
+     * earlier one; `EXPIRED`, it no longer accepts the saved credentials. For a target: `ERROR`,
+     * some items could not be published; `SIGN_IN_REQUIRED`, it no longer accepts the saved credentials.
      */
-    status?: "OK" | "STALE" | "EXPIRED"
+    status?: "OK" | "STALE" | "EXPIRED" | "ERROR" | "SIGN_IN_REQUIRED"
     /** Sources only: ISO 8601 timestamp of the last fetch that read everything, or null before the first one */
     lastSuccessAt?: string | null
-    /** Sources only: one line on why the last fetch failed, or null while `status` is `OK` */
+    /**
+     * One line on what went wrong, or null while `status` is `OK`: for a source why the last
+     * fetch failed, for a target why the last run could not publish everything
+     */
     lastError?: string | null
 }
 
@@ -86,6 +90,17 @@ export interface Task {
     due: string | null
     done: boolean
     type: "ASSIGNMENT" | "QUIZ" | "EXAM" | "LECTURE" | "LAB" | "TUTORIAL" | "ANNOUNCEMENT" | "OTHER"
+    /** What the source itself calls the kind of the Task, or null if it does not tell */
+    sourceType: string | null
+    /** What excludes the Task from every target, e.g. the names of rules; empty for an eligible Task */
+    excludedBy: string[]
+    /**
+     * `PRESENT`: seen in the last fetch that read its whole source. `MISSING`: that fetch should
+     * have returned it and did not. `UNCONFIRMED`: it cannot be told.
+     */
+    availability: "PRESENT" | "MISSING" | "UNCONFIRMED"
+    /** What became of the Task in each target it was published to; a target without an entry has no copy yet */
+    targets: TaskTargetState[]
     /** Id of the source it was fetched from, or null once that source is removed */
     sourceId: string | null
     /** Identifier of the Task on its source */
@@ -97,6 +112,17 @@ export interface Task {
     createdAt: string
     /** ISO 8601 timestamp */
     updatedAt: string
+}
+
+/** What became of a Task in one target */
+export interface TaskTargetState {
+    targetId: string
+    /** `REMOVED_IN_TARGET`: the user deleted it there, and it is not created again */
+    state: "SYNCED" | "FAILED" | "REMOVED_IN_TARGET"
+    /** Why the last attempt failed, or null unless `state` is `FAILED` */
+    error: string | null
+    /** ISO 8601 timestamp of the last write to the target, or null if there was none */
+    pushedAt: string | null
 }
 
 /** The course a Task belongs to, as far as a Task tells */
@@ -160,11 +186,16 @@ export interface RunResult {
     canceled: number
     /** Fetched Tasks that could not be saved */
     pullFailed: number
-    /** Number of Tasks considered for publishing */
+    /** Tasks considered for publishing: every Task of a source that still exists */
     tasks: number
-    pushed: number
-    /** Publications a plugin excluded, e.g. by a rule */
-    pushExcluded: number
+    /** Of those, the Tasks excluded from every target, e.g. by a rule */
+    excluded: number
+    /** Publications that wrote a Task to a target for the first time */
+    created: number
+    /** Publications that brought the copy in a target up to date */
+    updated: number
+    /** Publications skipped because the target already held the current content */
+    unchanged: number
     pushFailed: number
     /** What the run did with each source it fetched */
     sourceResults: SourceRunResult[]
@@ -189,9 +220,14 @@ export interface TargetRunResult {
     targetId: string
     /** Label of the target when the run started */
     label: string
-    pushed: number
-    /** Publications a plugin excluded, e.g. by a rule */
+    created: number
+    updated: number
+    /** Tasks whose copy was already up to date */
+    unchanged: number
+    /** Tasks a plugin kept from this target only */
     excluded: number
+    /** Tasks the user deleted in the target; they are not created again */
+    removed: number
     failed: number
 }
 
@@ -231,4 +267,6 @@ export interface TaskFilter {
     courseId?: string | undefined
     /** Only Tasks whose title contains this text, ignoring case */
     q?: string | undefined
+    /** Only Tasks that are, or are not, excluded from every target */
+    status?: "eligible" | "excluded" | undefined
 }
