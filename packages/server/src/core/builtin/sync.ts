@@ -5,10 +5,10 @@ import { getPluginConfig, savePluginConfig } from '../../plugins/configure'
 import { Events } from '../../plugins/events'
 import { defineBuiltinPlugin, type Plugin } from '../../plugins/plugin'
 import { getAppInstance } from '../../main'
-import { courseName } from '../courses'
-import type { ActiveSource, ActiveTarget } from '../providers'
+import type { ActiveSource } from '../providers'
 import { SourceAuthExpiredError } from '../source-provider'
 import type { PushedTask } from '../target-provider'
+import { exclusionsOf, publishToTarget, toPushedTask, withCourse, type PublishCounts } from '../publish'
 import type { StudentTask } from '../task'
 
 let pluginInstance!: Plugin
@@ -112,13 +112,28 @@ interface PullResult {
 /** Shown for a failed pull whose cause may quote the config, so the cause is only logged */
 const PULL_FAILED = "The last fetch failed. See the server log for the cause."
 
+/** When a pull started and, for a source that only reads a window of time, which one */
+interface PullSpan {
+    startedAt: Date
+    window: { from: Date; to: Date } | null
+}
+
 /**
  * Record the outcome of a pull on the source: OK, or stale or expired with one line on why.
- * A source that was removed meanwhile is left alone; a failure to record is only logged.
+ * A successful pull also records when it started and what it covered, which tells afterwards
+ * which Tasks it should have yielded. A source that was removed meanwhile is left alone; a
+ * failure to record is only logged.
  */
-async function recordPull(app: AutoTrack, sourceId: string, error: unknown): Promise<void> {
+async function recordPull(app: AutoTrack, sourceId: string, error: unknown, span: PullSpan): Promise<void> {
     const data = error === null
-        ? { status: "OK" as const, lastSuccessAt: new Date(), lastError: null }
+        ? {
+                status: "OK" as const,
+                lastSuccessAt: new Date(),
+                lastError: null,
+                lastSuccessStartedAt: span.startedAt,
+                lastWindowFrom: span.window?.from ?? null,
+                lastWindowTo: span.window?.to ?? null
+            }
         : error instanceof SourceAuthExpiredError
             ? { status: "EXPIRED" as const, lastError: error.message }
             : { status: "STALE" as const, lastError: PULL_FAILED }
@@ -143,8 +158,11 @@ async function pullSource(app: AutoTrack, { instance, provider }: ActiveSource):
     const owner = app.getPluginManager().getPlugin(instance.pluginId) ?? pluginInstance
     const result: PullResult = { saved: 0, canceled: 0, failed: 0, broken: false }
     let error: unknown = null
+    const span: PullSpan = { startedAt: new Date(), window: null }
 
     try {
+        span.window = provider.pullWindow?.() ?? null
+
         for await (const pulled of provider.pullStreaming()) {
             // The provider does not know which instance it was built for
             const task: StudentTask = { ...pulled, source: instance.id }
@@ -167,43 +185,7 @@ async function pullSource(app: AutoTrack, { instance, provider }: ActiveSource):
         log.error({ err }, "Pull failed; keeping the tasks pulled before the failure")
     }
 
-    await recordPull(app, instance.id, error)
-
-    return result
-}
-
-/** Counts of one target's push */
-interface PushResult {
-    pushed: number
-    excluded: number
-    failed: number
-}
-
-/**
- * Push every Task to one target. Each Task first goes through `evTaskPush`; a canceled one
- * is not pushed to this target. A Task that fails is logged and the rest are still pushed.
- */
-async function pushTarget(app: AutoTrack, target: ActiveTarget, tasks: PushedTask[]): Promise<PushResult> {
-    const { instance, provider } = target
-    const log = app.getFastify().log.child({ target: instance.id, plugin: instance.pluginId })
-    const result: PushResult = { pushed: 0, excluded: 0, failed: 0 }
-
-    for (const task of tasks) {
-        // A copy, so a handler's changes reach neither other targets nor the database
-        const ev = await Events.evTaskPush.invoke(new Events.EventTaskPush(structuredClone(task), target))
-        if (ev.isCanceled()) {
-            result.excluded++
-            continue
-        }
-
-        try {
-            await provider.push(ev.task)
-            result.pushed++
-        } catch (err) {
-            result.failed++
-            log.error({ err, task: task.id }, "Failed to push task")
-        }
-    }
+    await recordPull(app, instance.id, error, span)
 
     return result
 }
@@ -234,15 +216,11 @@ export interface SourceRunResult {
     ok: boolean
 }
 
-/** What one run did with one target */
-export interface TargetRunResult {
+/** What one run did with one target, counted per Task */
+export interface TargetRunResult extends PublishCounts {
     targetId: string
     /** Label of the target when the run started */
     label: string
-    pushed: number
-    /** Tasks a handler of `evTaskPush` kept from this target */
-    excluded: number
-    failed: number
 }
 
 /** Counts of one sync run */
@@ -259,11 +237,17 @@ export interface RunResult {
     canceled: number
     /** Pulled Tasks that could not be saved */
     pullFailed: number
-    /** Number of Tasks considered for pushing */
+    /** Number of Tasks considered for publishing: every Task of a source that still exists */
     tasks: number
+    /** Of those, the ones excluded from every target, e.g. by a rule */
+    excluded: number
+    /** Counted per (Task, target): written for the first time */
+    created: number
+    /** Counted per (Task, target): brought up to date */
+    updated: number
+    /** Counted per (Task, target): already up to date, so nothing was written */
+    unchanged: number
     /** Counted per (Task, target) */
-    pushed: number
-    pushExcluded: number
     pushFailed: number
     /** The same counts for each source pulled, in the order they were pulled */
     sourceResults: SourceRunResult[]
@@ -305,12 +289,14 @@ let current: StartedRun | null = null
  * One sync run: pull the active sources in `scope` into the database, then push every Task
  * to the active targets in `scope`.
  *
- * Before each push `evTaskPush` is fired, so plugins can exclude a Task from a target.
+ * Between the two, `evTaskFilter` is fired for every Task, so plugins can exclude one from
+ * every target; before each push `evTaskPush` is fired, so they can keep one from a single target.
  *
  * Sources run one after another; targets run concurrently and independently, so a failing
- * target never affects another. Every target receives the same collection, so a target
- * must recognise Tasks it already pushed (e.g. by `Task.id`) and update them instead of
- * creating duplicates. Overlapping runs are prevented by `startSync`.
+ * target never affects another. Every target receives the same collection. The core keeps
+ * a record of each Task in each target, so a target is only called for what is new, changed
+ * or failed, and is handed the copy it made earlier; see `publish.ts`. Overlapping runs are
+ * prevented by `startSync`.
  */
 async function onSync(scope: RunScope): Promise<RunResult> {
     const app = getAppInstance()
@@ -340,20 +326,23 @@ async function onSync(scope: RunScope): Promise<RunResult> {
         pulled.failed += result.failed
     }
 
-    const stored = await app.getPrisma().task.findMany({ include: { sourceCourse: { include: { course: true } } } })
-    // A target gets each Task with what it needs of its course: the names as the user set them,
-    // or else as the source gives them, and the term from the course of the source
-    const tasks = stored.map(({ sourceCourse, ...task }): PushedTask => ({
-        ...task,
-        course: {
-            id: sourceCourse.course.id,
-            shortName: sourceCourse.course.shortName,
-            name: courseName(sourceCourse.course, sourceCourse),
-            term: sourceCourse.term
+    // A Task whose source was removed is kept as it is: there is nothing left to update it from
+    const stored = await app.getPrisma().task.findMany({ where: { sourceId: { not: null } }, include: withCourse })
+    const tasks = stored.map(toPushedTask)
+
+    // Asked once per Task, so that every target publishes the same collection
+    const eligible: PushedTask[] = []
+    for (const task of tasks) {
+        if ((await exclusionsOf(task)).length === 0) {
+            eligible.push(task)
         }
+    }
+
+    const published = await Promise.all(targets.map((it) => {
+        const targetLog = app.getFastify().log.child({ target: it.instance.id, plugin: it.instance.pluginId })
+        return publishToTarget(app.getPrisma(), targetLog, it, eligible)
     }))
-    const pushes = await Promise.all(targets.map(it => pushTarget(app, it, tasks)))
-    const sum = (key: keyof PushResult) => pushes.reduce((acc, it) => acc + it[key], 0)
+    const sum = (key: keyof PublishCounts) => published.reduce((acc, it) => acc + it[key], 0)
 
     const result: RunResult = {
         sources: sources.length,
@@ -363,11 +352,13 @@ async function onSync(scope: RunScope): Promise<RunResult> {
         canceled: pulled.canceled,
         pullFailed: pulled.failed,
         tasks: tasks.length,
-        pushed: sum("pushed"),
-        pushExcluded: sum("excluded"),
+        excluded: tasks.length - eligible.length,
+        created: sum("created"),
+        updated: sum("updated"),
+        unchanged: sum("unchanged"),
         pushFailed: sum("failed"),
         sourceResults,
-        targetResults: targets.map((it, i) => ({ targetId: it.instance.id, label: it.instance.label, ...pushes[i]! }))
+        targetResults: targets.map((it, i) => ({ targetId: it.instance.id, label: it.instance.label, ...published[i]! }))
     }
 
     log.info({ ...scope, ...result, tookMs: Date.now() - startedAt }, "Sync finished")

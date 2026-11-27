@@ -19,6 +19,8 @@ export interface StudentTask {
     /** UUID of the course of the source the Task belongs to, as `addCourse` returned it */
     course: string
     type: TaskType
+    /** What the source itself calls the kind of the Task, e.g. `discussion_topic`, when `type` is coarser */
+    sourceType?: string
     /** Source specific identifier */
     identifier: string
 }

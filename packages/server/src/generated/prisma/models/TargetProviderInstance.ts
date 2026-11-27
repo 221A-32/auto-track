@@ -31,6 +31,8 @@ export type TargetProviderInstanceMinAggregateOutputType = {
   pluginId: string | null
   label: string | null
   enabled: boolean | null
+  status: $Enums.TargetStatus | null
+  lastError: string | null
 }
 
 export type TargetProviderInstanceMaxAggregateOutputType = {
@@ -40,6 +42,8 @@ export type TargetProviderInstanceMaxAggregateOutputType = {
   pluginId: string | null
   label: string | null
   enabled: boolean | null
+  status: $Enums.TargetStatus | null
+  lastError: string | null
 }
 
 export type TargetProviderInstanceCountAggregateOutputType = {
@@ -50,6 +54,8 @@ export type TargetProviderInstanceCountAggregateOutputType = {
   label: number
   enabled: number
   config: number
+  status: number
+  lastError: number
   _all: number
 }
 
@@ -61,6 +67,8 @@ export type TargetProviderInstanceMinAggregateInputType = {
   pluginId?: true
   label?: true
   enabled?: true
+  status?: true
+  lastError?: true
 }
 
 export type TargetProviderInstanceMaxAggregateInputType = {
@@ -70,6 +78,8 @@ export type TargetProviderInstanceMaxAggregateInputType = {
   pluginId?: true
   label?: true
   enabled?: true
+  status?: true
+  lastError?: true
 }
 
 export type TargetProviderInstanceCountAggregateInputType = {
@@ -80,6 +90,8 @@ export type TargetProviderInstanceCountAggregateInputType = {
   label?: true
   enabled?: true
   config?: true
+  status?: true
+  lastError?: true
   _all?: true
 }
 
@@ -163,6 +175,8 @@ export type TargetProviderInstanceGroupByOutputType = {
   label: string
   enabled: boolean
   config: runtime.JsonValue
+  status: $Enums.TargetStatus
+  lastError: string | null
   _count: TargetProviderInstanceCountAggregateOutputType | null
   _min: TargetProviderInstanceMinAggregateOutputType | null
   _max: TargetProviderInstanceMaxAggregateOutputType | null
@@ -194,7 +208,10 @@ export type TargetProviderInstanceWhereInput = {
   label?: Prisma.StringFilter<"TargetProviderInstance"> | string
   enabled?: Prisma.BoolFilter<"TargetProviderInstance"> | boolean
   config?: Prisma.JsonFilter<"TargetProviderInstance">
+  status?: Prisma.EnumTargetStatusFilter<"TargetProviderInstance"> | $Enums.TargetStatus
+  lastError?: Prisma.StringNullableFilter<"TargetProviderInstance"> | string | null
   plugin?: Prisma.XOR<Prisma.PluginInstanceScalarRelationFilter, Prisma.PluginInstanceWhereInput>
+  tasks?: Prisma.TaskTargetListRelationFilter
 }
 
 export type TargetProviderInstanceOrderByWithRelationInput = {
@@ -205,7 +222,10 @@ export type TargetProviderInstanceOrderByWithRelationInput = {
   label?: Prisma.SortOrder
   enabled?: Prisma.SortOrder
   config?: Prisma.SortOrder
+  status?: Prisma.SortOrder
+  lastError?: Prisma.SortOrderInput | Prisma.SortOrder
   plugin?: Prisma.PluginInstanceOrderByWithRelationInput
+  tasks?: Prisma.TaskTargetOrderByRelationAggregateInput
 }
 
 export type TargetProviderInstanceWhereUniqueInput = Prisma.AtLeast<{
@@ -219,7 +239,10 @@ export type TargetProviderInstanceWhereUniqueInput = Prisma.AtLeast<{
   label?: Prisma.StringFilter<"TargetProviderInstance"> | string
   enabled?: Prisma.BoolFilter<"TargetProviderInstance"> | boolean
   config?: Prisma.JsonFilter<"TargetProviderInstance">
+  status?: Prisma.EnumTargetStatusFilter<"TargetProviderInstance"> | $Enums.TargetStatus
+  lastError?: Prisma.StringNullableFilter<"TargetProviderInstance"> | string | null
   plugin?: Prisma.XOR<Prisma.PluginInstanceScalarRelationFilter, Prisma.PluginInstanceWhereInput>
+  tasks?: Prisma.TaskTargetListRelationFilter
 }, "id">
 
 export type TargetProviderInstanceOrderByWithAggregationInput = {
@@ -230,6 +253,8 @@ export type TargetProviderInstanceOrderByWithAggregationInput = {
   label?: Prisma.SortOrder
   enabled?: Prisma.SortOrder
   config?: Prisma.SortOrder
+  status?: Prisma.SortOrder
+  lastError?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.TargetProviderInstanceCountOrderByAggregateInput
   _max?: Prisma.TargetProviderInstanceMaxOrderByAggregateInput
   _min?: Prisma.TargetProviderInstanceMinOrderByAggregateInput
@@ -246,6 +271,8 @@ export type TargetProviderInstanceScalarWhereWithAggregatesInput = {
   label?: Prisma.StringWithAggregatesFilter<"TargetProviderInstance"> | string
   enabled?: Prisma.BoolWithAggregatesFilter<"TargetProviderInstance"> | boolean
   config?: Prisma.JsonWithAggregatesFilter<"TargetProviderInstance">
+  status?: Prisma.EnumTargetStatusWithAggregatesFilter<"TargetProviderInstance"> | $Enums.TargetStatus
+  lastError?: Prisma.StringNullableWithAggregatesFilter<"TargetProviderInstance"> | string | null
 }
 
 export type TargetProviderInstanceCreateInput = {
@@ -255,7 +282,10 @@ export type TargetProviderInstanceCreateInput = {
   label: string
   enabled: boolean
   config: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  status?: $Enums.TargetStatus
+  lastError?: string | null
   plugin: Prisma.PluginInstanceCreateNestedOneWithoutTargetProviderInstancesInput
+  tasks?: Prisma.TaskTargetCreateNestedManyWithoutTargetInput
 }
 
 export type TargetProviderInstanceUncheckedCreateInput = {
@@ -266,6 +296,9 @@ export type TargetProviderInstanceUncheckedCreateInput = {
   label: string
   enabled: boolean
   config: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  status?: $Enums.TargetStatus
+  lastError?: string | null
+  tasks?: Prisma.TaskTargetUncheckedCreateNestedManyWithoutTargetInput
 }
 
 export type TargetProviderInstanceUpdateInput = {
@@ -275,7 +308,10 @@ export type TargetProviderInstanceUpdateInput = {
   label?: Prisma.StringFieldUpdateOperationsInput | string
   enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   config?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  status?: Prisma.EnumTargetStatusFieldUpdateOperationsInput | $Enums.TargetStatus
+  lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plugin?: Prisma.PluginInstanceUpdateOneRequiredWithoutTargetProviderInstancesNestedInput
+  tasks?: Prisma.TaskTargetUpdateManyWithoutTargetNestedInput
 }
 
 export type TargetProviderInstanceUncheckedUpdateInput = {
@@ -286,6 +322,9 @@ export type TargetProviderInstanceUncheckedUpdateInput = {
   label?: Prisma.StringFieldUpdateOperationsInput | string
   enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   config?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  status?: Prisma.EnumTargetStatusFieldUpdateOperationsInput | $Enums.TargetStatus
+  lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasks?: Prisma.TaskTargetUncheckedUpdateManyWithoutTargetNestedInput
 }
 
 export type TargetProviderInstanceCreateManyInput = {
@@ -296,6 +335,8 @@ export type TargetProviderInstanceCreateManyInput = {
   label: string
   enabled: boolean
   config: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  status?: $Enums.TargetStatus
+  lastError?: string | null
 }
 
 export type TargetProviderInstanceUpdateManyMutationInput = {
@@ -305,6 +346,8 @@ export type TargetProviderInstanceUpdateManyMutationInput = {
   label?: Prisma.StringFieldUpdateOperationsInput | string
   enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   config?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  status?: Prisma.EnumTargetStatusFieldUpdateOperationsInput | $Enums.TargetStatus
+  lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type TargetProviderInstanceUncheckedUpdateManyInput = {
@@ -315,6 +358,8 @@ export type TargetProviderInstanceUncheckedUpdateManyInput = {
   label?: Prisma.StringFieldUpdateOperationsInput | string
   enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   config?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  status?: Prisma.EnumTargetStatusFieldUpdateOperationsInput | $Enums.TargetStatus
+  lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type TargetProviderInstanceCountOrderByAggregateInput = {
@@ -325,6 +370,8 @@ export type TargetProviderInstanceCountOrderByAggregateInput = {
   label?: Prisma.SortOrder
   enabled?: Prisma.SortOrder
   config?: Prisma.SortOrder
+  status?: Prisma.SortOrder
+  lastError?: Prisma.SortOrder
 }
 
 export type TargetProviderInstanceMaxOrderByAggregateInput = {
@@ -334,6 +381,8 @@ export type TargetProviderInstanceMaxOrderByAggregateInput = {
   pluginId?: Prisma.SortOrder
   label?: Prisma.SortOrder
   enabled?: Prisma.SortOrder
+  status?: Prisma.SortOrder
+  lastError?: Prisma.SortOrder
 }
 
 export type TargetProviderInstanceMinOrderByAggregateInput = {
@@ -343,6 +392,8 @@ export type TargetProviderInstanceMinOrderByAggregateInput = {
   pluginId?: Prisma.SortOrder
   label?: Prisma.SortOrder
   enabled?: Prisma.SortOrder
+  status?: Prisma.SortOrder
+  lastError?: Prisma.SortOrder
 }
 
 export type TargetProviderInstanceListRelationFilter = {
@@ -353,6 +404,15 @@ export type TargetProviderInstanceListRelationFilter = {
 
 export type TargetProviderInstanceOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
+}
+
+export type TargetProviderInstanceScalarRelationFilter = {
+  is?: Prisma.TargetProviderInstanceWhereInput
+  isNot?: Prisma.TargetProviderInstanceWhereInput
+}
+
+export type EnumTargetStatusFieldUpdateOperationsInput = {
+  set?: $Enums.TargetStatus
 }
 
 export type TargetProviderInstanceCreateNestedManyWithoutPluginInput = {
@@ -397,6 +457,20 @@ export type TargetProviderInstanceUncheckedUpdateManyWithoutPluginNestedInput = 
   deleteMany?: Prisma.TargetProviderInstanceScalarWhereInput | Prisma.TargetProviderInstanceScalarWhereInput[]
 }
 
+export type TargetProviderInstanceCreateNestedOneWithoutTasksInput = {
+  create?: Prisma.XOR<Prisma.TargetProviderInstanceCreateWithoutTasksInput, Prisma.TargetProviderInstanceUncheckedCreateWithoutTasksInput>
+  connectOrCreate?: Prisma.TargetProviderInstanceCreateOrConnectWithoutTasksInput
+  connect?: Prisma.TargetProviderInstanceWhereUniqueInput
+}
+
+export type TargetProviderInstanceUpdateOneRequiredWithoutTasksNestedInput = {
+  create?: Prisma.XOR<Prisma.TargetProviderInstanceCreateWithoutTasksInput, Prisma.TargetProviderInstanceUncheckedCreateWithoutTasksInput>
+  connectOrCreate?: Prisma.TargetProviderInstanceCreateOrConnectWithoutTasksInput
+  upsert?: Prisma.TargetProviderInstanceUpsertWithoutTasksInput
+  connect?: Prisma.TargetProviderInstanceWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TargetProviderInstanceUpdateToOneWithWhereWithoutTasksInput, Prisma.TargetProviderInstanceUpdateWithoutTasksInput>, Prisma.TargetProviderInstanceUncheckedUpdateWithoutTasksInput>
+}
+
 export type TargetProviderInstanceCreateWithoutPluginInput = {
   id?: string
   createdAt?: Date | string
@@ -404,6 +478,9 @@ export type TargetProviderInstanceCreateWithoutPluginInput = {
   label: string
   enabled: boolean
   config: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  status?: $Enums.TargetStatus
+  lastError?: string | null
+  tasks?: Prisma.TaskTargetCreateNestedManyWithoutTargetInput
 }
 
 export type TargetProviderInstanceUncheckedCreateWithoutPluginInput = {
@@ -413,6 +490,9 @@ export type TargetProviderInstanceUncheckedCreateWithoutPluginInput = {
   label: string
   enabled: boolean
   config: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  status?: $Enums.TargetStatus
+  lastError?: string | null
+  tasks?: Prisma.TaskTargetUncheckedCreateNestedManyWithoutTargetInput
 }
 
 export type TargetProviderInstanceCreateOrConnectWithoutPluginInput = {
@@ -452,6 +532,72 @@ export type TargetProviderInstanceScalarWhereInput = {
   label?: Prisma.StringFilter<"TargetProviderInstance"> | string
   enabled?: Prisma.BoolFilter<"TargetProviderInstance"> | boolean
   config?: Prisma.JsonFilter<"TargetProviderInstance">
+  status?: Prisma.EnumTargetStatusFilter<"TargetProviderInstance"> | $Enums.TargetStatus
+  lastError?: Prisma.StringNullableFilter<"TargetProviderInstance"> | string | null
+}
+
+export type TargetProviderInstanceCreateWithoutTasksInput = {
+  id?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  label: string
+  enabled: boolean
+  config: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  status?: $Enums.TargetStatus
+  lastError?: string | null
+  plugin: Prisma.PluginInstanceCreateNestedOneWithoutTargetProviderInstancesInput
+}
+
+export type TargetProviderInstanceUncheckedCreateWithoutTasksInput = {
+  id?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  pluginId: string
+  label: string
+  enabled: boolean
+  config: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  status?: $Enums.TargetStatus
+  lastError?: string | null
+}
+
+export type TargetProviderInstanceCreateOrConnectWithoutTasksInput = {
+  where: Prisma.TargetProviderInstanceWhereUniqueInput
+  create: Prisma.XOR<Prisma.TargetProviderInstanceCreateWithoutTasksInput, Prisma.TargetProviderInstanceUncheckedCreateWithoutTasksInput>
+}
+
+export type TargetProviderInstanceUpsertWithoutTasksInput = {
+  update: Prisma.XOR<Prisma.TargetProviderInstanceUpdateWithoutTasksInput, Prisma.TargetProviderInstanceUncheckedUpdateWithoutTasksInput>
+  create: Prisma.XOR<Prisma.TargetProviderInstanceCreateWithoutTasksInput, Prisma.TargetProviderInstanceUncheckedCreateWithoutTasksInput>
+  where?: Prisma.TargetProviderInstanceWhereInput
+}
+
+export type TargetProviderInstanceUpdateToOneWithWhereWithoutTasksInput = {
+  where?: Prisma.TargetProviderInstanceWhereInput
+  data: Prisma.XOR<Prisma.TargetProviderInstanceUpdateWithoutTasksInput, Prisma.TargetProviderInstanceUncheckedUpdateWithoutTasksInput>
+}
+
+export type TargetProviderInstanceUpdateWithoutTasksInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  label?: Prisma.StringFieldUpdateOperationsInput | string
+  enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  config?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  status?: Prisma.EnumTargetStatusFieldUpdateOperationsInput | $Enums.TargetStatus
+  lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  plugin?: Prisma.PluginInstanceUpdateOneRequiredWithoutTargetProviderInstancesNestedInput
+}
+
+export type TargetProviderInstanceUncheckedUpdateWithoutTasksInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  pluginId?: Prisma.StringFieldUpdateOperationsInput | string
+  label?: Prisma.StringFieldUpdateOperationsInput | string
+  enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  config?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  status?: Prisma.EnumTargetStatusFieldUpdateOperationsInput | $Enums.TargetStatus
+  lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type TargetProviderInstanceCreateManyPluginInput = {
@@ -461,6 +607,8 @@ export type TargetProviderInstanceCreateManyPluginInput = {
   label: string
   enabled: boolean
   config: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  status?: $Enums.TargetStatus
+  lastError?: string | null
 }
 
 export type TargetProviderInstanceUpdateWithoutPluginInput = {
@@ -470,6 +618,9 @@ export type TargetProviderInstanceUpdateWithoutPluginInput = {
   label?: Prisma.StringFieldUpdateOperationsInput | string
   enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   config?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  status?: Prisma.EnumTargetStatusFieldUpdateOperationsInput | $Enums.TargetStatus
+  lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasks?: Prisma.TaskTargetUpdateManyWithoutTargetNestedInput
 }
 
 export type TargetProviderInstanceUncheckedUpdateWithoutPluginInput = {
@@ -479,6 +630,9 @@ export type TargetProviderInstanceUncheckedUpdateWithoutPluginInput = {
   label?: Prisma.StringFieldUpdateOperationsInput | string
   enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   config?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  status?: Prisma.EnumTargetStatusFieldUpdateOperationsInput | $Enums.TargetStatus
+  lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tasks?: Prisma.TaskTargetUncheckedUpdateManyWithoutTargetNestedInput
 }
 
 export type TargetProviderInstanceUncheckedUpdateManyWithoutPluginInput = {
@@ -488,8 +642,39 @@ export type TargetProviderInstanceUncheckedUpdateManyWithoutPluginInput = {
   label?: Prisma.StringFieldUpdateOperationsInput | string
   enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   config?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  status?: Prisma.EnumTargetStatusFieldUpdateOperationsInput | $Enums.TargetStatus
+  lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
+
+/**
+ * Count Type TargetProviderInstanceCountOutputType
+ */
+
+export type TargetProviderInstanceCountOutputType = {
+  tasks: number
+}
+
+export type TargetProviderInstanceCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  tasks?: boolean | TargetProviderInstanceCountOutputTypeCountTasksArgs
+}
+
+/**
+ * TargetProviderInstanceCountOutputType without action
+ */
+export type TargetProviderInstanceCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the TargetProviderInstanceCountOutputType
+   */
+  select?: Prisma.TargetProviderInstanceCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * TargetProviderInstanceCountOutputType without action
+ */
+export type TargetProviderInstanceCountOutputTypeCountTasksArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.TaskTargetWhereInput
+}
 
 
 export type TargetProviderInstanceSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -500,7 +685,11 @@ export type TargetProviderInstanceSelect<ExtArgs extends runtime.Types.Extension
   label?: boolean
   enabled?: boolean
   config?: boolean
+  status?: boolean
+  lastError?: boolean
   plugin?: boolean | Prisma.PluginInstanceDefaultArgs<ExtArgs>
+  tasks?: boolean | Prisma.TargetProviderInstance$tasksArgs<ExtArgs>
+  _count?: boolean | Prisma.TargetProviderInstanceCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["targetProviderInstance"]>
 
 export type TargetProviderInstanceSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -511,6 +700,8 @@ export type TargetProviderInstanceSelectCreateManyAndReturn<ExtArgs extends runt
   label?: boolean
   enabled?: boolean
   config?: boolean
+  status?: boolean
+  lastError?: boolean
   plugin?: boolean | Prisma.PluginInstanceDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["targetProviderInstance"]>
 
@@ -522,6 +713,8 @@ export type TargetProviderInstanceSelectUpdateManyAndReturn<ExtArgs extends runt
   label?: boolean
   enabled?: boolean
   config?: boolean
+  status?: boolean
+  lastError?: boolean
   plugin?: boolean | Prisma.PluginInstanceDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["targetProviderInstance"]>
 
@@ -533,11 +726,15 @@ export type TargetProviderInstanceSelectScalar = {
   label?: boolean
   enabled?: boolean
   config?: boolean
+  status?: boolean
+  lastError?: boolean
 }
 
-export type TargetProviderInstanceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "createdAt" | "updatedAt" | "pluginId" | "label" | "enabled" | "config", ExtArgs["result"]["targetProviderInstance"]>
+export type TargetProviderInstanceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "createdAt" | "updatedAt" | "pluginId" | "label" | "enabled" | "config" | "status" | "lastError", ExtArgs["result"]["targetProviderInstance"]>
 export type TargetProviderInstanceInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   plugin?: boolean | Prisma.PluginInstanceDefaultArgs<ExtArgs>
+  tasks?: boolean | Prisma.TargetProviderInstance$tasksArgs<ExtArgs>
+  _count?: boolean | Prisma.TargetProviderInstanceCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type TargetProviderInstanceIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   plugin?: boolean | Prisma.PluginInstanceDefaultArgs<ExtArgs>
@@ -550,6 +747,7 @@ export type $TargetProviderInstancePayload<ExtArgs extends runtime.Types.Extensi
   name: "TargetProviderInstance"
   objects: {
     plugin: Prisma.$PluginInstancePayload<ExtArgs>
+    tasks: Prisma.$TaskTargetPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -559,6 +757,14 @@ export type $TargetProviderInstancePayload<ExtArgs extends runtime.Types.Extensi
     label: string
     enabled: boolean
     config: runtime.JsonValue
+    /**
+     * Outcome of the last run that published to it
+     */
+    status: $Enums.TargetStatus
+    /**
+     * One line for the user on what went wrong; null while `status` is OK
+     */
+    lastError: string | null
   }, ExtArgs["result"]["targetProviderInstance"]>
   composites: {}
 }
@@ -954,6 +1160,7 @@ readonly fields: TargetProviderInstanceFieldRefs;
 export interface Prisma__TargetProviderInstanceClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   plugin<T extends Prisma.PluginInstanceDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PluginInstanceDefaultArgs<ExtArgs>>): Prisma.Prisma__PluginInstanceClient<runtime.Types.Result.GetResult<Prisma.$PluginInstancePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  tasks<T extends Prisma.TargetProviderInstance$tasksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TargetProviderInstance$tasksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TaskTargetPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -990,6 +1197,8 @@ export interface TargetProviderInstanceFieldRefs {
   readonly label: Prisma.FieldRef<"TargetProviderInstance", 'String'>
   readonly enabled: Prisma.FieldRef<"TargetProviderInstance", 'Boolean'>
   readonly config: Prisma.FieldRef<"TargetProviderInstance", 'Json'>
+  readonly status: Prisma.FieldRef<"TargetProviderInstance", 'TargetStatus'>
+  readonly lastError: Prisma.FieldRef<"TargetProviderInstance", 'String'>
 }
     
 
@@ -1388,6 +1597,30 @@ export type TargetProviderInstanceDeleteManyArgs<ExtArgs extends runtime.Types.E
    * Limit how many TargetProviderInstances to delete.
    */
   limit?: number
+}
+
+/**
+ * TargetProviderInstance.tasks
+ */
+export type TargetProviderInstance$tasksArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the TaskTarget
+   */
+  select?: Prisma.TaskTargetSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the TaskTarget
+   */
+  omit?: Prisma.TaskTargetOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TaskTargetInclude<ExtArgs> | null
+  where?: Prisma.TaskTargetWhereInput
+  orderBy?: Prisma.TaskTargetOrderByWithRelationInput | Prisma.TaskTargetOrderByWithRelationInput[]
+  cursor?: Prisma.TaskTargetWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.TaskTargetScalarFieldEnum | Prisma.TaskTargetScalarFieldEnum[]
 }
 
 /**

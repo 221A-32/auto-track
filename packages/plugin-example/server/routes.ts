@@ -103,11 +103,24 @@ export function registerRoutes(fastify: Fastify, ctx: Context): void {
                 instance,
                 pushes: provider instanceof ExampleTarget ? provider.pushes : null,
                 received: provider instanceof ExampleTarget
-                    ? [ ...provider.received.values() ].map(it => ({ id: it.id, title: it.title, type: it.type }))
+                    ? [ ...provider.received ].map(([ remoteId, it ]) => ({ remoteId, ...it, deleted: provider.deleted.has(remoteId) }))
                     : null
             })),
             plugins: app.getPluginManager().listPlugins().map(it => ({ name: it.name, version: it.version, path: it.path }))
         }))
+
+        // Delete a task in the list of an example target, as its user would; the next run that
+        // has to update it finds it gone and does not create it again
+        f.delete("/targets/:id/received/:remoteId", async (req, rep) => {
+            const { id, remoteId } = z.object({ id: z.string(), remoteId: z.string() }).parse(req.params)
+            const provider = app.getActiveTargets().find(it => it.instance.id === id)?.provider
+            if (!(provider instanceof ExampleTarget) || !provider.received.delete(remoteId)) {
+                return rep.code(404).send({ error: "NotFound", message: "No such task in an example target", data: null })
+            }
+
+            provider.deleted.add(remoteId)
+            return { deleted: true }
+        })
 
         // Plugin config: getConfig / saveConfig, which fires evPluginConfigUpdate
         f.get("/config", async () => app.getConfig(ctx.plugin))
@@ -117,7 +130,7 @@ export function registerRoutes(fastify: Fastify, ctx: Context): void {
             return ctx.config
         })
 
-        // The builtin Sync plugin reads its config once on startup, so a restart applies this
+        // The builtin Sync plugin applies its config as soon as it is saved
         f.put("/builtin-sync/config", async (req, rep) => {
             const sync = app.getPluginManager().getPlugin("builtin:Sync")
             if (!sync) {
@@ -125,7 +138,7 @@ export function registerRoutes(fastify: Fastify, ctx: Context): void {
             }
 
             await app.saveConfig(sync, BuiltinSyncBody.parse(req.body))
-            return { saved: true, note: "Restart the server to apply" }
+            return { saved: true }
         })
 
         instanceRoutes(f, ctx, "/sources", () => app.getProviders().sources)

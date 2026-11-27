@@ -28,6 +28,15 @@ export interface SourceProvider {
     pullStreaming(): AsyncGenerator<StudentTask>
 
     /**
+     * The time span the next pull covers, for a source that only reads Tasks due within a
+     * window of time. A Task due outside it that a pull does not yield is then not taken
+     * to be gone from the source.
+     *
+     * @returns the span, or null if a pull yields every Task there is
+     */
+    pullWindow?(): { from: Date; to: Date } | null
+
+    /**
      * One line about the connection for the user, e.g. the address and the account it uses.
      * It is shown wherever the instance is, so it must not contain credentials.
      *

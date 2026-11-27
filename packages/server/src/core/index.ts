@@ -300,8 +300,8 @@ export class AutoTrack {
                 link: task.link,
                 due: task.due === null ? null : new Date(task.due),
                 done: task.done,
-                managed: false,
                 type: task.type,
+                sourceType: task.sourceType ?? null,
                 sourceCourseId: task.course,
                 sourceId: task.source,
                 identifier: task.identifier
@@ -382,6 +382,21 @@ export class AutoTrack {
 
         await this.prisma.task.delete({ where: { id } })
         return true
+    }
+
+    /**
+     * Make a target forget which Tasks it has published. The tasks in the target stay but are
+     * no longer updated, and the next run creates every eligible Task there again, e.g. in a
+     * list the target was just pointed to.
+     *
+     * @param targetId id of the TargetProviderInstance
+     * @returns how many records were dropped
+     * @pre `runApp` has resolved
+     * @post no TaskTarget of the target is persisted; nothing in the target has changed
+     */
+    async forgetTargetTasks(targetId: string): Promise<number> {
+        const { count } = await this.prisma.taskTarget.deleteMany({ where: { targetId } })
+        return count
     }
 
     /**

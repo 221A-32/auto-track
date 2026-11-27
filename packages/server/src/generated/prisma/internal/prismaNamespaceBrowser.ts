@@ -58,7 +58,8 @@ export const ModelName = {
   TargetProviderInstance: 'TargetProviderInstance',
   PluginInstance: 'PluginInstance',
   ScheduledTask: 'ScheduledTask',
-  Task: 'Task'
+  Task: 'Task',
+  TaskTarget: 'TaskTarget'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -126,7 +127,10 @@ export const SourceProviderInstanceScalarFieldEnum = {
   config: 'config',
   status: 'status',
   lastSuccessAt: 'lastSuccessAt',
-  lastError: 'lastError'
+  lastError: 'lastError',
+  lastSuccessStartedAt: 'lastSuccessStartedAt',
+  lastWindowFrom: 'lastWindowFrom',
+  lastWindowTo: 'lastWindowTo'
 } as const
 
 export type SourceProviderInstanceScalarFieldEnum = (typeof SourceProviderInstanceScalarFieldEnum)[keyof typeof SourceProviderInstanceScalarFieldEnum]
@@ -139,7 +143,9 @@ export const TargetProviderInstanceScalarFieldEnum = {
   pluginId: 'pluginId',
   label: 'label',
   enabled: 'enabled',
-  config: 'config'
+  config: 'config',
+  status: 'status',
+  lastError: 'lastError'
 } as const
 
 export type TargetProviderInstanceScalarFieldEnum = (typeof TargetProviderInstanceScalarFieldEnum)[keyof typeof TargetProviderInstanceScalarFieldEnum]
@@ -182,13 +188,30 @@ export const TaskScalarFieldEnum = {
   link: 'link',
   due: 'due',
   done: 'done',
-  managed: 'managed',
   type: 'type',
+  sourceType: 'sourceType',
   sourceId: 'sourceId',
   identifier: 'identifier'
 } as const
 
 export type TaskScalarFieldEnum = (typeof TaskScalarFieldEnum)[keyof typeof TaskScalarFieldEnum]
+
+
+export const TaskTargetScalarFieldEnum = {
+  id: 'id',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  taskId: 'taskId',
+  targetId: 'targetId',
+  remoteId: 'remoteId',
+  version: 'version',
+  state: 'state',
+  contentHash: 'contentHash',
+  lastError: 'lastError',
+  lastPushedAt: 'lastPushedAt'
+} as const
+
+export type TaskTargetScalarFieldEnum = (typeof TaskTargetScalarFieldEnum)[keyof typeof TaskTargetScalarFieldEnum]
 
 
 export const SortOrder = {

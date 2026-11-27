@@ -78,3 +78,35 @@ export class EventTaskPush extends CancellableEvent {
 }
 
 export const evTaskPush = new EventBus<EventTaskPush>()
+
+/**
+ * Fired to ask whether a Task is excluded from every target, e.g. by a rule of the user.
+ * A handler that excludes it calls `exclude` with what to tell the user, such as the name
+ * of the rule. An excluded Task is not published; what was published of it earlier stays.
+ *
+ * It is fired for every Task of a run before anything is published, and whenever Tasks are
+ * listed, so a handler must be quick and must not change anything.
+ */
+export class EventTaskFilter extends Event {
+    /** The Task in question, with its course; a copy, so changing it has no effect */
+    readonly task: PushedTask
+    /** What excludes the Task, in the order handlers said so; empty if nothing does */
+    readonly excludedBy: string[] = []
+
+    constructor(task: PushedTask) {
+        super("EventTaskFilter")
+
+        this.task = task
+    }
+
+    /**
+     * Exclude the Task from every target.
+     *
+     * @param by what excludes it, shown to the user, e.g. the name of a rule
+     */
+    exclude(by: string): void {
+        this.excludedBy.push(by)
+    }
+}
+
+export const evTaskFilter = new EventBus<EventTaskFilter>()

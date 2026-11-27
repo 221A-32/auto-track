@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify'
-import { courseName, type CourseWithSources } from '../core/courses'
-import type { Course, Prisma, SourceCourse, Task } from '../generated/prisma/client'
+import type { CourseWithSources } from '../core/courses'
+import { availabilityOf, exclusionsOf, toPushedTask, withCourse, type StoredTask } from '../core/publish'
+import type { Prisma, SourceProviderInstance, TaskTarget } from '../generated/prisma/client'
 import { getAppInstance } from '../main'
 import {
     courseSchema, courseUpdateSchema, errorSchema, idParamsSchema, listOf, sourceCourseMoveSchema, taskQuerySchema, taskSchema
@@ -11,15 +12,18 @@ interface TaskQuery {
     sourceId?: string
     courseId?: string
     q?: string
+    status?: "eligible" | "excluded"
 }
 
-/** A Task with the course of its source and the course of the user that one is part of */
-type TaskWithCourse = Task & { sourceCourse: SourceCourse & { course: Course } }
+/** A Task with everything its response body is made of */
+type TaskRow = StoredTask & { source: SourceProviderInstance | null; targets: TaskTarget[] }
 
-const withCourse = { sourceCourse: { include: { course: true } } } as const
+const withEverything = { ...withCourse, source: true, targets: { orderBy: { targetId: "asc" } } } as const
 
 /** The response body of a Task */
-function toTask({ sourceCourse, ...task }: TaskWithCourse) {
+async function toTask({ source, targets, ...stored }: TaskRow) {
+    const task = toPushedTask(stored)
+
     return {
         id: task.id,
         title: task.title,
@@ -28,14 +32,19 @@ function toTask({ sourceCourse, ...task }: TaskWithCourse) {
         due: task.due?.toISOString() ?? null,
         done: task.done,
         type: task.type,
+        sourceType: task.sourceType,
+        // Asked on every read, so a changed rule shows at once
+        excludedBy: await exclusionsOf(task),
+        availability: availabilityOf(task, source),
+        targets: targets.map(it => ({
+            targetId: it.targetId,
+            state: it.state,
+            error: it.lastError,
+            pushedAt: it.lastPushedAt?.toISOString() ?? null
+        })),
         sourceId: task.sourceId,
         identifier: task.identifier,
-        course: {
-            id: sourceCourse.course.id,
-            shortName: sourceCourse.course.shortName,
-            name: courseName(sourceCourse.course, sourceCourse),
-            term: sourceCourse.term
-        },
+        course: task.course,
         lastSyncedAt: task.lastSyncedAt.toISOString(),
         createdAt: task.createdAt.toISOString(),
         updatedAt: task.updatedAt.toISOString()
@@ -78,11 +87,12 @@ export function taskRoutes(): FastifyPluginAsync {
                 operationId: "listTasks",
                 tags: [ "Tasks" ],
                 summary: "List Tasks, sorted by due time, earliest first; Tasks without one come last.",
+                description: "Each Task tells whether it is excluded, whether it is still on its source, and what became of it in each target.",
                 querystring: taskQuerySchema,
                 response: { 200: listOf(taskSchema), 400: errorSchema }
             }
         }, async (req) => {
-            const { sourceId, courseId, q } = req.query
+            const { sourceId, courseId, q, status } = req.query
             const where: Prisma.TaskWhereInput = {}
             if (sourceId !== undefined) {
                 where.sourceId = sourceId
@@ -94,14 +104,16 @@ export function taskRoutes(): FastifyPluginAsync {
                 where.title = { contains: q, mode: "insensitive" }
             }
 
-            const tasks = await app.getPrisma().task.findMany({
+            const rows = await app.getPrisma().task.findMany({
                 where,
-                include: withCourse,
+                include: withEverything,
                 // Tasks without a deadline come last; the id breaks ties so the order is stable between requests
                 orderBy: [ { due: { sort: "asc", nulls: "last" } }, { id: "asc" } ]
             })
+            const tasks = await Promise.all(rows.map(toTask))
 
-            return tasks.map(toTask)
+            // Whether a Task is excluded is decided by plugins, so the database cannot filter on it
+            return status === undefined ? tasks : tasks.filter(it => (it.excludedBy.length > 0) === (status === "excluded"))
         })
 
         fastify.get<{ Params: { id: string } }>("/tasks/:id", {
@@ -113,7 +125,7 @@ export function taskRoutes(): FastifyPluginAsync {
                 response: { 200: taskSchema, 404: errorSchema }
             }
         }, async (req) => {
-            const task = await app.getPrisma().task.findUnique({ where: { id: req.params.id }, include: withCourse })
+            const task = await app.getPrisma().task.findUnique({ where: { id: req.params.id }, include: withEverything })
             if (!task) {
                 throw ApiError.notFound(`No task with id "${req.params.id}".`)
             }

@@ -103,6 +103,25 @@ export const sourceInstanceSchema = {
     }
 } as const
 
+export const targetInstanceSchema = {
+    ...providerInstanceSchema,
+    description: "A target. Its config is never returned.",
+    required: [ ...providerInstanceSchema.required, "status", "lastError" ],
+    properties: {
+        ...providerInstanceSchema.properties,
+        status: {
+            type: "string",
+            enum: [ "OK", "ERROR", "SIGN_IN_REQUIRED" ],
+            description: "Outcome of the last run that published to it. `ERROR`: some Tasks could not be published. "
+                + "`SIGN_IN_REQUIRED`: the target no longer accepts the saved credentials; send a new `config`."
+        },
+        lastError: {
+            ...nullableString,
+            description: "One line that can be shown to the user on what went wrong, or null while the status is `OK`."
+        }
+    }
+} as const
+
 export const providerInstanceCreateSchema = {
     type: "object",
     additionalProperties: false,
@@ -138,7 +157,7 @@ export const taskSchema = {
     type: "object",
     additionalProperties: false,
     required: [
-        "id", "title", "brief", "link", "due", "done", "type", "sourceId", "identifier",
+        "id", "title", "brief", "link", "due", "done", "type", "sourceType", "excludedBy", "availability", "targets", "sourceId", "identifier",
         "course", "lastSyncedAt", "createdAt", "updatedAt"
     ],
     properties: {
@@ -149,6 +168,42 @@ export const taskSchema = {
         due: { type: [ "string", "null" ], format: "date-time", description: "Deadline, or null if the Task has none." },
         done: { type: "boolean" },
         type: { type: "string", enum: [ "ASSIGNMENT", "QUIZ", "EXAM", "LECTURE", "LAB", "TUTORIAL", "ANNOUNCEMENT", "OTHER" ] },
+        sourceType: {
+            ...nullableString,
+            description: "What the source itself calls the kind of the Task, e.g. `discussion_topic`, or null if it does not tell."
+        },
+        excludedBy: {
+            type: "array",
+            items: { type: "string" },
+            description: "What excludes the Task from every target, e.g. the names of rules. Empty for an eligible Task."
+        },
+        availability: {
+            type: "string",
+            enum: [ "PRESENT", "MISSING", "UNCONFIRMED" ],
+            description: "`PRESENT`: seen in the last fetch that read its whole source. `MISSING`: that fetch should have "
+                + "returned it and did not. `UNCONFIRMED`: it cannot be told, because the source was removed, its last "
+                + "fetch failed, or the Task is due outside the time span the source reads."
+        },
+        targets: {
+            description: "What became of the Task in each target it was published to. A target without an entry "
+                + "has no copy of it yet.",
+            type: "array",
+            items: {
+                type: "object",
+                additionalProperties: false,
+                required: [ "targetId", "state", "error", "pushedAt" ],
+                properties: {
+                    targetId: { type: "string" },
+                    state: {
+                        type: "string",
+                        enum: [ "SYNCED", "FAILED", "REMOVED_IN_TARGET" ],
+                        description: "`REMOVED_IN_TARGET`: the user deleted it there, and it is not created again."
+                    },
+                    error: { ...nullableString, description: "Why the last attempt failed, or null unless the state is `FAILED`." },
+                    pushedAt: { type: [ "string", "null" ], format: "date-time", description: "When it was last written to the target." }
+                }
+            }
+        },
         sourceId: {
             ...nullableString,
             description: "Id of the source it was fetched from, or null once that source is removed."
@@ -178,7 +233,8 @@ export const taskQuerySchema = {
     properties: {
         sourceId: { type: "string", minLength: 1, description: "Only Tasks from this source." },
         courseId: { type: "string", minLength: 1, description: "Only Tasks of this Course." },
-        q: { type: "string", minLength: 1, description: "Only Tasks whose title contains this text, ignoring case." }
+        q: { type: "string", minLength: 1, description: "Only Tasks whose title contains this text, ignoring case." },
+        status: { type: "string", enum: [ "eligible", "excluded" ], description: "Only Tasks that are, or are not, excluded from every target." }
     }
 } as const
 
@@ -274,7 +330,7 @@ export const runSchema = {
             additionalProperties: false,
             required: [
                 "sources", "sourcesFailed", "targets", "saved", "canceled", "pullFailed",
-                "tasks", "pushed", "pushExcluded", "pushFailed", "sourceResults", "targetResults"
+                "tasks", "excluded", "created", "updated", "unchanged", "pushFailed", "sourceResults", "targetResults"
             ],
             properties: {
                 sources: count,
@@ -283,9 +339,11 @@ export const runSchema = {
                 saved: count,
                 canceled: count,
                 pullFailed: count,
-                tasks: count,
-                pushed: count,
-                pushExcluded: count,
+                tasks: { ...count, description: "Tasks considered for publishing: every Task of a source that still exists." },
+                excluded: { ...count, description: "Of those, the Tasks excluded from every target, e.g. by a rule." },
+                created: { ...count, description: "Publications that wrote a Task to a target for the first time." },
+                updated: { ...count, description: "Publications that brought the copy in a target up to date." },
+                unchanged: { ...count, description: "Publications skipped because the target already held the current content." },
                 pushFailed: count,
                 sourceResults: {
                     description: "What the run did with each source it fetched.",
@@ -310,12 +368,15 @@ export const runSchema = {
                     items: {
                         type: "object",
                         additionalProperties: false,
-                        required: [ "targetId", "label", "pushed", "excluded", "failed" ],
+                        required: [ "targetId", "label", "created", "updated", "unchanged", "excluded", "removed", "failed" ],
                         properties: {
                             targetId: { type: "string" },
                             label: { type: "string", description: "Label of the target when the run started." },
-                            pushed: count,
-                            excluded: count,
+                            created: count,
+                            updated: count,
+                            unchanged: count,
+                            excluded: { ...count, description: "Tasks a plugin kept from this target only." },
+                            removed: { ...count, description: "Tasks the user deleted in the target; they are not created again." },
                             failed: count
                         }
                     }

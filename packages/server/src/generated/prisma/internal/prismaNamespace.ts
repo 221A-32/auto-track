@@ -404,7 +404,8 @@ export const ModelName = {
   TargetProviderInstance: 'TargetProviderInstance',
   PluginInstance: 'PluginInstance',
   ScheduledTask: 'ScheduledTask',
-  Task: 'Task'
+  Task: 'Task',
+  TaskTarget: 'TaskTarget'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -420,7 +421,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "event" | "course" | "sourceCourse" | "sourceProviderInstance" | "targetProviderInstance" | "pluginInstance" | "scheduledTask" | "task"
+    modelProps: "event" | "course" | "sourceCourse" | "sourceProviderInstance" | "targetProviderInstance" | "pluginInstance" | "scheduledTask" | "task" | "taskTarget"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1016,6 +1017,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    TaskTarget: {
+      payload: Prisma.$TaskTargetPayload<ExtArgs>
+      fields: Prisma.TaskTargetFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.TaskTargetFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TaskTargetPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.TaskTargetFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TaskTargetPayload>
+        }
+        findFirst: {
+          args: Prisma.TaskTargetFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TaskTargetPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.TaskTargetFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TaskTargetPayload>
+        }
+        findMany: {
+          args: Prisma.TaskTargetFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TaskTargetPayload>[]
+        }
+        create: {
+          args: Prisma.TaskTargetCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TaskTargetPayload>
+        }
+        createMany: {
+          args: Prisma.TaskTargetCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.TaskTargetCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TaskTargetPayload>[]
+        }
+        delete: {
+          args: Prisma.TaskTargetDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TaskTargetPayload>
+        }
+        update: {
+          args: Prisma.TaskTargetUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TaskTargetPayload>
+        }
+        deleteMany: {
+          args: Prisma.TaskTargetDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.TaskTargetUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.TaskTargetUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TaskTargetPayload>[]
+        }
+        upsert: {
+          args: Prisma.TaskTargetUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TaskTargetPayload>
+        }
+        aggregate: {
+          args: Prisma.TaskTargetAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateTaskTarget>
+        }
+        groupBy: {
+          args: Prisma.TaskTargetGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TaskTargetGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.TaskTargetCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TaskTargetCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1104,7 +1179,10 @@ export const SourceProviderInstanceScalarFieldEnum = {
   config: 'config',
   status: 'status',
   lastSuccessAt: 'lastSuccessAt',
-  lastError: 'lastError'
+  lastError: 'lastError',
+  lastSuccessStartedAt: 'lastSuccessStartedAt',
+  lastWindowFrom: 'lastWindowFrom',
+  lastWindowTo: 'lastWindowTo'
 } as const
 
 export type SourceProviderInstanceScalarFieldEnum = (typeof SourceProviderInstanceScalarFieldEnum)[keyof typeof SourceProviderInstanceScalarFieldEnum]
@@ -1117,7 +1195,9 @@ export const TargetProviderInstanceScalarFieldEnum = {
   pluginId: 'pluginId',
   label: 'label',
   enabled: 'enabled',
-  config: 'config'
+  config: 'config',
+  status: 'status',
+  lastError: 'lastError'
 } as const
 
 export type TargetProviderInstanceScalarFieldEnum = (typeof TargetProviderInstanceScalarFieldEnum)[keyof typeof TargetProviderInstanceScalarFieldEnum]
@@ -1160,13 +1240,30 @@ export const TaskScalarFieldEnum = {
   link: 'link',
   due: 'due',
   done: 'done',
-  managed: 'managed',
   type: 'type',
+  sourceType: 'sourceType',
   sourceId: 'sourceId',
   identifier: 'identifier'
 } as const
 
 export type TaskScalarFieldEnum = (typeof TaskScalarFieldEnum)[keyof typeof TaskScalarFieldEnum]
+
+
+export const TaskTargetScalarFieldEnum = {
+  id: 'id',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  taskId: 'taskId',
+  targetId: 'targetId',
+  remoteId: 'remoteId',
+  version: 'version',
+  state: 'state',
+  contentHash: 'contentHash',
+  lastError: 'lastError',
+  lastPushedAt: 'lastPushedAt'
+} as const
+
+export type TaskTargetScalarFieldEnum = (typeof TaskTargetScalarFieldEnum)[keyof typeof TaskTargetScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1293,6 +1390,20 @@ export type ListEnumSourceStatusFieldRefInput<$PrismaModel> = FieldRefInputType<
 
 
 /**
+ * Reference to a field of type 'TargetStatus'
+ */
+export type EnumTargetStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TargetStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'TargetStatus[]'
+ */
+export type ListEnumTargetStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TargetStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'Int'
  */
 export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
@@ -1317,6 +1428,20 @@ export type EnumTaskTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaM
  * Reference to a field of type 'TaskType[]'
  */
 export type ListEnumTaskTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TaskType[]'>
+    
+
+
+/**
+ * Reference to a field of type 'TaskTargetState'
+ */
+export type EnumTaskTargetStateFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TaskTargetState'>
+    
+
+
+/**
+ * Reference to a field of type 'TaskTargetState[]'
+ */
+export type ListEnumTaskTargetStateFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TaskTargetState[]'>
     
 
 
@@ -1492,6 +1617,7 @@ export type GlobalOmitConfig = {
   pluginInstance?: Prisma.PluginInstanceOmit
   scheduledTask?: Prisma.ScheduledTaskOmit
   task?: Prisma.TaskOmit
+  taskTarget?: Prisma.TaskTargetOmit
 }
 
 /* Types for Logging */

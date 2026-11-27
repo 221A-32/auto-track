@@ -87,7 +87,17 @@ export function onLoad(this: Plugin, app: AutoTrack): void {
         }
     })
 
-    // Exclusion rule: an example target never receives the types in its `excludeTypes`
+    // A rule for every target: asked once per Task before a run publishes, and whenever Tasks are listed
+    Events.evTaskFilter.register((ev) => {
+        const title = ev.task.title.toLowerCase()
+        for (const part of ctx.config.excludeTitles) {
+            if (title.includes(part.toLowerCase())) {
+                ev.exclude(`Example rule: title contains "${part}"`)
+            }
+        }
+    })
+
+    // A rule for one target only: an example target never receives the types in its `excludeTypes`
     Events.evTaskPush.register((ev) => {
         if (ev.target.instance.pluginId !== this.name) {
             return

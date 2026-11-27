@@ -14,9 +14,13 @@ model Task {
   link     String
   /// Null if the Task has no deadline
   due      DateTime?               @db.Timestamptz(3)
+  /// Whether the source considers the Task completed. It is only information: completing
+  /// a task in a target is the user's to do there
   done     Boolean
-  managed  Boolean
   type     TaskType
+  /// What the source itself calls the kind of the Task, e.g. `discussion_topic`; `type` only
+  /// knows a few kinds. Null if the source does not tell
+  sourceType String?
   /// Null once the source is deleted; the Task itself is kept
   source   SourceProviderInstance? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
   sourceId String?
@@ -24,7 +28,48 @@ model Task {
   /// Identifier of the Task on its source, e.g. the Canvas assignment id
   identifier String
 
+  /// What became of the Task in each target it was published to
+  targets TaskTarget[]
+
   @@unique([sourceId, identifier])
+}
+
+/// The copy of a Task in one target: which remote task it is, and how the last attempt to
+/// publish it went. A copy the core has no record of is never touched, so this is what
+/// makes a task in a target "managed by AutoTrack".
+model TaskTarget {
+  id        String   @id @default(uuid(7))
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  task     Task                   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  taskId   String
+  /// Removing a target, or telling it to forget, drops its records; the remote tasks stay
+  target   TargetProviderInstance @relation(fields: [targetId], references: [id], onDelete: Cascade)
+  targetId String
+
+  /// Id of the task on the target; null while it was never created there
+  remoteId     String?
+  /// What the target needs to change the remote task safely, e.g. an ETag; means nothing to the core
+  version      String?
+  state        TaskTargetState
+  /// Fingerprint of the content last written; publishing is skipped while it still matches
+  contentHash  String?
+  /// One line for the user on why the last attempt failed; null unless `state` is FAILED
+  lastError    String?
+  /// When the task was last written to the target
+  lastPushedAt DateTime?       @db.Timestamptz(3)
+
+  @@unique([taskId, targetId])
+}
+
+enum TaskTargetState {
+  /// The target holds the content of `contentHash`
+  SYNCED
+  /// The last attempt to create or update it failed
+  FAILED
+  /// The user deleted it in the target; it is not created again
+  REMOVED_IN_TARGET
 }
 
 enum TaskType {

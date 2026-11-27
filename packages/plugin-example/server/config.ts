@@ -9,7 +9,9 @@ export const PluginConfig = z.object({
     /** Appended to the title of every Task through `evTaskCreate`; empty means unchanged */
     titleSuffix: z.string().default(""),
     /** Course the example source puts its Tasks in, created on first use */
-    demoCourseId: z.string().optional()
+    demoCourseId: z.string().optional(),
+    /** A rule: Tasks whose title contains one of these, ignoring case, are excluded from every target */
+    excludeTitles: z.array(z.string().min(1)).default([])
 })
 
 export type PluginConfig = z.infer<typeof PluginConfig>
@@ -35,7 +37,11 @@ export const TargetConfig = z.object({
     /** Task types this target never receives, excluded through `evTaskPush` */
     excludeTypes: z.array(z.enum(TaskTypes)).default([]),
     /** Throw when pushing a Task whose title contains this, to test a failing push */
-    failOnTitle: z.string().optional()
+    failOnTitle: z.string().optional(),
+    /** Put the short name of the course in front of the title instead of using it as a category */
+    prefixCourse: z.boolean().default(false),
+    /** Reject every push as if the sign-in had run out, to test a target that needs one */
+    signedOut: z.boolean().default(false)
 })
 
 export type TargetConfig = z.infer<typeof TargetConfig>

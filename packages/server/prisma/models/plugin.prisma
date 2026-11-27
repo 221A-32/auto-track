@@ -17,6 +17,14 @@ model SourceProviderInstance {
   lastSuccessAt DateTime?    @db.Timestamptz(3)
   /// One line for the user on why the last pull failed; null while `status` is OK
   lastError     String?
+
+  /// When the last pull that read everything started. A Task of this source last
+  /// seen before it was not in that pull
+  lastSuccessStartedAt DateTime? @db.Timestamptz(3)
+  /// The time span the last successful pull covered, if the source only reads a window
+  /// of time. A Task due outside it cannot be told to be gone
+  lastWindowFrom       DateTime? @db.Timestamptz(3)
+  lastWindowTo         DateTime? @db.Timestamptz(3)
 }
 
 enum SourceStatus {
@@ -38,6 +46,21 @@ model TargetProviderInstance {
   label    String
   enabled  Boolean
   config   Json
+  tasks    TaskTarget[]
+
+  /// Outcome of the last run that published to it
+  status    TargetStatus @default(OK)
+  /// One line for the user on what went wrong; null while `status` is OK
+  lastError String?
+}
+
+enum TargetStatus {
+  /// The last run published everything, or there was none yet
+  OK
+  /// The last run could not publish some Tasks
+  ERROR
+  /// The target no longer accepts the saved credentials
+  SIGN_IN_REQUIRED
 }
 
 model PluginInstance {

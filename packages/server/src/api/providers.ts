@@ -1,10 +1,10 @@
 import type { FastifyPluginAsync } from 'fastify'
 import type { RunScope } from '../core/builtin/sync'
-import type { Prisma, SourceProviderInstance } from '../generated/prisma/client'
+import type { Prisma, SourceProviderInstance, TargetProviderInstance } from '../generated/prisma/client'
 import { getAppInstance } from '../main'
 import {
-    errorSchema, idParamsSchema, listOf, providerInstanceCreateSchema, providerInstanceSchema,
-    providerInstanceUpdateSchema, runSchema, sourceInstanceSchema
+    errorSchema, idParamsSchema, listOf, providerInstanceCreateSchema,
+    providerInstanceUpdateSchema, runSchema, sourceInstanceSchema, targetInstanceSchema
 } from './schemas'
 import { startRun } from './runs'
 import { ApiError } from './shared'
@@ -53,7 +53,7 @@ export function providerRoutes(kind: ProviderKind): FastifyPluginAsync {
     const Name = kind === "source" ? "Source" : "Target"
     const tags = [ kind === "source" ? "Sources" : "Targets" ]
     const slot = () => kind === "source" ? app.getProviders().sources : app.getProviders().targets
-    const instanceSchema = kind === "source" ? sourceInstanceSchema : providerInstanceSchema
+    const instanceSchema = kind === "source" ? sourceInstanceSchema : targetInstanceSchema
 
     /** The response body of an instance. `config` holds credentials and is deliberately left out. */
     function toInstance(row: InstanceRow) {
@@ -66,7 +66,7 @@ export function providerRoutes(kind: ProviderKind): FastifyPluginAsync {
             summary: summaryOf(row.id),
             createdAt: row.createdAt.toISOString(),
             updatedAt: row.updatedAt.toISOString(),
-            ...kind === "source" ? pullState(row as SourceProviderInstance) : {}
+            ...kind === "source" ? pullState(row as SourceProviderInstance) : pushState(row as TargetProviderInstance)
         }
     }
 
@@ -86,6 +86,14 @@ export function providerRoutes(kind: ProviderKind): FastifyPluginAsync {
         return {
             status: row.status,
             lastSuccessAt: row.lastSuccessAt?.toISOString() ?? null,
+            lastError: row.lastError
+        }
+    }
+
+    /** The outcome of the last run that published to it, which only a target has */
+    function pushState(row: TargetProviderInstance) {
+        return {
+            status: row.status,
             lastError: row.lastError
         }
     }
@@ -140,22 +148,22 @@ export function providerRoutes(kind: ProviderKind): FastifyPluginAsync {
                 summary: `Change the label, enabled state or config of a ${name}.`,
                 description: "Omitted fields are kept. The provider is rebuilt with the changed fields. "
                     + "A disabled instance is skipped by runs."
-                    + (kind === "source" ? " A new `config` that the plugin accepts sets the status back to `OK`." : ""),
+                    + " A new `config` that the plugin accepts sets the status back to `OK`.",
                 params: idParamsSchema,
                 body: providerInstanceUpdateSchema,
                 response: { 200: instanceSchema, 400: errorSchema, 404: errorSchema, 422: errorSchema }
             }
         }, async (req) => {
             const row = await slot().update(req.params.id, req.body)
-            if (kind !== "source" || req.body.config === undefined) {
+            if (req.body.config === undefined) {
                 return toInstance(row)
             }
 
-            // The plugin accepted new credentials, so what the last pull reported no longer holds
-            return toInstance(await app.getPrisma().sourceProviderInstance.update({
-                where: { id: row.id },
-                data: { status: "OK", lastError: null }
-            }))
+            // The plugin accepted new credentials, so what the last run reported no longer holds
+            const renewed = { where: { id: row.id }, data: { status: "OK", lastError: null } } as const
+            return toInstance(kind === "source"
+                ? await app.getPrisma().sourceProviderInstance.update(renewed)
+                : await app.getPrisma().targetProviderInstance.update(renewed))
         })
 
         fastify.delete<{ Params: IdParams }>(`${base}/:id`, {
@@ -173,6 +181,31 @@ export function providerRoutes(kind: ProviderKind): FastifyPluginAsync {
             await slot().remove(req.params.id)
             return rep.code(204).send()
         })
+
+        if (kind === "target") {
+            fastify.post<{ Params: IdParams }>(`${base}/:id/forget`, {
+                schema: {
+                    operationId: "forgetTargetTasks",
+                    tags,
+                    summary: "Make a target forget which Tasks it has published.",
+                    description: "For a target that was pointed to another list. The tasks already in the target stay "
+                        + "but are no longer updated, and the next run creates every eligible Task again.",
+                    params: idParamsSchema,
+                    response: {
+                        200: {
+                            type: "object",
+                            additionalProperties: false,
+                            required: [ "forgotten" ],
+                            properties: { forgotten: { type: "integer", description: "How many Tasks it had a record of." } }
+                        },
+                        404: errorSchema
+                    }
+                }
+            }, async (req) => {
+                const row = await existing(req.params.id)
+                return { forgotten: await app.forgetTargetTasks(row.id) }
+            })
+        }
 
         // A source is refreshed, a target is retried; both start a run limited to that instance
         fastify.post<{ Params: IdParams }>(`${base}/:id/${kind === "source" ? "refresh" : "retry"}`, {

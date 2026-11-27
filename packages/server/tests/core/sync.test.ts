@@ -4,8 +4,10 @@ import type { AutoTrack } from '../../src/core'
 import { builtinSyncPlugin, getSyncSchedule, setSyncSchedule, startSync } from '../../src/core/builtin/sync'
 import type { ActiveSource, ActiveTarget } from '../../src/core/providers'
 import { SourceAuthExpiredError, type SourceProvider } from '../../src/core/source-provider'
+import type { PushedTask, PushResult } from '../../src/core/target-provider'
 import type { StudentTask } from '../../src/core/task'
 import { Events } from '../../src/plugins/events'
+import { fakeTaskTargets } from './fake-task-targets'
 
 /** Stands in for every credential; must never be recorded as the reason of a failure */
 const CANARY = "CANARY-SECRET-7f3a"
@@ -25,12 +27,21 @@ function source(id: string, pull: SourceProvider["pullStreaming"]): ActiveSource
     return { instance: { id, pluginId: "canvas", label: `Label of ${id}` } as ActiveSource["instance"], provider: { pullStreaming: pull } }
 }
 
-function target(id: string, push: ActiveTarget["provider"]["push"]): ActiveTarget {
+/** A target that takes what `write` does not throw for, under the id of the Task itself */
+function target(id: string, write: (task: PushedTask) => void = () => undefined): ActiveTarget {
+    const push = async (it: PushedTask): Promise<PushResult> => {
+        write(it)
+        return { remoteId: it.id }
+    }
+
     return { instance: { id, pluginId: "caldav", label: `Label of ${id}` } as ActiveTarget["instance"], provider: { push } }
 }
 
 /** An application with the given sources, no targets, and a record of what the sync wrote */
-function fakeApp(sources: ActiveSource[], targets: ActiveTarget[] = [], stored: { id: string; title: string }[] = []) {
+function fakeApp(sources: ActiveSource[], targets: ActiveTarget[] = [], stored: { id: string; title: string; sourceId?: string | null }[] = []) {
+    const taskTargets = fakeTaskTargets()
+    /** The conditions the sync read the Tasks to publish with */
+    const taskQueries: unknown[] = []
     /** What the database holds of the course of every stored Task */
     const sourceCourse = { id: "source-course-1", name: "Algorithms and Data Structures", term: "2026W1", course: { id: "course-1", shortName: "Algorithms", name: null } }
 
@@ -65,7 +76,14 @@ function fakeApp(sources: ActiveSource[], targets: ActiveTarget[] = [], stored: 
                     return { config: settings.current }
                 }
             },
-            task: { findMany: async () => stored.map(it => ({ ...it, sourceCourse })) },
+            ...taskTargets.prisma,
+            task: {
+                findMany: async (args: { where?: unknown }) => {
+                    taskQueries.push(args.where)
+                    // As the database would: without the ones whose source was removed
+                    return stored.filter(it => it.sourceId !== null).map(it => ({ sourceId: "source-1", due: null, ...it, sourceCourse }))
+                }
+            },
             sourceProviderInstance: {
                 updateMany: async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => {
                     recorded.set(where.id, data)
@@ -74,7 +92,7 @@ function fakeApp(sources: ActiveSource[], targets: ActiveTarget[] = [], stored: 
         })
     }
 
-    return { app: app as unknown as AutoTrack, saved, recorded, job, settings }
+    return { app: app as unknown as AutoTrack, saved, recorded, job, settings, taskTargets, taskQueries }
 }
 
 /** Runs a full sync to its end and returns its result */
@@ -103,7 +121,25 @@ describe("builtin sync", () => {
 
         expect(result).toMatchObject({ sources: 1, sourcesFailed: 0, saved: 2 })
         expect(fake.saved.map(it => [ it.source, it.identifier ])).toEqual([ [ "source-1", "a" ], [ "source-1", "b" ] ])
-        expect(fake.recorded.get("source-1")).toEqual({ status: "OK", lastSuccessAt: expect.any(Date), lastError: null })
+        // With when it started, which tells afterwards what it should have yielded; this source reads everything
+        expect(fake.recorded.get("source-1")).toEqual({
+            status: "OK", lastSuccessAt: expect.any(Date), lastError: null,
+            lastSuccessStartedAt: expect.any(Date), lastWindowFrom: null, lastWindowTo: null
+        })
+    })
+
+    it("records the time span a source says its pull covers", async () => {
+        const window = { from: new Date("2026-11-20T00:00:00Z"), to: new Date("2027-02-25T00:00:00Z") }
+        const reading = source("source-1", async function* () {
+            yield task("a")
+        })
+        reading.provider.pullWindow = () => window
+        const fake = fakeApp([ reading ])
+        current.app = fake.app
+
+        await sync()
+
+        expect(fake.recorded.get("source-1")).toMatchObject({ lastWindowFrom: window.from, lastWindowTo: window.to })
     })
 
     it("records a source whose pull fails as stale, without the cause, and still pulls the others", async () => {
@@ -152,8 +188,8 @@ describe("builtin sync", () => {
                 })
             ],
             [
-                target("target-1", async () => undefined),
-                target("target-2", async (it) => {
+                target("target-1"),
+                target("target-2", (it) => {
                     if (it.title === "bad") {
                         throw new Error("rejected")
                     }
@@ -170,25 +206,72 @@ describe("builtin sync", () => {
             { sourceId: "source-2", label: "Label of source-2", saved: 1, canceled: 0, failed: 0, ok: false }
         ])
         expect(result.targetResults).toEqual([
-            { targetId: "target-1", label: "Label of target-1", pushed: 2, excluded: 0, failed: 0 },
-            { targetId: "target-2", label: "Label of target-2", pushed: 1, excluded: 0, failed: 1 }
+            { targetId: "target-1", label: "Label of target-1", created: 2, updated: 0, unchanged: 0, excluded: 0, removed: 0, failed: 0 },
+            { targetId: "target-2", label: "Label of target-2", created: 1, updated: 0, unchanged: 0, excluded: 0, removed: 0, failed: 1 }
         ])
-        expect(result).toMatchObject({ pushed: 3, pushFailed: 1, sourcesFailed: 1 })
+        expect(result).toMatchObject({ tasks: 2, excluded: 0, created: 3, updated: 0, unchanged: 0, pushFailed: 1, sourcesFailed: 1 })
+    })
+
+    it("publishes nothing a second time while nothing changed", async () => {
+        const fake = fakeApp([], [ target("target-1") ], [ { id: "task-1", title: "Lab 3" } ])
+        current.app = fake.app
+
+        expect(await sync()).toMatchObject({ created: 1, unchanged: 0 })
+        expect(await sync()).toMatchObject({ created: 0, updated: 0, unchanged: 1 })
     })
 
     it("hands a target each task with the course it belongs to", async () => {
         const pushed: unknown[] = []
-        const fake = fakeApp([], [ target("target-1", async it => void pushed.push(it)) ], [ { id: "task-1", title: "Lab 3" } ])
+        const fake = fakeApp([], [ target("target-1", it => void pushed.push(it)) ], [ { id: "task-1", title: "Lab 3" } ])
         current.app = fake.app
 
         await sync()
 
         // The short name is the user's, the full name and the term are the source's
-        expect(pushed).toEqual([ {
+        expect(pushed).toEqual([ expect.objectContaining({
             id: "task-1",
             title: "Lab 3",
             course: { id: "course-1", shortName: "Algorithms", name: "Algorithms and Data Structures", term: "2026W1" }
-        } ])
+        }) ])
+    })
+
+    it("publishes a task a plugin excludes to no target, and counts it once", async () => {
+        const pushed: string[] = []
+        const fake = fakeApp(
+            [],
+            [ target("target-1", it => void pushed.push(`1:${it.title}`)), target("target-2", it => void pushed.push(`2:${it.title}`)) ],
+            [ { id: "task-1", title: "Lab 3" }, { id: "task-2", title: "Optional reading" } ]
+        )
+        current.app = fake.app
+        const rule = Events.evTaskFilter.register((ev) => {
+            if (ev.task.title.startsWith("Optional")) {
+                ev.exclude("Skip optional work")
+            }
+        })
+
+        try {
+            expect(await sync()).toMatchObject({ tasks: 2, excluded: 1, created: 2 })
+        } finally {
+            Events.evTaskFilter.removeHandler(rule)
+        }
+
+        expect(pushed.sort()).toEqual([ "1:Lab 3", "2:Lab 3" ])
+        // Without the rule it is published like any other, and what was published stays as it is
+        expect(await sync()).toMatchObject({ excluded: 0, created: 2, unchanged: 2 })
+    })
+
+    it("leaves the tasks of a removed source as they are in every target", async () => {
+        const pushed: string[] = []
+        const fake = fakeApp(
+            [],
+            [ target("target-1", it => void pushed.push(it.title)) ],
+            [ { id: "task-1", title: "Kept" }, { id: "task-2", title: "Of a removed source", sourceId: null } ]
+        )
+        current.app = fake.app
+
+        expect(await sync()).toMatchObject({ tasks: 1, created: 1 })
+        expect(pushed).toEqual([ "Kept" ])
+        expect(fake.taskQueries).toEqual([ { sourceId: { not: null } } ])
     })
 
     it("runs every hour unless told otherwise", () => {

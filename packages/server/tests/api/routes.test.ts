@@ -6,6 +6,7 @@ import type { AutoTrack } from '../../src/core'
 import type { RunScope, RunTrigger, StartedRun, SyncRun } from '../../src/core/builtin/sync'
 import { ProviderRegistry, ProviderRejection } from '../../src/core/providers'
 import type { PrismaClient } from '../../src/generated/prisma/client'
+import { Events } from '../../src/plugins/events'
 import type { Plugin } from '../../src/plugins/plugin'
 
 /** Stands in for every credential; must never show up in a response */
@@ -27,7 +28,7 @@ interface Row {
     createdAt: Date
     updatedAt: Date
     /** Only a source has the outcome of its last pull; the database fills these in for a new one */
-    status: "OK" | "STALE" | "EXPIRED"
+    status: "OK" | "STALE" | "EXPIRED" | "ERROR" | "SIGN_IN_REQUIRED"
     lastSuccessAt: Date | null
     lastError: string | null
 }
@@ -95,8 +96,8 @@ const task = {
     link: "https://canvas.example/lab3",
     due: new Date("2026-11-30T07:59:00Z"),
     done: false,
-    managed: false,
     type: "ASSIGNMENT",
+    sourceType: "assignment",
     sourceId: "instance-1",
     sourceCourseId: sourceCourse.id,
     identifier: "assignment/42",
@@ -104,6 +105,18 @@ const task = {
     lastSyncedAt: new Date("2026-11-20T10:00:00Z"),
     createdAt: new Date("2026-11-20T10:00:00Z"),
     updatedAt: new Date("2026-11-20T10:00:00Z")
+}
+
+/** The same Task as the database returns it for a response: with its course, its source and its copies in targets */
+const taskRow = {
+    ...task,
+    sourceCourse: { ...sourceCourse, course },
+    // The last pull that read everything started after the Task was last seen, and it covers every date
+    source: { status: "OK", lastSuccessStartedAt: new Date("2026-11-20T09:00:00Z"), lastWindowFrom: null, lastWindowTo: null },
+    targets: [
+        { targetId: "target-1", state: "SYNCED", lastError: null, lastPushedAt: new Date("2026-11-20T10:05:00Z") },
+        { targetId: "target-2", state: "FAILED", lastError: "The list is full.", lastPushedAt: null }
+    ]
 }
 
 /** An application with real provider bookkeeping and fakes for everything behind it */
@@ -118,6 +131,7 @@ function fakeApp() {
     const database = { reachable: true }
     let courseChange: Record<string, unknown> = {}
     const moves: [string, string | null][] = []
+    const forgotten: string[] = []
     let schedule: { enabled: boolean; periodMs: number; nextRunAt: Date | null } = { enabled: true, periodMs: 3_600_000, nextRunAt: new Date("2026-11-20T10:30:00Z") }
 
     const prisma = {
@@ -133,11 +147,9 @@ function fakeApp() {
         task: {
             findMany: async (args: unknown) => {
                 taskQueries.push(args)
-                return [ { ...task, sourceCourse: { ...sourceCourse, course } } ]
+                return [ taskRow ]
             },
-            findUnique: async ({ where }: { where: { id: string } }) => {
-                return where.id === task.id ? { ...task, sourceCourse: { ...sourceCourse, course } } : null
-            }
+            findUnique: async ({ where }: { where: { id: string } }) => where.id === task.id ? taskRow : null
         }
     }
 
@@ -155,7 +167,7 @@ function fakeApp() {
 
             return {
                 pullStreaming: async function* () { /* nothing to pull */ },
-                push: async () => undefined,
+                push: async () => ({ remoteId: "remote-1" }),
                 describe: () => `${String(config["url"])} · Jane Doe`
             }
         }
@@ -206,6 +218,10 @@ function fakeApp() {
             return { run, done }
         },
         listRuns: (limit = 10) => runs.slice(0, limit),
+        forgetTargetTasks: async (id: string) => {
+            forgotten.push(id)
+            return 23
+        },
         getSchedule: () => ({ ...schedule }),
         setSchedule: async (next: { enabled: boolean; periodMs: number }) => {
             schedule = { ...next, nextRunAt: next.enabled ? new Date("2026-11-20T11:00:00Z") : null }
@@ -213,7 +229,7 @@ function fakeApp() {
         }
     }
 
-    return { app: app as unknown as AutoTrack, taskQueries, database, sources: prisma.sourceProviderInstance, moves, finishRun: () => finishRun?.() }
+    return { app: app as unknown as AutoTrack, taskQueries, database, sources: prisma.sourceProviderInstance, targets: prisma.targetProviderInstance, moves, forgotten, finishRun: () => finishRun?.() }
 }
 
 describe("HTTP API", () => {
@@ -434,11 +450,32 @@ describe("HTTP API", () => {
             expect(renewed.json()).toMatchObject({ status: "OK", lastSuccessAt: "2026-11-20T11:00:00.000Z", lastError: null })
         })
 
-        it("gives a target no pull state", async () => {
-            const res = await call("POST", "/targets", { pluginId: "caldav", label: "Tasks", config: { url: "https://dav.example" } })
+        const addTarget = () => call("POST", "/targets", { pluginId: "caldav", label: "Tasks", config: { url: "https://dav.example", password: CANARY } })
 
-            expect(res.statusCode).toBe(201)
-            expect(res.json()).not.toHaveProperty("status")
+        it("reports how the last run went for a target, until new settings are accepted", async () => {
+            const added = await addTarget()
+            expect(added.statusCode).toBe(201)
+            expect(added.json()).toMatchObject({ status: "OK", lastError: null })
+            // Only a source is pulled
+            expect(added.json()).not.toHaveProperty("lastSuccessAt")
+
+            fake.targets.patch("instance-1", { status: "SIGN_IN_REQUIRED", lastError: "Sign in again." })
+            expect((await call("GET", "/targets/instance-1")).json()).toMatchObject({ status: "SIGN_IN_REQUIRED", lastError: "Sign in again." })
+
+            const renewed = await call("PATCH", "/targets/instance-1", { config: { url: "https://dav.example", password: CANARY } })
+            expect(renewed.json()).toMatchObject({ status: "OK", lastError: null })
+        })
+
+        it("makes a target forget what it published, and only a target", async () => {
+            await addTarget()
+
+            const res = await call("POST", "/targets/instance-1/forget")
+            expect(res.statusCode).toBe(200)
+            expect(res.json()).toEqual({ forgotten: 23 })
+            expect(fake.forgotten).toEqual([ "instance-1" ])
+
+            expect((await call("POST", "/targets/nope/forget")).statusCode).toBe(404)
+            expect((await call("POST", "/sources/instance-1/forget")).statusCode).toBe(404)
         })
 
         it("rejects an empty update", async () => {
@@ -552,6 +589,13 @@ describe("HTTP API", () => {
             due: "2026-11-30T07:59:00.000Z",
             done: false,
             type: "ASSIGNMENT",
+            sourceType: "assignment",
+            excludedBy: [],
+            availability: "PRESENT",
+            targets: [
+                { targetId: "target-1", state: "SYNCED", error: null, pushedAt: "2026-11-20T10:05:00.000Z" },
+                { targetId: "target-2", state: "FAILED", error: "The list is full.", pushedAt: null }
+            ],
             sourceId: "instance-1",
             identifier: "assignment/42",
             course: { id: "course-1", shortName: "CPEN 221", name: "CPEN 221 Software Construction", term: "2026W1" },
@@ -565,7 +609,7 @@ describe("HTTP API", () => {
 
             expect(res.statusCode).toBe(200)
             expect(res.json()).toEqual([ body ])
-            expect(fake.taskQueries).toEqual([ { where: {}, include: { sourceCourse: { include: { course: true } } }, orderBy: [ { due: { sort: "asc", nulls: "last" } }, { id: "asc" } ] } ])
+            expect(fake.taskQueries).toEqual([ { where: {}, include: { sourceCourse: { include: { course: true } }, source: true, targets: { orderBy: { targetId: "asc" } } }, orderBy: [ { due: { sort: "asc", nulls: "last" } }, { id: "asc" } ] } ])
         })
 
         it("turns the query into filters", async () => {
@@ -577,8 +621,31 @@ describe("HTTP API", () => {
             })
         })
 
-        it("rejects an unknown query parameter", async () => {
+        it("rejects an unknown query parameter or status", async () => {
             expect((await call("GET", "/tasks?status=done")).statusCode).toBe(400)
+            expect((await call("GET", "/tasks?done=true")).statusCode).toBe(400)
+        })
+
+        it("tells what excludes a task as plugins say at that moment, and filters on it", async () => {
+            const rule = Events.evTaskFilter.register((ev) => {
+                // A rule sees the course too, as a target would
+                if (ev.task.course.shortName === "CPEN 221" && ev.task.title.startsWith("Lab")) {
+                    ev.exclude("Skip labs")
+                }
+            })
+
+            try {
+                expect((await call("GET", "/tasks")).json()).toEqual([ { ...body, excludedBy: [ "Skip labs" ] } ])
+                expect((await call("GET", "/tasks/task-1")).json()).toMatchObject({ excludedBy: [ "Skip labs" ] })
+                expect((await call("GET", "/tasks?status=excluded")).json()).toHaveLength(1)
+                expect((await call("GET", "/tasks?status=eligible")).json()).toEqual([])
+            } finally {
+                Events.evTaskFilter.removeHandler(rule)
+            }
+
+            // The rule is gone, and so is the exclusion, without a run in between
+            expect((await call("GET", "/tasks?status=eligible")).json()).toEqual([ body ])
+            expect((await call("GET", "/tasks?status=excluded")).json()).toEqual([])
         })
 
         it("gets one task, or 404", async () => {

@@ -20,7 +20,10 @@ the real HTTP API exists.
 | Courses as a source reports them, Tasks | `/courses`, `/tasks`; a course with a `shortName` joins the course of the user that has that short name |
 | `evTaskCreate` | Cancels titles containing `[cancel]`; appends `titleSuffix` |
 | `evTaskDelete` | Cancels deleting titles containing `[keep]` |
-| `evTaskPush` | Keeps the types in a target's `excludeTypes` away from it |
+| `evTaskFilter` | A rule for every target: Tasks whose title contains one of `excludeTitles` of the plugin config are excluded |
+| `evTaskPush` | A rule for one target: keeps the types in a target's `excludeTypes` away from it |
+| Publishing contract | `ExampleTarget` returns an id and a version per Task, lays the course out as a category or, with `prefixCourse`, as a prefix of the title, and reports a task deleted through `DELETE /targets/:id/received/:remoteId` as removed |
+| `PushError`, `TargetAuthExpiredError` | `failOnTitle` fails one Task with a reason for the user; `signedOut` makes the target need a sign-in |
 | AssetRouter | Serves `web/` at `/plugin/assets/%40auto-track%2Fplugin-example/` |
 
 ## Setup

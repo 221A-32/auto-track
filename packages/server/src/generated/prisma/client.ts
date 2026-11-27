@@ -82,3 +82,10 @@ export type ScheduledTask = Prisma.ScheduledTaskModel
  * 
  */
 export type Task = Prisma.TaskModel
+/**
+ * Model TaskTarget
+ * The copy of a Task in one target: which remote task it is, and how the last attempt to
+ * publish it went. A copy the core has no record of is never touched, so this is what
+ * makes a task in a target "managed by AutoTrack".
+ */
+export type TaskTarget = Prisma.TaskTargetModel

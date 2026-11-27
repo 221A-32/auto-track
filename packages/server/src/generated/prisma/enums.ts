@@ -31,6 +31,24 @@ export const SourceStatus = {
 export type SourceStatus = (typeof SourceStatus)[keyof typeof SourceStatus]
 
 
+export const TargetStatus = {
+  OK: 'OK',
+  ERROR: 'ERROR',
+  SIGN_IN_REQUIRED: 'SIGN_IN_REQUIRED'
+} as const
+
+export type TargetStatus = (typeof TargetStatus)[keyof typeof TargetStatus]
+
+
+export const TaskTargetState = {
+  SYNCED: 'SYNCED',
+  FAILED: 'FAILED',
+  REMOVED_IN_TARGET: 'REMOVED_IN_TARGET'
+} as const
+
+export type TaskTargetState = (typeof TaskTargetState)[keyof typeof TaskTargetState]
+
+
 export const TaskType = {
   ASSIGNMENT: 'ASSIGNMENT',
   QUIZ: 'QUIZ',
