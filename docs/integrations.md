@@ -7,7 +7,7 @@ Platform-specific notes for the source and target adapters. The shared behavior 
 Implemented by `plugins/plugin-canvas`. What follows was checked against the Canvas source and a live instance.
 
 - **Connection:** instance URL plus exactly one kind of credentials:
-  - **Cookies** of a browser session, pasted by the user as the value of the `Cookie` header or as a Netscape `cookies.txt` export, of which only the cookies for the instance host are kept. Only `canvas_session` matters. This works where the institution does not let students create access tokens.
+  - **Cookies** of a browser session, pasted by the user as the value of the `Cookie` header, as a Netscape `cookies.txt` export (of which only the cookies for the instance host are kept), or as the bare value of the `canvas_session` cookie, the only one Canvas needs. This works where the institution does not let students create access tokens.
   - **Access token** generated under Account > Settings, sent as `Authorization: Bearer`.
 - **Identity:** `GET /api/v1/users/self`; the returned user id and the origin of the instance form the connection identity. It is checked when a source is added or changed and at the start of every pull: the same account cannot be connected twice, and a source cannot be given credentials of another account.
 - **Items:** `GET /api/v1/planner/items` from 7 days ago to 90 days ahead with `per_page=100`, following the `rel="next"` link until there is none. Nothing is saved unless every page was read. The next link is only followed on the instance itself. See the [Planner API](https://developerdocs.instructure.com/services/canvas/resources/planner). Ids are requested as strings (`Accept: application/json+canvas-string-ids`).

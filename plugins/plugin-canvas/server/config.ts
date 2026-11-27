@@ -10,8 +10,9 @@ export const CanvasConfig = z.object({
     /** Address of the Canvas instance, e.g. `https://canvas.ubc.ca`; only its origin is used */
     instanceUrl: z.url({ protocol: /^https?$/ }).transform(it => new URL(it).origin),
     /**
-     * Cookies of a browser session on the instance: the value of the `Cookie` header, or a
-     * Netscape `cookies.txt` export. Replaced with the current cookies after every pull.
+     * Cookies of a browser session on the instance: the value of the `Cookie` header, a
+     * Netscape `cookies.txt` export, or just the value of the `canvas_session` cookie.
+     * Replaced with the current cookies after every pull.
      */
     cookies: z.string().trim().min(1).optional(),
     /** Access token generated under Account > Settings on the instance */

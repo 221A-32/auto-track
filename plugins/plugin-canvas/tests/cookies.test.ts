@@ -9,6 +9,15 @@ describe("CookieJar", () => {
         expect(CookieJar.parse("Cookie: canvas_session=abc;log_session_id=1\n", HOST).toString()).toBe("canvas_session=abc; log_session_id=1")
     })
 
+    it("takes a value on its own as the session cookie", () => {
+        expect(CookieJar.parse("  AbC-123_x.y+z  \n", HOST).toString()).toBe("canvas_session=AbC-123_x.y+z")
+        // Padding at the end is part of the value, not a name with an empty value
+        expect(CookieJar.parse("YWJjZA==", HOST).toString()).toBe("canvas_session=YWJjZA==")
+        // A name in front, or more than one cookie, is still read as a Cookie header
+        expect(CookieJar.parse("canvas_session=abc", HOST).toString()).toBe("canvas_session=abc")
+        expect(CookieJar.parse("other=abc", HOST).toString()).toBe("other=abc")
+    })
+
     it("keeps only the cookies of the host from a cookies.txt export", () => {
         const exported = [
             "# Netscape HTTP Cookie File",

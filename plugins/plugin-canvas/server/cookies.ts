@@ -1,3 +1,9 @@
+/** The cookie Canvas keeps the session in */
+const SESSION_COOKIE = "canvas_session"
+
+/** What a cookie value pasted without its name looks like: no `name=`, no `;`, no spaces */
+const BARE_VALUE = /^[^=;\s]+=*$/
+
 /**
  * The cookies sent to one Canvas instance, kept up to date with what Canvas sets.
  *
@@ -10,9 +16,10 @@ export class CookieJar {
     private dirty = false
 
     /**
-     * Read cookies as a user copies them from a browser: either the value of a `Cookie`
-     * request header (`a=1; b=2`, with or without the `Cookie:` prefix), or a Netscape
-     * `cookies.txt` export, of which only the cookies a browser would send to `host` are kept.
+     * Read cookies as a user copies them from a browser:
+     * - the value of a `Cookie` request header (`a=1; b=2`, with or without the `Cookie:` prefix),
+     * - a Netscape `cookies.txt` export, of which only the cookies a browser would send to `host` are kept,
+     * - or the bare value of the `canvas_session` cookie, the only one Canvas needs.
      *
      * @param text what the user pasted
      * @param host host name of the Canvas instance, e.g. `canvas.ubc.ca`
@@ -40,7 +47,15 @@ export class CookieJar {
             return jar
         }
 
-        for (const pair of lines.join("; ").replace(/^cookie:\s*/i, "").split(";")) {
+        const header = lines.join("; ").replace(/^cookie:\s*/i, "")
+
+        // A value on its own: one word without a name in front. Trailing `=` is padding, not a separator.
+        if (BARE_VALUE.test(header)) {
+            jar.cookies.set(SESSION_COOKIE, header)
+            return jar
+        }
+
+        for (const pair of header.split(";")) {
             const at = pair.indexOf("=")
             const name = (at === -1 ? "" : pair.slice(0, at)).trim()
             if (name !== "") {
