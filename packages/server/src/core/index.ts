@@ -512,11 +512,12 @@ export class AutoTrack {
     }
 
     /**
-     * Change what the user decides about a course: its short name and whether it is archived.
+     * Change what the user decides about a course: its short name, its full name and whether it is archived.
      *
      * @param id id of the Course
      * @param patch the fields to change; omitted fields are kept. A short name of only
-     *        spaces counts as none, so that the next pull suggests one again
+     *        spaces counts as none, so that the next pull suggests one again; a full name
+     *        of only spaces counts as none, so that the course goes by the name of its source
      * @returns the changed Course with its sources, or null if there is no Course with `id`
      * @pre `runApp` has resolved
      * @post the Course with `id` holds `patch`

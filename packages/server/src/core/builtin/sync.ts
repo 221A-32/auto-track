@@ -5,6 +5,7 @@ import { getPluginConfig, savePluginConfig } from '../../plugins/configure'
 import { Events } from '../../plugins/events'
 import { defineBuiltinPlugin, type Plugin } from '../../plugins/plugin'
 import { getAppInstance } from '../../main'
+import { courseName } from '../courses'
 import type { ActiveSource, ActiveTarget } from '../providers'
 import { SourceAuthExpiredError } from '../source-provider'
 import type { PushedTask } from '../target-provider'
@@ -340,14 +341,14 @@ async function onSync(scope: RunScope): Promise<RunResult> {
     }
 
     const stored = await app.getPrisma().task.findMany({ include: { sourceCourse: { include: { course: true } } } })
-    // A target gets each Task with what it needs of its course: the short name comes from the
-    // course of the user, the full name and the term from the course of the source
+    // A target gets each Task with what it needs of its course: the names as the user set them,
+    // or else as the source gives them, and the term from the course of the source
     const tasks = stored.map(({ sourceCourse, ...task }): PushedTask => ({
         ...task,
         course: {
             id: sourceCourse.course.id,
             shortName: sourceCourse.course.shortName,
-            name: sourceCourse.name,
+            name: courseName(sourceCourse.course, sourceCourse),
             term: sourceCourse.term
         }
     }))

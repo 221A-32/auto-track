@@ -2,11 +2,11 @@ import { createMemo, createSignal, For, Show } from 'solid-js'
 import { errorMessage } from '../api/client'
 import { sourcesApi } from '../api/providers'
 import { createList } from '../api/resource'
-import { courseLabel, listCourses, moveSourceCourse, updateCourse } from '../api/tasks'
+import { courseFullName, courseLabel, listCourses, moveSourceCourse, updateCourse } from '../api/tasks'
 import type { Course, SourceCourse } from '../api/types'
 import { Button } from '../components/button'
 import { classes } from '../components/classes'
-import { controlClass, Field, Notice } from '../components/form'
+import { controlClass, Field, formClass, Notice } from '../components/form'
 import layout from '../components/layout.module.css'
 import { EmptyState, Page } from '../components/page'
 import { StatusBadge } from '../components/status-badge'
@@ -19,8 +19,8 @@ const OWN = "own"
  *
  * A course is what the user means by one; each source that has it reports it as a course
  * of its own. Here the user gives a course its short name, which task lists build
- * categories and titles from, puts a finished course away, and says which courses of
- * different sources are the same one.
+ * categories and titles from, and may give it another full name; puts a finished course
+ * away; and says which courses of different sources are the same one.
  */
 export function CoursesPage() {
     const courses = createList(listCourses)
@@ -55,16 +55,21 @@ export function CoursesPage() {
 
     /** One course: its short name, what each source calls it, and the actions on it */
     function CourseCard(props: { course: Course }) {
-        // What is typed, until it is saved; undefined while the box shows the saved name
-        const [ typed, setTyped ] = createSignal<string | undefined>(undefined)
-        const shortName = () => typed() ?? props.course.shortName ?? ""
-        const dirty = () => typed() !== undefined && typed()?.trim() !== (props.course.shortName ?? "")
+        // What is typed, until it is saved; undefined while a box shows the saved name
+        const [ typedShort, setTypedShort ] = createSignal<string | undefined>(undefined)
+        const [ typedName, setTypedName ] = createSignal<string | undefined>(undefined)
+        const shortName = () => typedShort() ?? props.course.shortName ?? ""
+        const name = () => typedName() ?? props.course.name ?? ""
+        const dirty = () => shortName().trim() !== (props.course.shortName ?? "") || name().trim() !== (props.course.name ?? "")
 
         const save = (e: SubmitEvent) => {
             e.preventDefault()
             const id = props.course.id
-            const next = shortName().trim()
-            void change(id, () => updateCourse(id, { shortName: next === "" ? null : next })).then(() => setTyped(undefined))
+            const next = { shortName: shortName().trim() || null, name: name().trim() || null }
+            void change(id, () => updateCourse(id, next)).then(() => {
+                setTypedShort(undefined)
+                setTypedName(undefined)
+            })
         }
 
         /** Every other course that is in use, as a place a course of a source can be moved to */
@@ -73,13 +78,18 @@ export function CoursesPage() {
         return (
             <li class={layout["card"]}>
                 <div class={layout["cardHeader"]}>
-                    <h2 class={layout["cardTitle"]}>{courseLabel(props.course)}</h2>
+                    <h2 class={layout["cardTitle"]}>
+                        {courseLabel(props.course)}
+                        <Show when={props.course.shortName}>
+                            <span class={layout["muted"]}> · {courseFullName(props.course)}</span>
+                        </Show>
+                    </h2>
                     <Show when={props.course.archived}>
                         <StatusBadge tone="neutral">Archived</StatusBadge>
                     </Show>
                 </div>
 
-                <form class={layout["row"]} onSubmit={save}>
+                <form class={formClass} onSubmit={save}>
                     <Field
                         label="Short name"
                         hint="Your task lists use it for categories and titles. Leave it empty to take the name a source suggests at the next refresh."
@@ -87,11 +97,22 @@ export function CoursesPage() {
                         <input
                             class={controlClass}
                             value={shortName()}
-                            onInput={e => setTyped(e.currentTarget.value)}
+                            onInput={e => setTypedShort(e.currentTarget.value)}
                             maxLength={100}
                         />
                     </Field>
-                    <Button type="submit" disabled={!dirty() || busy() === props.course.id}>Save</Button>
+                    <Field label="Name" hint="Leave it empty to use the name the source gives the course.">
+                        <input
+                            class={controlClass}
+                            value={name()}
+                            placeholder={props.course.sources[0]?.name ?? ""}
+                            onInput={e => setTypedName(e.currentTarget.value)}
+                            maxLength={200}
+                        />
+                    </Field>
+                    <div class={layout["row"]}>
+                        <Button type="submit" disabled={!dirty() || busy() === props.course.id}>Save</Button>
+                    </div>
                 </form>
 
                 <ul class={layout["list"]}>
@@ -154,7 +175,7 @@ export function CoursesPage() {
     return (
         <Page title="Courses">
             <p>
-                The courses your items belong to. Give each a short name for your task lists, archive it once it is over,
+                The courses your items belong to. Name each for your task lists, archive it once it is over,
                 and tell which courses of different sources are the same one.
             </p>
 

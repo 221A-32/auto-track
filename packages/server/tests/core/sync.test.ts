@@ -32,7 +32,7 @@ function target(id: string, push: ActiveTarget["provider"]["push"]): ActiveTarge
 /** An application with the given sources, no targets, and a record of what the sync wrote */
 function fakeApp(sources: ActiveSource[], targets: ActiveTarget[] = [], stored: { id: string; title: string }[] = []) {
     /** What the database holds of the course of every stored Task */
-    const sourceCourse = { id: "source-course-1", name: "Algorithms and Data Structures", term: "2026W1", course: { id: "course-1", shortName: "Algorithms" } }
+    const sourceCourse = { id: "source-course-1", name: "Algorithms and Data Structures", term: "2026W1", course: { id: "course-1", shortName: "Algorithms", name: null } }
 
     const saved: StudentTask[] = []
     const recorded = new Map<string, Record<string, unknown>>()

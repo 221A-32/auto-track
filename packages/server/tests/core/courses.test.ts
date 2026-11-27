@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { listCourses, moveSourceCourse, removeSourceCourse, reportCourse, updateCourse, type CoursePatch } from '../../src/core/courses'
+import { courseName, listCourses, moveSourceCourse, removeSourceCourse, reportCourse, updateCourse, type CoursePatch } from '../../src/core/courses'
 import type { PrismaClient } from '../../src/generated/prisma/client'
 
 interface CourseRow {
     id: string
     shortName: string | null
+    name: string | null
     archived: boolean
 }
 
@@ -27,7 +28,7 @@ function fakeDatabase() {
     const sourceCourses = new Map<string, SourceCourseRow>()
     let nextId = 1
     const newCourse = (data: Partial<CourseRow> = {}): CourseRow => {
-        const row = { id: `course-${nextId++}`, shortName: data.shortName ?? null, archived: data.archived ?? false }
+        const row = { id: `course-${nextId++}`, shortName: data.shortName ?? null, name: data.name ?? null, archived: data.archived ?? false }
         courses.set(row.id, row)
         return row
     }
@@ -162,6 +163,23 @@ describe("courses", () => {
         await app.addCourse(reported("canvas", "course:1", "Something else"))
 
         expect(courseOf(id).shortName).toBe("Algorithms")
+    })
+
+    it("goes by the full name of its source until the user gives it one, and again once that is cleared", async () => {
+        const id = (await app.addCourse(reported("canvas", "course:1", "ALGO 101", "Algorithms and Data Structures")))!
+        const name = () => courseName(courseOf(id), db.sourceCourses.get(id)!)
+        expect(name()).toBe("Algorithms and Data Structures")
+
+        await app.updateCourse(courseOf(id).id, { name: "  Algorithms   I " })
+        expect(name()).toBe("Algorithms I")
+
+        // A pull renames the course on its source, never the name the user chose
+        await app.addCourse(reported("canvas", "course:1", "ALGO 101", "Algorithms (renamed)"))
+        expect(name()).toBe("Algorithms I")
+
+        await app.updateCourse(courseOf(id).id, { name: "" })
+        expect(courseOf(id).name).toBeNull()
+        expect(name()).toBe("Algorithms (renamed)")
     })
 
     it("fills an empty short name with what the source suggests on the next pull", async () => {

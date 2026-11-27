@@ -94,6 +94,7 @@ export const CourseScalarFieldEnum = {
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   shortName: 'shortName',
+  name: 'name',
   archived: 'archived'
 } as const
 

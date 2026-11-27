@@ -78,11 +78,12 @@ function plugin(name: string, webBase: string | null = null): Plugin {
 
 /** A course as a source reports it, part of a course of the user */
 const sourceCourse = { id: "source-course-1", name: "CPEN 221 Software Construction", active: true, term: "2026W1", sourceId: "instance-1", identifier: "course:1", courseId: "course-1" }
-const course = { id: "course-1", shortName: "CPEN 221", archived: false, sources: [ sourceCourse ] }
+const course = { id: "course-1", shortName: "CPEN 221", name: null as string | null, archived: false, sources: [ sourceCourse ] }
 /** The same course in the response of the API */
 const courseBody = {
     id: "course-1",
     shortName: "CPEN 221",
+    name: null,
     archived: false,
     sources: [ { id: "source-course-1", sourceId: "instance-1", name: "CPEN 221 Software Construction", term: "2026W1", active: true } ]
 }
@@ -598,11 +599,16 @@ describe("HTTP API", () => {
 
             const cleared = await call("PATCH", "/courses/course-1", { shortName: null, archived: true })
             expect(cleared.json()).toEqual({ ...courseBody, shortName: null, archived: true })
+
+            const named = await call("PATCH", "/courses/course-1", { name: "Software Construction" })
+            expect(named.json()).toMatchObject({ name: "Software Construction" })
+            expect((await call("PATCH", "/courses/course-1", { name: null })).json()).toMatchObject({ name: null })
         })
 
         it("rejects a change of nothing, of something else, or of a course that does not exist", async () => {
             expect((await call("PATCH", "/courses/course-1", {})).statusCode).toBe(400)
-            expect((await call("PATCH", "/courses/course-1", { name: "x" })).statusCode).toBe(400)
+            expect((await call("PATCH", "/courses/course-1", { term: "x" })).statusCode).toBe(400)
+            expect((await call("PATCH", "/courses/course-1", { name: "x".repeat(201) })).statusCode).toBe(400)
             expect((await call("PATCH", "/courses/course-1", { shortName: "x".repeat(101) })).statusCode).toBe(400)
             expect((await call("PATCH", "/courses/nope", { archived: true })).statusCode).toBe(404)
         })

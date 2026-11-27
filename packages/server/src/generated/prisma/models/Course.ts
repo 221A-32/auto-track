@@ -30,6 +30,7 @@ export type CourseMinAggregateOutputType = {
   createdAt: Date | null
   updatedAt: Date | null
   shortName: string | null
+  name: string | null
   archived: boolean | null
 }
 
@@ -38,6 +39,7 @@ export type CourseMaxAggregateOutputType = {
   createdAt: Date | null
   updatedAt: Date | null
   shortName: string | null
+  name: string | null
   archived: boolean | null
 }
 
@@ -46,6 +48,7 @@ export type CourseCountAggregateOutputType = {
   createdAt: number
   updatedAt: number
   shortName: number
+  name: number
   archived: number
   _all: number
 }
@@ -56,6 +59,7 @@ export type CourseMinAggregateInputType = {
   createdAt?: true
   updatedAt?: true
   shortName?: true
+  name?: true
   archived?: true
 }
 
@@ -64,6 +68,7 @@ export type CourseMaxAggregateInputType = {
   createdAt?: true
   updatedAt?: true
   shortName?: true
+  name?: true
   archived?: true
 }
 
@@ -72,6 +77,7 @@ export type CourseCountAggregateInputType = {
   createdAt?: true
   updatedAt?: true
   shortName?: true
+  name?: true
   archived?: true
   _all?: true
 }
@@ -153,6 +159,7 @@ export type CourseGroupByOutputType = {
   createdAt: Date
   updatedAt: Date
   shortName: string | null
+  name: string | null
   archived: boolean
   _count: CourseCountAggregateOutputType | null
   _min: CourseMinAggregateOutputType | null
@@ -182,6 +189,7 @@ export type CourseWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"Course"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Course"> | Date | string
   shortName?: Prisma.StringNullableFilter<"Course"> | string | null
+  name?: Prisma.StringNullableFilter<"Course"> | string | null
   archived?: Prisma.BoolFilter<"Course"> | boolean
   sources?: Prisma.SourceCourseListRelationFilter
 }
@@ -191,6 +199,7 @@ export type CourseOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   shortName?: Prisma.SortOrderInput | Prisma.SortOrder
+  name?: Prisma.SortOrderInput | Prisma.SortOrder
   archived?: Prisma.SortOrder
   sources?: Prisma.SourceCourseOrderByRelationAggregateInput
 }
@@ -203,6 +212,7 @@ export type CourseWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"Course"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Course"> | Date | string
   shortName?: Prisma.StringNullableFilter<"Course"> | string | null
+  name?: Prisma.StringNullableFilter<"Course"> | string | null
   archived?: Prisma.BoolFilter<"Course"> | boolean
   sources?: Prisma.SourceCourseListRelationFilter
 }, "id">
@@ -212,6 +222,7 @@ export type CourseOrderByWithAggregationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   shortName?: Prisma.SortOrderInput | Prisma.SortOrder
+  name?: Prisma.SortOrderInput | Prisma.SortOrder
   archived?: Prisma.SortOrder
   _count?: Prisma.CourseCountOrderByAggregateInput
   _max?: Prisma.CourseMaxOrderByAggregateInput
@@ -226,6 +237,7 @@ export type CourseScalarWhereWithAggregatesInput = {
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Course"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Course"> | Date | string
   shortName?: Prisma.StringNullableWithAggregatesFilter<"Course"> | string | null
+  name?: Prisma.StringNullableWithAggregatesFilter<"Course"> | string | null
   archived?: Prisma.BoolWithAggregatesFilter<"Course"> | boolean
 }
 
@@ -234,6 +246,7 @@ export type CourseCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   shortName?: string | null
+  name?: string | null
   archived?: boolean
   sources?: Prisma.SourceCourseCreateNestedManyWithoutCourseInput
 }
@@ -243,6 +256,7 @@ export type CourseUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   shortName?: string | null
+  name?: string | null
   archived?: boolean
   sources?: Prisma.SourceCourseUncheckedCreateNestedManyWithoutCourseInput
 }
@@ -252,6 +266,7 @@ export type CourseUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   shortName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   archived?: Prisma.BoolFieldUpdateOperationsInput | boolean
   sources?: Prisma.SourceCourseUpdateManyWithoutCourseNestedInput
 }
@@ -261,6 +276,7 @@ export type CourseUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   shortName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   archived?: Prisma.BoolFieldUpdateOperationsInput | boolean
   sources?: Prisma.SourceCourseUncheckedUpdateManyWithoutCourseNestedInput
 }
@@ -270,6 +286,7 @@ export type CourseCreateManyInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   shortName?: string | null
+  name?: string | null
   archived?: boolean
 }
 
@@ -278,6 +295,7 @@ export type CourseUpdateManyMutationInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   shortName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   archived?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
@@ -286,6 +304,7 @@ export type CourseUncheckedUpdateManyInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   shortName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   archived?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
@@ -294,6 +313,7 @@ export type CourseCountOrderByAggregateInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   shortName?: Prisma.SortOrder
+  name?: Prisma.SortOrder
   archived?: Prisma.SortOrder
 }
 
@@ -302,6 +322,7 @@ export type CourseMaxOrderByAggregateInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   shortName?: Prisma.SortOrder
+  name?: Prisma.SortOrder
   archived?: Prisma.SortOrder
 }
 
@@ -310,6 +331,7 @@ export type CourseMinOrderByAggregateInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   shortName?: Prisma.SortOrder
+  name?: Prisma.SortOrder
   archived?: Prisma.SortOrder
 }
 
@@ -341,6 +363,7 @@ export type CourseCreateWithoutSourcesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   shortName?: string | null
+  name?: string | null
   archived?: boolean
 }
 
@@ -349,6 +372,7 @@ export type CourseUncheckedCreateWithoutSourcesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   shortName?: string | null
+  name?: string | null
   archived?: boolean
 }
 
@@ -373,6 +397,7 @@ export type CourseUpdateWithoutSourcesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   shortName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   archived?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
@@ -381,6 +406,7 @@ export type CourseUncheckedUpdateWithoutSourcesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   shortName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   archived?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
@@ -420,6 +446,7 @@ export type CourseSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   createdAt?: boolean
   updatedAt?: boolean
   shortName?: boolean
+  name?: boolean
   archived?: boolean
   sources?: boolean | Prisma.Course$sourcesArgs<ExtArgs>
   _count?: boolean | Prisma.CourseCountOutputTypeDefaultArgs<ExtArgs>
@@ -430,6 +457,7 @@ export type CourseSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   createdAt?: boolean
   updatedAt?: boolean
   shortName?: boolean
+  name?: boolean
   archived?: boolean
 }, ExtArgs["result"]["course"]>
 
@@ -438,6 +466,7 @@ export type CourseSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   createdAt?: boolean
   updatedAt?: boolean
   shortName?: boolean
+  name?: boolean
   archived?: boolean
 }, ExtArgs["result"]["course"]>
 
@@ -446,10 +475,11 @@ export type CourseSelectScalar = {
   createdAt?: boolean
   updatedAt?: boolean
   shortName?: boolean
+  name?: boolean
   archived?: boolean
 }
 
-export type CourseOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "createdAt" | "updatedAt" | "shortName" | "archived", ExtArgs["result"]["course"]>
+export type CourseOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "createdAt" | "updatedAt" | "shortName" | "name" | "archived", ExtArgs["result"]["course"]>
 export type CourseInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   sources?: boolean | Prisma.Course$sourcesArgs<ExtArgs>
   _count?: boolean | Prisma.CourseCountOutputTypeDefaultArgs<ExtArgs>
@@ -471,6 +501,11 @@ export type $CoursePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
      * it with the name the source suggests; once set, only the user changes it
      */
     shortName: string | null
+    /**
+     * Full name the user gave the course; while it is null, the course goes by the full
+     * name its source gives it, and follows that when the source renames it
+     */
+    name: string | null
     /**
      * Set by the user once the course is over; a new course of a source is never put into an archived one
      */
@@ -903,6 +938,7 @@ export interface CourseFieldRefs {
   readonly createdAt: Prisma.FieldRef<"Course", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Course", 'DateTime'>
   readonly shortName: Prisma.FieldRef<"Course", 'String'>
+  readonly name: Prisma.FieldRef<"Course", 'String'>
   readonly archived: Prisma.FieldRef<"Course", 'Boolean'>
 }
     

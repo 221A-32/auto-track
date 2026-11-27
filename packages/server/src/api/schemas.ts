@@ -162,7 +162,7 @@ export const taskSchema = {
             properties: {
                 id: { type: "string", description: "Id of the course, as in `GET /courses`." },
                 shortName: { ...nullableString, description: "Short name of the course, or null if it has none." },
-                name: { type: "string", description: "Full name of the course on the source of the Task." },
+                name: { type: "string", description: "Full name of the course: the one the user gave it, or else the one the source of the Task gives it." },
                 term: { ...nullableString, description: "Name of the term as the source gives it, or null if that is not known." }
             }
         },
@@ -186,12 +186,16 @@ export const courseSchema = {
     description: "A course as the user sees it. One or more sources each report it as a course of their own.",
     type: "object",
     additionalProperties: false,
-    required: [ "id", "shortName", "archived", "sources" ],
+    required: [ "id", "shortName", "name", "archived", "sources" ],
     properties: {
         id: { type: "string" },
         shortName: {
             ...nullableString,
             description: "Short name that targets build categories and titles from. Null until the user sets one or a source suggests one."
+        },
+        name: {
+            ...nullableString,
+            description: "Full name the user gave the course. While it is null, the course goes by the name its source gives it."
         },
         archived: { type: "boolean", description: "Whether the user put the course away. A new course of a source is never added to an archived one." },
         sources: {
@@ -219,6 +223,7 @@ export const courseUpdateSchema = {
     minProperties: 1,
     properties: {
         shortName: { type: [ "string", "null" ], maxLength: 100 },
+        name: { type: [ "string", "null" ], maxLength: 200 },
         archived: { type: "boolean" }
     }
 } as const

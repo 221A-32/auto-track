@@ -45,8 +45,15 @@ export function moveSourceCourse(sourceCourseId: string, courseId: string | null
 }
 
 /**
- * @returns what to call a course: its short name, or else its full name on the first source that has it
+ * @returns the full name a course goes by: the one the user gave it, or else the one its first source gives it
  */
-export function courseLabel(course: Pick<Course, "shortName" | "sources">): string {
-    return course.shortName ?? course.sources[0]?.name ?? "Unnamed course"
+export function courseFullName(course: Pick<Course, "name" | "sources">): string {
+    return course.name ?? course.sources[0]?.name ?? "Unnamed course"
+}
+
+/**
+ * @returns what to call a course where there is room for one name only: its short name, or else its full name
+ */
+export function courseLabel(course: Pick<Course, "shortName" | "name" | "sources">): string {
+    return course.shortName ?? courseFullName(course)
 }

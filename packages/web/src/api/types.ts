@@ -105,7 +105,7 @@ export interface TaskCourse {
     id: string
     /** Short name of the course, or null if it has none */
     shortName: string | null
-    /** Full name of the course on the source of the Task */
+    /** Full name of the course: the one the user gave it, or else the one the source of the Task gives it */
     name: string
     /** Name of the term as the source gives it, or null if that is not known */
     term: string | null
@@ -129,6 +129,8 @@ export interface Course {
     id: string
     /** Short name that targets build categories and titles from; null until set or suggested by a source */
     shortName: string | null
+    /** Full name the user gave the course; while it is null, the course goes by the name its source gives it */
+    name: string | null
     /** Whether the user put the course away */
     archived: boolean
     /** The course as each source reports it; never empty */
@@ -139,6 +141,8 @@ export interface Course {
 export interface CourseUpdate {
     /** Null clears it, so that the next fetch takes the name a source suggests */
     shortName?: string | null
+    /** Null clears it, so that the course goes by the name its source gives it */
+    name?: string | null
     archived?: boolean
 }
 

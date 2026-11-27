@@ -6,7 +6,7 @@ export interface TaskCourse {
     id: string
     /** Short name chosen by the user or suggested by the source, for categories and titles; null if there is none */
     shortName: string | null
-    /** Full name of the course on the source of the Task */
+    /** Full name of the course: the one the user gave it, or else the one the source of the Task gives it */
     name: string
     /** Name of the term as the source gives it, or null if that is not known */
     term: string | null

@@ -26,7 +26,7 @@ The MVC model will be divided into several submodules:
             + Plugins should read and delete SourceCourse instance via `getSourceCourse` and `deleteSourceCourse`
     + Course
         - Source: `packages/server/prisma/models/course.prisma`
-        - Description: Represent a course as the user sees it, made of one or more SourceCourses. It holds what the user decides: the short name targets build categories and titles from, and whether the course is archived. A pull never overwrites it, except to fill in a short name while there is none
+        - Description: Represent a course as the user sees it, made of one or more SourceCourses. It holds what the user decides: the short name targets build categories and titles from, a full name to go by instead of the one the source gives, and whether the course is archived. A pull never overwrites it, except to fill in a short name while there is none. Which SourceCourses make up a Course is kept by the core; the user can change it by moving one to another Course
         - Access:
             + CoreController should create a Course for a new SourceCourse, or put that one into the Course that has the suggested short name and is not archived (`packages/server/src/core/courses.ts`)
             + HttpController should list and change Course instance, and move a SourceCourse to another Course, via CoreController

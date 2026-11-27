@@ -17,6 +17,8 @@ export type CourseWithSources = Course & { sources: SourceCourse[] }
 export interface CoursePatch {
     /** The short name, or null for none */
     shortName?: string | null
+    /** The full name, or null to go by the name the source gives the course */
+    name?: string | null
     archived?: boolean
 }
 
@@ -26,16 +28,35 @@ export type MoveResult = "moved" | "no_source_course" | "no_course"
 /** Longest short name that is kept; it is meant to fit in front of a title */
 export const MAX_SHORT_NAME = 100
 
+/** Longest full name of a course that is kept */
+export const MAX_NAME = 200
+
 const withSources = { sources: { orderBy: { id: "asc" } } } as const
 
 /**
- * A short name as it is stored and compared: without spaces around it, with single spaces inside.
+ * A name as it is stored and compared: without spaces around it, with single spaces inside.
  *
- * @returns the short name, or null if `name` holds nothing but spaces
+ * @param max longest name that is kept
+ * @returns the name, or null if `name` holds nothing but spaces
  */
-export function normalizeShortName(name: string | null | undefined): string | null {
-    const normalized = name?.trim().replaceAll(/\s+/g, " ").slice(0, MAX_SHORT_NAME).trim()
+function normalizeName(name: string | null | undefined, max: number): string | null {
+    const normalized = name?.trim().replaceAll(/\s+/g, " ").slice(0, max).trim()
     return normalized ? normalized : null
+}
+
+/** @returns `name` as a short name is stored and compared, or null if it holds nothing but spaces */
+export function normalizeShortName(name: string | null | undefined): string | null {
+    return normalizeName(name, MAX_SHORT_NAME)
+}
+
+/**
+ * The full name a course goes by: the one the user gave it, or else the one its source gives it.
+ *
+ * @param course the course of the user
+ * @param sourceCourse the course as one of its sources reports it
+ */
+export function courseName(course: Pick<Course, "name">, sourceCourse: Pick<SourceCourse, "name">): string {
+    return course.name ?? sourceCourse.name
 }
 
 /**
@@ -111,13 +132,17 @@ export function listCourses(prisma: PrismaClient): Promise<CourseWithSources[]> 
  * Change what the user decides about a course.
  *
  * @param patch the fields to change. A short name of only spaces counts as none, so that
- *        the next pull suggests one again
+ *        the next pull suggests one again; a full name of only spaces counts as none, so
+ *        that the course goes by the name its source gives it
  * @returns the changed Course with its sources, or null if there is no Course with `id`
  */
 export async function updateCourse(prisma: PrismaClient, id: string, patch: CoursePatch): Promise<CourseWithSources | null> {
     const data: Prisma.CourseUpdateInput = {}
     if (patch.shortName !== undefined) {
         data.shortName = normalizeShortName(patch.shortName)
+    }
+    if (patch.name !== undefined) {
+        data.name = normalizeName(patch.name, MAX_NAME)
     }
     if (patch.archived !== undefined) {
         data.archived = patch.archived

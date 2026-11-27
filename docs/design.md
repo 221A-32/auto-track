@@ -239,7 +239,8 @@ Courses
 
 ┌───────────────────────────────────────────────────────────────────┐
 │ ALGO 101                                                          │
-│ Short name [ ALGO 101            ]  [Save]                        │
+│ Short name [ ALGO 101            ]                                │
+│ Name       [ Algorithms and Data Structures ]             [Save]  │
 │ Algorithms and Data Structures · Canvas · 2026W1  [Same course…▾] │
 │ Algorithms · PrairieLearn · Fall 2026             [Same course…▾] │
 │ [Archive]                                                         │
@@ -249,6 +250,7 @@ Courses
 One card per course, courses in use first. Under the short name the card lists the course as each source reports it: full name, source, term, and **Ended** once the source says the course is over.
 
 - **Short name** is what task lists use for categories and titles, in place of the long name a platform gives a course. A source suggests one, such as its own course code; the student can replace it. Fetching never overwrites a short name. Saving an empty one clears it, and the next refresh takes the suggestion again.
+- **Name** is the full name of the course. It is empty by default, and the course then goes by the name its source gives it, following the source if that changes. A name the student enters replaces it everywhere, including in task lists, until it is cleared again.
 - **Same course as…** moves one source's course into another course, which merges the two; **A course of its own** takes it back out. Its items move with it. A course left with nothing in it disappears.
 - A course that a source reports for the first time joins the course that already has the short name it suggests, ignoring case; otherwise it becomes a new course.
 - **Archive** puts a finished course at the end of the list. Nothing joins an archived course, so the same short name in a later term starts a new course. **Bring back** undoes it.

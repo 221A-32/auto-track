@@ -8,6 +8,9 @@ model Course {
   /// Short name targets build categories and titles from. While it is null, a pull fills
   /// it with the name the source suggests; once set, only the user changes it
   shortName String?
+  /// Full name the user gave the course; while it is null, the course goes by the full
+  /// name its source gives it, and follows that when the source renames it
+  name      String?
   /// Set by the user once the course is over; a new course of a source is never put into an archived one
   archived  Boolean        @default(false)
   sources   SourceCourse[]

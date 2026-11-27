@@ -1,5 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify'
-import type { CourseWithSources } from '../core/courses'
+import { courseName, type CourseWithSources } from '../core/courses'
 import type { Course, Prisma, SourceCourse, Task } from '../generated/prisma/client'
 import { getAppInstance } from '../main'
 import {
@@ -33,7 +33,7 @@ function toTask({ sourceCourse, ...task }: TaskWithCourse) {
         course: {
             id: sourceCourse.course.id,
             shortName: sourceCourse.course.shortName,
-            name: sourceCourse.name,
+            name: courseName(sourceCourse.course, sourceCourse),
             term: sourceCourse.term
         },
         lastSyncedAt: task.lastSyncedAt.toISOString(),
@@ -47,6 +47,7 @@ function toCourse(course: CourseWithSources) {
     return {
         id: course.id,
         shortName: course.shortName,
+        name: course.name,
         archived: course.archived,
         sources: course.sources.map(it => ({
             id: it.id,
@@ -60,6 +61,7 @@ function toCourse(course: CourseWithSources) {
 
 interface CourseBody {
     shortName?: string | null
+    name?: string | null
     archived?: boolean
 }
 
@@ -132,9 +134,10 @@ export function taskRoutes(): FastifyPluginAsync {
             schema: {
                 operationId: "updateCourse",
                 tags: [ "Courses" ],
-                summary: "Change the short name of a course, or archive it.",
+                summary: "Change the short name or the full name of a course, or archive it.",
                 description: "Omitted fields are kept. A short name of null, or of nothing but spaces, clears it; "
-                    + "the next fetch then fills in the name a source suggests, if one does.",
+                    + "the next fetch then fills in the name a source suggests, if one does. A full name of null "
+                    + "clears it too; the course then goes by the name its source gives it.",
                 params: idParamsSchema,
                 body: courseUpdateSchema,
                 response: { 200: courseSchema, 400: errorSchema, 404: errorSchema }
