@@ -20,8 +20,18 @@ Implemented by `plugins/plugin-canvas`. What follows was checked against the Can
 | Description | `plannable.details` (planner notes only) |
 | Link | `html_url`, resolved against the instance |
 | Type | `assignment`, `sub_assignment` → assignment; `quiz` → quiz; `announcement` → announcement; anything else → other |
-| Course | One Course per `course_id` (or `group_id`), named `context_name`; items outside any course share one |
-| Term of the Course | `term.name` from `GET /api/v1/courses?include[]=term`, stored as Canvas gives it; none for groups and for courses Canvas names no term for |
+| Course | One per `course_id` (or `group_id`); items outside any course share one |
+
+- **Courses:** the planner only names the course of an item, so every pull also reads `GET /api/v1/courses?include[]=term&include[]=concluded`, and nothing is saved unless that list was read too. Groups and items outside any course are not in it and get the name the planner gives them, no term and no suggested short name.
+
+| Course field | Canvas course |
+| --- | --- |
+| Full name | `original_name` if the user gave the course a nickname in Canvas, otherwise `name` |
+| Suggested short name | The nickname if there is one, otherwise `course_code` as it is |
+| Term | `term.name`, stored as Canvas gives it |
+| Still running | Not `concluded`. A course that is over drops out of the planner, so it is looked up in this list and marked as over if AutoTrack knows it |
+
+The short name is only a suggestion and is never derived by parsing: how an institution builds its course codes is not something the plugin knows. The user sets the short name on the Courses page. The nickname mapping follows the Canvas API documentation and was not checked against a live instance, as the test account has none.
 | Due | See below |
 | Done | The user's tick in the planner (`planner_override.marked_complete`) if they set one; otherwise submitted, graded or excused, and no redo requested |
 

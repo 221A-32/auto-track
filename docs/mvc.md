@@ -18,11 +18,19 @@ The MVC model will be divided into several submodules:
         - Access:
             + SourceProvider should create Task instance via CoreController
             + TargetProvider should read Task instance via CoreController
+    + SourceCourse
+        - Source: `packages/server/prisma/models/course.prisma`
+        - Description: Represent a course as one source reports it: its full name, the name of its term as the source gives it, and whether it is still running. Tasks belong to it. A pull replaces all of it
+        - Access:
+            + SourceProvider should create and replace SourceCourse instance via `addCourse` of CoreController, and may suggest a short name with it
+            + Plugins should read and delete SourceCourse instance via `getSourceCourse` and `deleteSourceCourse`
     + Course
         - Source: `packages/server/prisma/models/course.prisma`
-        - Description: Represent a course that Tasks belong to, with the name of its term as its source gives it
+        - Description: Represent a course as the user sees it, made of one or more SourceCourses. It holds what the user decides: the short name targets build categories and titles from, and whether the course is archived. A pull never overwrites it, except to fill in a short name while there is none
         - Access:
-            + Plugins should create, read and update Course instance via CoreController
+            + CoreController should create a Course for a new SourceCourse, or put that one into the Course that has the suggested short name and is not archived (`packages/server/src/core/courses.ts`)
+            + HttpController should list and change Course instance, and move a SourceCourse to another Course, via CoreController
+            + TargetProvider should receive the Course of a Task with it, as `PushedTask.course`
     + SourceProviderInstance
         - Source: `packages/server/prisma/models/plugin.prisma`
         - Description: Represent a single configured instance of a source provider, e.g. one Canvas account
@@ -57,9 +65,10 @@ The MVC model will be divided into several submodules:
         - Access:
             + Frontend should list loaded plugins and read and replace their settings via `/plugins`
             + Frontend should list, add, change and remove SourceProviderInstance and TargetProviderInstance via `/sources` and `/targets`; their `config` is accepted but never returned
-            + Frontend should list and get Task and list Course via `/tasks` and `/courses`; these are read-only
+            + Frontend should list and get Task via `/tasks`; these are read-only
+            + Frontend should list Course, change its short name and archive it via `/courses`, and merge or split courses via `/source-courses/{id}`
             + Frontend should start a run and list recent runs via `/runs`, `/sources/{id}/refresh` and `/targets/{id}/retry`
-            + HttpController should get the application via `getAppInstance`, manage provider instances through its ProviderRegistry, and read Tasks and Courses through its PrismaClient
+            + HttpController should get the application via `getAppInstance`, manage provider instances through its ProviderRegistry, read Tasks through its PrismaClient, and read and change Courses through CoreController
             + Plugins may add their own routes on the Fastify instance; those are not part of the OpenAPI document
     + AssetRouter
         - Source: `packages/server/src/api/asset-router/index.ts`
@@ -115,9 +124,10 @@ The frontend is a separate package (Solid, built with Vite) served to the browse
             + SourcesView and TargetsView should list, add, change, remove and run instances via `list`, `add`, `update`, `remove` and `run`
     + TaskApi
         - Source: `packages/web/src/api/tasks.ts`
-        - Description: Client side read access to Tasks and Courses on the server
+        - Description: Client side read access to Tasks, and access to Courses, on the server
         - Access:
-            + ItemsView and OverviewView should list Tasks via `listTasks`; ItemsView should list Courses via `listCourses`
+            + ItemsView and OverviewView should list Tasks via `listTasks`; ItemsView and CoursesView should list Courses via `listCourses`
+            + CoursesView should change a Course via `updateCourse` and merge or split courses via `moveSourceCourse`
     + RunApi
         - Source: `packages/web/src/api/runs.ts`
         - Description: Client side access to refresh runs
@@ -141,6 +151,11 @@ The frontend is a separate package (Solid, built with Vite) served to the browse
         - Description: Show Tasks with filters by source, course and title
         - Access:
             + ItemsView should read Tasks and Courses via TaskApi
+    + CoursesView
+        - Source: `packages/web/src/pages/courses.tsx`
+        - Description: Let the user give each Course its short name, archive it, and say which courses of different sources are the same one
+        - Access:
+            + CoursesView should read and change Courses via TaskApi
     + ConfigView
         - Source: `packages/web/src/pages/config.tsx`
         - Description: List loaded plugins and show the settings view of each plugin that serves one
@@ -174,7 +189,7 @@ Fetches the planner items of a Canvas account as Tasks. Each SourceProviderInsta
         - Description: A planner item as returned by the Canvas REST API
         - Access:
             + CanvasClient should create them from Canvas API responses
-            + CanvasSource should convert them to Task and Course via `toTask` (`plugins/plugin-canvas/server/mapping.ts`)
+            + CanvasSource should convert them to Task and its course via `toTask` (`plugins/plugin-canvas/server/mapping.ts`)
 
 - Views
     + None yet. Sources are added through the generic settings form of SourcesView, e.g. `{"instanceUrl": "https://canvas.example.edu", "cookies": "…"}` or `{"instanceUrl": "…", "token": "…"}`
@@ -193,12 +208,12 @@ Fetches the planner items of a Canvas account as Tasks. Each SourceProviderInsta
             + The builtin sync should fetch Tasks via `pullStreaming`; a `SourceAuthExpiredError` marks the source expired
             + CoreAPIController should check an added or changed instance via `validate` of the factory
             + CanvasSource should read the account and the planner via CanvasClient
-            + CanvasSource should create the Course of fetched Tasks via `addCourse`
+            + CanvasSource should report the course of fetched Tasks via `addCourse`, with the term, the suggested short name and whether it is over from the course list of Canvas
     + CanvasClient
         - Source: `plugins/plugin-canvas/server/client.ts`
         - Description: Read from the Canvas REST API on behalf of one SourceProviderInstance
         - Access:
-            + CanvasSource should identify the account via `getSelf` and list planner items via `listPlannerItems`
+            + CanvasSource should identify the account via `getSelf`, list planner items via `listPlannerItems` and courses via `listCourses`
             + CanvasClient communicates with the Canvas instance over HTTP, with GET requests only
 
 ## Calendar

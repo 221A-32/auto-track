@@ -41,13 +41,14 @@ AutoTrack is a self-hosted web app for one student. It signs in to the platforms
 | Source | A connected platform account. Identified by platform, instance, and account id. |
 | Item | One piece of work fetched from a source: title, course, type, due, link. Identified by source, type, and remote id. |
 | Rule | A set of conditions. An item matching every condition of any enabled rule is excluded. |
+| Course | What the student means by one course. Each source that has it reports it under a name of its own; AutoTrack treats those as one course once they share a short name or the student says they are the same. |
 | Target | A connected task list. Identified by service, account, and list. |
 | Task | The copy of an item that AutoTrack created in a target. AutoTrack remembers which task belongs to which item. |
 | Run | One refresh: fetch all sources, apply rules, publish to all targets. |
 
 ### Interface
 
-The app is a single page with a sidebar: Overview, Sources, Targets, Config, Items. On narrow screens the sidebar collapses into a top bar. All forms are keyboard-operable. There is no sound and no login screen; access control is left to the network the app is deployed on.
+The app is a single page with a sidebar: Overview, Sources, Targets, Config, Items, Courses. On narrow screens the sidebar collapses into a top bar. All forms are keyboard-operable. There is no sound and no login screen; access control is left to the network the app is deployed on.
 
 Status words used throughout:
 
@@ -231,6 +232,28 @@ Reading response        ENGL 110  Assignment  —              Eligible  Pending
 - Clicking a row expands it: availability, the rule names that exclude it, the failure message per target, a link "Open in {platform}", and an **Exclude…** button that opens the rule editor pre-filled with this item's source and exact title.
 - Empty state: "No items yet. Add a source and refresh."
 
+#### Courses
+
+```text
+Courses
+
+┌───────────────────────────────────────────────────────────────────┐
+│ ALGO 101                                                          │
+│ Short name [ ALGO 101            ]  [Save]                        │
+│ Algorithms and Data Structures · Canvas · 2026W1  [Same course…▾] │
+│ Algorithms · PrairieLearn · Fall 2026             [Same course…▾] │
+│ [Archive]                                                         │
+└───────────────────────────────────────────────────────────────────┘
+```
+
+One card per course, courses in use first. Under the short name the card lists the course as each source reports it: full name, source, term, and **Ended** once the source says the course is over.
+
+- **Short name** is what task lists use for categories and titles, in place of the long name a platform gives a course. A source suggests one, such as its own course code; the student can replace it. Fetching never overwrites a short name. Saving an empty one clears it, and the next refresh takes the suggestion again.
+- **Same course as…** moves one source's course into another course, which merges the two; **A course of its own** takes it back out. Its items move with it. A course left with nothing in it disappears.
+- A course that a source reports for the first time joins the course that already has the short name it suggests, ignoring case; otherwise it becomes a new course.
+- **Archive** puts a finished course at the end of the list. Nothing joins an archived course, so the same short name in a later term starts a new course. **Bring back** undoes it.
+- Empty state: "No courses yet. They appear with the first items fetched from a source."
+
 ### Behavior
 
 **Refresh run.** For every enabled source, fetch items dated from 7 days ago to 90 days ahead, then apply rules, then publish to every enabled target. Sources and targets are processed independently; one failure never blocks the others. Only one run executes at a time.
@@ -244,7 +267,7 @@ Reading response        ENGL 110  Assignment  —              Eligible  Pending
 | Task field | Value |
 | --- | --- |
 | Title | Item title |
-| Description | "{course} · {type}" on the first line, the original link on the second |
+| Description | "{course} · {type}" on the first line, the original link on the second; {course} is the short name of the course, or its full name if it has none |
 | Due | Item due, or none |
 | Completed | Never written by AutoTrack |
 
