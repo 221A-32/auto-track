@@ -11,12 +11,13 @@ model Task {
   title    String
   brief    String
   link     String
-  due      DateTime               @db.Timestamptz(3)
+  due      DateTime                @db.Timestamptz(3)
   done     Boolean
   managed  Boolean
   type     TaskType
-  source   SourceProviderInstance @relation(fields: [sourceId], references: [id])
-  sourceId String
+  /// Null once the source is deleted; the Task itself is kept
+  source   SourceProviderInstance? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  sourceId String?
 
   /// Identifier of the Task on its source, e.g. the Canvas assignment id
   identifier String

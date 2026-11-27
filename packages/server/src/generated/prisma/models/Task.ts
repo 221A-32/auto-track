@@ -221,7 +221,7 @@ export type TaskGroupByOutputType = {
   done: boolean
   managed: boolean
   type: $Enums.TaskType
-  sourceId: string
+  sourceId: string | null
   identifier: string
   _count: TaskCountAggregateOutputType | null
   _min: TaskMinAggregateOutputType | null
@@ -260,10 +260,10 @@ export type TaskWhereInput = {
   done?: Prisma.BoolFilter<"Task"> | boolean
   managed?: Prisma.BoolFilter<"Task"> | boolean
   type?: Prisma.EnumTaskTypeFilter<"Task"> | $Enums.TaskType
-  sourceId?: Prisma.StringFilter<"Task"> | string
+  sourceId?: Prisma.StringNullableFilter<"Task"> | string | null
   identifier?: Prisma.StringFilter<"Task"> | string
   course?: Prisma.XOR<Prisma.CourseScalarRelationFilter, Prisma.CourseWhereInput>
-  source?: Prisma.XOR<Prisma.SourceProviderInstanceScalarRelationFilter, Prisma.SourceProviderInstanceWhereInput>
+  source?: Prisma.XOR<Prisma.SourceProviderInstanceNullableScalarRelationFilter, Prisma.SourceProviderInstanceWhereInput> | null
 }
 
 export type TaskOrderByWithRelationInput = {
@@ -280,7 +280,7 @@ export type TaskOrderByWithRelationInput = {
   done?: Prisma.SortOrder
   managed?: Prisma.SortOrder
   type?: Prisma.SortOrder
-  sourceId?: Prisma.SortOrder
+  sourceId?: Prisma.SortOrderInput | Prisma.SortOrder
   identifier?: Prisma.SortOrder
   course?: Prisma.CourseOrderByWithRelationInput
   source?: Prisma.SourceProviderInstanceOrderByWithRelationInput
@@ -304,10 +304,10 @@ export type TaskWhereUniqueInput = Prisma.AtLeast<{
   done?: Prisma.BoolFilter<"Task"> | boolean
   managed?: Prisma.BoolFilter<"Task"> | boolean
   type?: Prisma.EnumTaskTypeFilter<"Task"> | $Enums.TaskType
-  sourceId?: Prisma.StringFilter<"Task"> | string
+  sourceId?: Prisma.StringNullableFilter<"Task"> | string | null
   identifier?: Prisma.StringFilter<"Task"> | string
   course?: Prisma.XOR<Prisma.CourseScalarRelationFilter, Prisma.CourseWhereInput>
-  source?: Prisma.XOR<Prisma.SourceProviderInstanceScalarRelationFilter, Prisma.SourceProviderInstanceWhereInput>
+  source?: Prisma.XOR<Prisma.SourceProviderInstanceNullableScalarRelationFilter, Prisma.SourceProviderInstanceWhereInput> | null
 }, "id" | "sourceId_identifier">
 
 export type TaskOrderByWithAggregationInput = {
@@ -324,7 +324,7 @@ export type TaskOrderByWithAggregationInput = {
   done?: Prisma.SortOrder
   managed?: Prisma.SortOrder
   type?: Prisma.SortOrder
-  sourceId?: Prisma.SortOrder
+  sourceId?: Prisma.SortOrderInput | Prisma.SortOrder
   identifier?: Prisma.SortOrder
   _count?: Prisma.TaskCountOrderByAggregateInput
   _max?: Prisma.TaskMaxOrderByAggregateInput
@@ -348,7 +348,7 @@ export type TaskScalarWhereWithAggregatesInput = {
   done?: Prisma.BoolWithAggregatesFilter<"Task"> | boolean
   managed?: Prisma.BoolWithAggregatesFilter<"Task"> | boolean
   type?: Prisma.EnumTaskTypeWithAggregatesFilter<"Task"> | $Enums.TaskType
-  sourceId?: Prisma.StringWithAggregatesFilter<"Task"> | string
+  sourceId?: Prisma.StringNullableWithAggregatesFilter<"Task"> | string | null
   identifier?: Prisma.StringWithAggregatesFilter<"Task"> | string
 }
 
@@ -367,7 +367,7 @@ export type TaskCreateInput = {
   type: $Enums.TaskType
   identifier: string
   course: Prisma.CourseCreateNestedOneWithoutTasksInput
-  source: Prisma.SourceProviderInstanceCreateNestedOneWithoutTasksInput
+  source?: Prisma.SourceProviderInstanceCreateNestedOneWithoutTasksInput
 }
 
 export type TaskUncheckedCreateInput = {
@@ -384,7 +384,7 @@ export type TaskUncheckedCreateInput = {
   done: boolean
   managed: boolean
   type: $Enums.TaskType
-  sourceId: string
+  sourceId?: string | null
   identifier: string
 }
 
@@ -403,7 +403,7 @@ export type TaskUpdateInput = {
   type?: Prisma.EnumTaskTypeFieldUpdateOperationsInput | $Enums.TaskType
   identifier?: Prisma.StringFieldUpdateOperationsInput | string
   course?: Prisma.CourseUpdateOneRequiredWithoutTasksNestedInput
-  source?: Prisma.SourceProviderInstanceUpdateOneRequiredWithoutTasksNestedInput
+  source?: Prisma.SourceProviderInstanceUpdateOneWithoutTasksNestedInput
 }
 
 export type TaskUncheckedUpdateInput = {
@@ -420,7 +420,7 @@ export type TaskUncheckedUpdateInput = {
   done?: Prisma.BoolFieldUpdateOperationsInput | boolean
   managed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumTaskTypeFieldUpdateOperationsInput | $Enums.TaskType
-  sourceId?: Prisma.StringFieldUpdateOperationsInput | string
+  sourceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   identifier?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
@@ -438,7 +438,7 @@ export type TaskCreateManyInput = {
   done: boolean
   managed: boolean
   type: $Enums.TaskType
-  sourceId: string
+  sourceId?: string | null
   identifier: string
 }
 
@@ -472,7 +472,7 @@ export type TaskUncheckedUpdateManyInput = {
   done?: Prisma.BoolFieldUpdateOperationsInput | boolean
   managed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumTaskTypeFieldUpdateOperationsInput | $Enums.TaskType
-  sourceId?: Prisma.StringFieldUpdateOperationsInput | string
+  sourceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   identifier?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
@@ -647,7 +647,7 @@ export type TaskCreateWithoutCourseInput = {
   managed: boolean
   type: $Enums.TaskType
   identifier: string
-  source: Prisma.SourceProviderInstanceCreateNestedOneWithoutTasksInput
+  source?: Prisma.SourceProviderInstanceCreateNestedOneWithoutTasksInput
 }
 
 export type TaskUncheckedCreateWithoutCourseInput = {
@@ -663,7 +663,7 @@ export type TaskUncheckedCreateWithoutCourseInput = {
   done: boolean
   managed: boolean
   type: $Enums.TaskType
-  sourceId: string
+  sourceId?: string | null
   identifier: string
 }
 
@@ -710,7 +710,7 @@ export type TaskScalarWhereInput = {
   done?: Prisma.BoolFilter<"Task"> | boolean
   managed?: Prisma.BoolFilter<"Task"> | boolean
   type?: Prisma.EnumTaskTypeFilter<"Task"> | $Enums.TaskType
-  sourceId?: Prisma.StringFilter<"Task"> | string
+  sourceId?: Prisma.StringNullableFilter<"Task"> | string | null
   identifier?: Prisma.StringFilter<"Task"> | string
 }
 
@@ -787,7 +787,7 @@ export type TaskCreateManyCourseInput = {
   done: boolean
   managed: boolean
   type: $Enums.TaskType
-  sourceId: string
+  sourceId?: string | null
   identifier: string
 }
 
@@ -805,7 +805,7 @@ export type TaskUpdateWithoutCourseInput = {
   managed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumTaskTypeFieldUpdateOperationsInput | $Enums.TaskType
   identifier?: Prisma.StringFieldUpdateOperationsInput | string
-  source?: Prisma.SourceProviderInstanceUpdateOneRequiredWithoutTasksNestedInput
+  source?: Prisma.SourceProviderInstanceUpdateOneWithoutTasksNestedInput
 }
 
 export type TaskUncheckedUpdateWithoutCourseInput = {
@@ -821,7 +821,7 @@ export type TaskUncheckedUpdateWithoutCourseInput = {
   done?: Prisma.BoolFieldUpdateOperationsInput | boolean
   managed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumTaskTypeFieldUpdateOperationsInput | $Enums.TaskType
-  sourceId?: Prisma.StringFieldUpdateOperationsInput | string
+  sourceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   identifier?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
@@ -838,7 +838,7 @@ export type TaskUncheckedUpdateManyWithoutCourseInput = {
   done?: Prisma.BoolFieldUpdateOperationsInput | boolean
   managed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumTaskTypeFieldUpdateOperationsInput | $Enums.TaskType
-  sourceId?: Prisma.StringFieldUpdateOperationsInput | string
+  sourceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   identifier?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
@@ -929,7 +929,7 @@ export type TaskSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   sourceId?: boolean
   identifier?: boolean
   course?: boolean | Prisma.CourseDefaultArgs<ExtArgs>
-  source?: boolean | Prisma.SourceProviderInstanceDefaultArgs<ExtArgs>
+  source?: boolean | Prisma.Task$sourceArgs<ExtArgs>
 }, ExtArgs["result"]["task"]>
 
 export type TaskSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -949,7 +949,7 @@ export type TaskSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   sourceId?: boolean
   identifier?: boolean
   course?: boolean | Prisma.CourseDefaultArgs<ExtArgs>
-  source?: boolean | Prisma.SourceProviderInstanceDefaultArgs<ExtArgs>
+  source?: boolean | Prisma.Task$sourceArgs<ExtArgs>
 }, ExtArgs["result"]["task"]>
 
 export type TaskSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -969,7 +969,7 @@ export type TaskSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   sourceId?: boolean
   identifier?: boolean
   course?: boolean | Prisma.CourseDefaultArgs<ExtArgs>
-  source?: boolean | Prisma.SourceProviderInstanceDefaultArgs<ExtArgs>
+  source?: boolean | Prisma.Task$sourceArgs<ExtArgs>
 }, ExtArgs["result"]["task"]>
 
 export type TaskSelectScalar = {
@@ -993,22 +993,25 @@ export type TaskSelectScalar = {
 export type TaskOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "createdAt" | "updatedAt" | "lastSyncedAt" | "createdBy" | "courseId" | "title" | "brief" | "link" | "due" | "done" | "managed" | "type" | "sourceId" | "identifier", ExtArgs["result"]["task"]>
 export type TaskInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   course?: boolean | Prisma.CourseDefaultArgs<ExtArgs>
-  source?: boolean | Prisma.SourceProviderInstanceDefaultArgs<ExtArgs>
+  source?: boolean | Prisma.Task$sourceArgs<ExtArgs>
 }
 export type TaskIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   course?: boolean | Prisma.CourseDefaultArgs<ExtArgs>
-  source?: boolean | Prisma.SourceProviderInstanceDefaultArgs<ExtArgs>
+  source?: boolean | Prisma.Task$sourceArgs<ExtArgs>
 }
 export type TaskIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   course?: boolean | Prisma.CourseDefaultArgs<ExtArgs>
-  source?: boolean | Prisma.SourceProviderInstanceDefaultArgs<ExtArgs>
+  source?: boolean | Prisma.Task$sourceArgs<ExtArgs>
 }
 
 export type $TaskPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Task"
   objects: {
     course: Prisma.$CoursePayload<ExtArgs>
-    source: Prisma.$SourceProviderInstancePayload<ExtArgs>
+    /**
+     * Null once the source is deleted; the Task itself is kept
+     */
+    source: Prisma.$SourceProviderInstancePayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1024,7 +1027,7 @@ export type $TaskPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     done: boolean
     managed: boolean
     type: $Enums.TaskType
-    sourceId: string
+    sourceId: string | null
     /**
      * Identifier of the Task on its source, e.g. the Canvas assignment id
      */
@@ -1424,7 +1427,7 @@ readonly fields: TaskFieldRefs;
 export interface Prisma__TaskClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   course<T extends Prisma.CourseDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CourseDefaultArgs<ExtArgs>>): Prisma.Prisma__CourseClient<runtime.Types.Result.GetResult<Prisma.$CoursePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
-  source<T extends Prisma.SourceProviderInstanceDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SourceProviderInstanceDefaultArgs<ExtArgs>>): Prisma.Prisma__SourceProviderInstanceClient<runtime.Types.Result.GetResult<Prisma.$SourceProviderInstancePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  source<T extends Prisma.Task$sourceArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Task$sourceArgs<ExtArgs>>): Prisma.Prisma__SourceProviderInstanceClient<runtime.Types.Result.GetResult<Prisma.$SourceProviderInstancePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1867,6 +1870,25 @@ export type TaskDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Internal
    * Limit how many Tasks to delete.
    */
   limit?: number
+}
+
+/**
+ * Task.source
+ */
+export type Task$sourceArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SourceProviderInstance
+   */
+  select?: Prisma.SourceProviderInstanceSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SourceProviderInstance
+   */
+  omit?: Prisma.SourceProviderInstanceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SourceProviderInstanceInclude<ExtArgs> | null
+  where?: Prisma.SourceProviderInstanceWhereInput
 }
 
 /**

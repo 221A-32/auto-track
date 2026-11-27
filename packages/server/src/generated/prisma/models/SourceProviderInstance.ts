@@ -362,9 +362,9 @@ export type SourceProviderInstanceOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
-export type SourceProviderInstanceScalarRelationFilter = {
-  is?: Prisma.SourceProviderInstanceWhereInput
-  isNot?: Prisma.SourceProviderInstanceWhereInput
+export type SourceProviderInstanceNullableScalarRelationFilter = {
+  is?: Prisma.SourceProviderInstanceWhereInput | null
+  isNot?: Prisma.SourceProviderInstanceWhereInput | null
 }
 
 export type SourceProviderInstanceCreateNestedManyWithoutPluginInput = {
@@ -415,10 +415,12 @@ export type SourceProviderInstanceCreateNestedOneWithoutTasksInput = {
   connect?: Prisma.SourceProviderInstanceWhereUniqueInput
 }
 
-export type SourceProviderInstanceUpdateOneRequiredWithoutTasksNestedInput = {
+export type SourceProviderInstanceUpdateOneWithoutTasksNestedInput = {
   create?: Prisma.XOR<Prisma.SourceProviderInstanceCreateWithoutTasksInput, Prisma.SourceProviderInstanceUncheckedCreateWithoutTasksInput>
   connectOrCreate?: Prisma.SourceProviderInstanceCreateOrConnectWithoutTasksInput
   upsert?: Prisma.SourceProviderInstanceUpsertWithoutTasksInput
+  disconnect?: Prisma.SourceProviderInstanceWhereInput | boolean
+  delete?: Prisma.SourceProviderInstanceWhereInput | boolean
   connect?: Prisma.SourceProviderInstanceWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.SourceProviderInstanceUpdateToOneWithWhereWithoutTasksInput, Prisma.SourceProviderInstanceUpdateWithoutTasksInput>, Prisma.SourceProviderInstanceUncheckedUpdateWithoutTasksInput>
 }
