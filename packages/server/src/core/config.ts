@@ -33,7 +33,7 @@ export const Config = z.object({
     port: Port,
     pluginBaseDir: z.string(),
     frontEndBaseDir: z.string(),
-    logLevel: z.enum([ "debug", "info", "warning", "error" ]),
+    logLevel: z.enum([ "trace", "debug", "info", "warn", "error", "fatal" ]),
     fastifyExtraConfig: z.object().optional(),
     pinoExtraConfig: z.object().optional(),
     /** Database to connect to */
