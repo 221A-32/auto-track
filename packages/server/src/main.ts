@@ -5,6 +5,8 @@ import path from 'path'
 import { Config, declareConfig } from './core/config'
 import z from 'zod'
 import { AutoTrack } from './core'
+import * as ServerApi from './index'
+import { exposeServerModule } from './plugins/plugin-manager'
 
 type Issue = z.core.$ZodIssue
 type Style = Parameters<typeof styleText>[0]
@@ -194,6 +196,9 @@ export function getAppInstance() {
     }
 
     const config = await loadConfigAnyType(configPath)
+
+    // Plugins import `@auto-track/server`; hand them this running instance of it
+    exposeServerModule(ServerApi)
 
     await app.runApp(config)
 

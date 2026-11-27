@@ -13,8 +13,8 @@ export class AssetRouter {
     private readonly pathMap = new Map<string, string>()
 
     /**
-     * Fastify plugin registering the asset routes. An arrow function, so it can be
-     * passed to `fastify.register` unbound.
+     * Fastify plugin registering the asset routes. Uses `this`, so bind it before
+     * passing it to `fastify.register`.
      *
      * @pre `fastify` is not listening yet
      * @post assets of every plugin registered via `registerPlugin`, before or after this, are served

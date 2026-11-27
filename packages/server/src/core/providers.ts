@@ -1,6 +1,7 @@
 import type { Logger } from 'pino'
 import type { Prisma, PrismaClient, SourceProviderInstance, TargetProviderInstance } from '../generated/prisma/client'
 import type { Plugin } from '../plugins/plugin'
+import { uuidv7 } from '../utils'
 import type { SourceProvider, SourceProviderFactory } from './source-provider'
 import type { TargetProvider, TargetProviderFactory } from './target-provider'
 
@@ -34,9 +35,10 @@ export type ProviderInstancePatch = Partial<Omit<ProviderInstanceFields, "plugin
  * - `not_found`: no instance with the given id
  * - `no_factory`: the instance's plugin registered no factory of this kind
  * - `invalid_config`: the config is not a JSON object
- * - `factory_threw`: the factory threw while building the provider
+ * - `rejected`: the factory's `validate` threw, e.g. the credentials were not accepted
+ * - `factory_threw`: the factory's `create` threw
  */
-export type ProviderInstanceErrorReason = "not_found" | "no_factory" | "invalid_config" | "factory_threw"
+export type ProviderInstanceErrorReason = "not_found" | "no_factory" | "invalid_config" | "rejected" | "factory_threw"
 
 /**
  * Thrown when a provider instance cannot be found or built. Nothing is persisted
@@ -53,9 +55,13 @@ export class ProviderInstanceError extends Error {
     }
 }
 
+/** Shape shared by SourceProviderInstance and TargetProviderInstance */
 interface InstanceRow {
     id: string
+    createdAt: Date
+    updatedAt: Date
     pluginId: string
+    label: string
     enabled: boolean
     config: Prisma.JsonValue
 }
@@ -64,13 +70,14 @@ interface InstanceRow {
 interface InstanceTable<Row extends InstanceRow> {
     find(id: string): Promise<Row | null>
     findEnabled(): Promise<Row[]>
-    create(fields: ProviderInstanceFields): Promise<Row>
+    create(fields: ProviderInstanceFields & { id: string }): Promise<Row>
     update(id: string, patch: ProviderInstancePatch): Promise<Row>
     delete(id: string): Promise<void>
 }
 
-interface Factory<Provider> {
-    create(config: Record<string, unknown>): Provider
+interface Factory<Row, Provider> {
+    create(instance: Row): Provider
+    validate?(instance: Row): Promise<void> | void
 }
 
 interface Closable {
@@ -81,16 +88,17 @@ interface Closable {
  * The factories and active providers of one kind (sources or targets), and the
  * operations to add, change, reload and remove instances of that kind at runtime.
  *
- * Operations on instances run one at a time, in call order. An operation builds the new
- * provider before it writes anything, so a failing factory leaves both the database and
- * the active providers unchanged. A replaced or removed provider is closed after it stops
+ * Operations on instances run one at a time, in call order. An operation validates and builds
+ * the new provider before it writes anything, so a failing factory leaves both the database
+ * and the active providers unchanged; to make that possible, a new instance's id is generated
+ * here rather than by the database. A replaced or removed provider is closed after it stops
  * being active; a sync run that already took it keeps using it until the run finishes.
  */
 export class ProviderSlot<Row extends InstanceRow, Provider extends Closable> {
     private readonly kind: string
     private readonly table: InstanceTable<Row>
     private readonly logger: () => Logger
-    private readonly factories = new Map<string, Factory<Provider>>()
+    private readonly factories = new Map<string, Factory<Row, Provider>>()
     private readonly active = new Map<string, ActiveProvider<Row, Provider>>()
     private queue: Promise<unknown> = Promise.resolve()
     private instantiated = false
@@ -113,7 +121,7 @@ export class ProviderSlot<Row extends InstanceRow, Provider extends Closable> {
      * @pre called from the `onLoad` of `plugin` or from an `evEventServerReady` handler
      * @post every enabled instance with `pluginId` `plugin.name` is built with `factory`
      */
-    registerFactory(plugin: Plugin, factory: Factory<Provider>): void {
+    registerFactory(plugin: Plugin, factory: Factory<Row, Provider>): void {
         if (this.instantiated) {
             throw new Error(`Plugin "${plugin.name}" registered a ${this.kind} factory after instances were instantiated; register it in onLoad or on evEventServerReady`)
         }
@@ -147,7 +155,7 @@ export class ProviderSlot<Row extends InstanceRow, Provider extends Closable> {
         await this.serial(async () => {
             for (const row of await this.table.findEnabled()) {
                 try {
-                    this.active.set(row.id, { instance: row, provider: this.build(row.pluginId, row.config) })
+                    this.active.set(row.id, { instance: row, provider: this.build(row) })
                 } catch (e) {
                     this.logger().error({ err: e, instance: row.id, plugin: row.pluginId }, `${this.kind} skipped`)
                 }
@@ -156,19 +164,21 @@ export class ProviderSlot<Row extends InstanceRow, Provider extends Closable> {
     }
 
     /**
-     * Persist a new instance and, if it is enabled, make its provider active.
+     * Validate and persist a new instance and, if it is enabled, make its provider active.
      *
      * @returns the persisted instance
-     * @throws ProviderInstanceError if the provider cannot be built
+     * @throws ProviderInstanceError if the factory rejects the instance or cannot build it
      * @post the instance is persisted; it is active iff `fields.enabled`
      */
     add(fields: ProviderInstanceFields): Promise<Row> {
         return this.serial(async () => {
-            // Also rejects a plugin without a factory when the instance is disabled
-            this.factoryOf(fields.pluginId)
-            const provider = fields.enabled ? this.build(fields.pluginId, fields.config) : null
+            const now = new Date()
+            const draft = { ...fields, id: uuidv7(), createdAt: now, updatedAt: now } as InstanceRow as Row
 
-            const row = await this.table.create(fields)
+            await this.validate(draft)
+            const provider = draft.enabled ? this.build(draft) : null
+
+            const row = await this.table.create({ ...fields, id: draft.id })
             await this.swap(row, provider)
 
             return row
@@ -176,24 +186,56 @@ export class ProviderSlot<Row extends InstanceRow, Provider extends Closable> {
     }
 
     /**
-     * Change an instance and rebuild its provider with the changed fields.
+     * Change an instance and rebuild its provider with the changed fields. If the instance
+     * stays or becomes enabled, the factory validates it first.
      *
      * @returns the persisted instance
-     * @throws ProviderInstanceError if there is no such instance, or the provider cannot be built
+     * @throws ProviderInstanceError if there is no such instance, or the factory rejects
+     *         the changed instance or cannot build it
      * @post the instance holds `patch`; it is active iff it is enabled
      */
     update(id: string, patch: ProviderInstancePatch): Promise<Row> {
         return this.serial(async () => {
-            const current = await this.find(id)
-            const enabled = patch.enabled ?? current.enabled
-            const config = patch.config ?? current.config
-            const provider = enabled ? this.build(current.pluginId, config) : null
+            const draft = { ...await this.find(id), ...patch, updatedAt: new Date() } as InstanceRow as Row
+
+            let provider: Provider | null = null
+            if (draft.enabled) {
+                await this.validate(draft)
+                provider = this.build(draft)
+            }
 
             const row = await this.table.update(id, patch)
             await this.swap(row, provider)
 
             return row
         })
+    }
+
+    /**
+     * Replace the config of an instance without rebuilding its provider, e.g. for a provider
+     * to persist credentials it refreshed. The active provider keeps running and its
+     * `instance` is replaced with the persisted one.
+     *
+     * Unlike the other operations it does not wait for them, so a provider can call it while
+     * one of them is running; it races with `update` changing the same config.
+     *
+     * @param id id of the instance, as its provider received it from `create`
+     * @param config the new config
+     * @returns the persisted instance
+     * @throws ProviderInstanceError if there is no such instance
+     * @pre the instance is persisted, i.e. `create` of an added instance has returned and `add` has resolved
+     * @post the instance holds `config`; the active providers are unchanged
+     */
+    async saveConfig(id: string, config: Prisma.InputJsonObject): Promise<Row> {
+        await this.find(id)
+        const row = await this.table.update(id, { config })
+
+        const current = this.active.get(id)
+        if (current) {
+            this.active.set(id, { instance: row, provider: current.provider })
+        }
+
+        return row
     }
 
     /**
@@ -207,7 +249,7 @@ export class ProviderSlot<Row extends InstanceRow, Provider extends Closable> {
     reload(id: string): Promise<Row> {
         return this.serial(async () => {
             const row = await this.find(id)
-            const provider = row.enabled ? this.build(row.pluginId, row.config) : null
+            const provider = row.enabled ? this.build(row) : null
 
             await this.swap(row, provider)
 
@@ -255,7 +297,7 @@ export class ProviderSlot<Row extends InstanceRow, Provider extends Closable> {
         return row
     }
 
-    private factoryOf(pluginId: string): Factory<Provider> {
+    private factoryOf(pluginId: string): Factory<Row, Provider> {
         const factory = this.factories.get(pluginId)
         if (!factory) {
             throw new ProviderInstanceError("no_factory", `Plugin "${pluginId}" registered no ${this.kind} factory`)
@@ -264,18 +306,36 @@ export class ProviderSlot<Row extends InstanceRow, Provider extends Closable> {
         return factory
     }
 
-    private build(pluginId: string, config: unknown): Provider {
-        const factory = this.factoryOf(pluginId)
+    /** Checks the plugin has a factory and the config is a JSON object; then runs the factory's `validate` */
+    private async validate(instance: Row): Promise<void> {
+        const factory = this.checked(instance)
+
+        try {
+            await factory.validate?.(instance)
+        } catch (e) {
+            throw new ProviderInstanceError("rejected", `Plugin "${instance.pluginId}" rejected the ${this.kind}`, { cause: e })
+        }
+    }
+
+    private build(instance: Row): Provider {
+        const factory = this.checked(instance)
+
+        try {
+            return factory.create(instance)
+        } catch (e) {
+            throw new ProviderInstanceError("factory_threw", `Factory of plugin "${instance.pluginId}" failed to build a ${this.kind}`, { cause: e })
+        }
+    }
+
+    private checked(instance: Row): Factory<Row, Provider> {
+        const factory = this.factoryOf(instance.pluginId)
+        const config = instance.config
 
         if (typeof config !== "object" || config === null || Array.isArray(config)) {
             throw new ProviderInstanceError("invalid_config", `Config of a ${this.kind} must be a JSON object`)
         }
 
-        try {
-            return factory.create(config as Record<string, unknown>)
-        } catch (e) {
-            throw new ProviderInstanceError("factory_threw", `Factory of plugin "${pluginId}" failed to build a ${this.kind}`, { cause: e })
-        }
+        return factory
     }
 
     /** Makes `provider` (or nothing, if null) the active provider of `row`, then closes the old one */

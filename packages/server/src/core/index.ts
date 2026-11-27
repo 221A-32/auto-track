@@ -14,6 +14,7 @@ import pino from 'pino'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { registerRoutes } from '../api'
 import { Events } from '../plugins/events'
+import { setEventErrorReporter } from '../plugins/events/bus'
 import type { Plugin } from '../plugins/plugin'
 import { getPluginConfig, savePluginConfig } from '../plugins/configure'
 import { ProviderRegistry, type ActiveSource, type ActiveTarget } from './providers'
@@ -65,6 +66,10 @@ export class AutoTrack {
         this.logger = pino({
             level: config.logLevel,
             ...config.pinoExtraConfig
+        })
+
+        setEventErrorReporter((err, event, handlerId) => {
+            this.logger.error({ err, event: event.name, handler: handlerId }, `Handler of ${event.name} threw`)
         })
 
         // Plugins only register handlers and factories in onLoad; nothing else exists yet
@@ -548,13 +553,5 @@ export class AutoTrack {
      */
     getPluginManager(): PluginManager {
         return this.pluginManager
-    }
-
-    /**
-     * @returns every EventBus of the application. Plugins must register handlers through this,
-     *          not by importing the server package, which would load a separate copy of it.
-     */
-    getEvents(): typeof Events {
-        return Events
     }
 }

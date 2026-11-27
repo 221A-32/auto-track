@@ -1,9 +1,58 @@
-import { createRequire } from 'module'
+import { createRequire, registerHooks } from 'module'
 import fs from 'fs'
 import path from 'path'
 import z from 'zod'
 import type { AutoTrack } from '../core'
 import type { Plugin } from './plugin'
+
+/** Specifier plugins import the server with */
+const SERVER_SPECIFIER = "@auto-track/server"
+/** URL of the virtual module that `SERVER_SPECIFIER` resolves to */
+const SERVER_URL = "auto-track:server"
+/** Where the virtual module finds the exports of the running server */
+const SERVER_GLOBAL = Symbol.for("auto-track.server")
+
+let serverExposed = false
+
+/**
+ * Make `import` / `require` of `@auto-track/server` in plugins return `api`, the exports
+ * of the running server, instead of loading a separate copy of the server.
+ *
+ * @param api exports of the server's public entry (`src/index.ts`)
+ * @pre called at most once, before any plugin is loaded
+ * @post every plugin loaded afterwards that imports `@auto-track/server` gets the values of `api`
+ */
+export function exposeServerModule(api: object): void {
+    if (serverExposed) {
+        throw new Error("The server module is already exposed")
+    }
+    serverExposed = true
+
+    ;(globalThis as Record<symbol, unknown>)[SERVER_GLOBAL] = api
+
+    // One `exports.<name> =` per export, so ESM plugins can use named imports too
+    const source = [
+        `const api = globalThis[Symbol.for(${JSON.stringify(SERVER_GLOBAL.description)})];`,
+        ...Object.keys(api).map(it => `exports[${JSON.stringify(it)}] = api[${JSON.stringify(it)}];`)
+    ].join("\n")
+
+    registerHooks({
+        resolve(specifier, context, next) {
+            if (specifier === SERVER_SPECIFIER) {
+                return { url: SERVER_URL, format: "commonjs", shortCircuit: true }
+            }
+
+            return next(specifier, context)
+        },
+        load(url, context, next) {
+            if (url === SERVER_URL) {
+                return { format: "commonjs", source, shortCircuit: true }
+            }
+
+            return next(url, context)
+        }
+    })
+}
 
 /**
  * Fields a plugin's package.json must have. Unknown fields are allowed.
