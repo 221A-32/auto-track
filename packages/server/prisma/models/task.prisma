@@ -17,6 +17,11 @@ model Task {
   type     TaskType
   source   SourceProviderInstance @relation(fields: [sourceId], references: [id])
   sourceId String
+
+  /// Identifier of the Task on its source, e.g. the Canvas assignment id
+  identifier String
+
+  @@unique([sourceId, identifier])
 }
 
 enum TaskType {

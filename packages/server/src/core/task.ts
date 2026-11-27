@@ -19,6 +19,8 @@ export interface StudentTask {
     /** Course UUID */
     course: string
     type: TaskType
+    /** Source specific identifier */
+    identifier: string
 }
 
 export interface StudentCourse {

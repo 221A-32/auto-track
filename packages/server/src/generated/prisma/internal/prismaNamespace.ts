@@ -401,6 +401,7 @@ export const ModelName = {
   Course: 'Course',
   SourceProviderInstance: 'SourceProviderInstance',
   TargetProviderInstance: 'TargetProviderInstance',
+  PluginInstance: 'PluginInstance',
   ScheduledTask: 'ScheduledTask',
   Task: 'Task',
   Term: 'Term'
@@ -419,7 +420,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "event" | "course" | "sourceProviderInstance" | "targetProviderInstance" | "scheduledTask" | "task" | "term"
+    modelProps: "event" | "course" | "sourceProviderInstance" | "targetProviderInstance" | "pluginInstance" | "scheduledTask" | "task" | "term"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -719,6 +720,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    PluginInstance: {
+      payload: Prisma.$PluginInstancePayload<ExtArgs>
+      fields: Prisma.PluginInstanceFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PluginInstanceFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PluginInstancePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PluginInstanceFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PluginInstancePayload>
+        }
+        findFirst: {
+          args: Prisma.PluginInstanceFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PluginInstancePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PluginInstanceFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PluginInstancePayload>
+        }
+        findMany: {
+          args: Prisma.PluginInstanceFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PluginInstancePayload>[]
+        }
+        create: {
+          args: Prisma.PluginInstanceCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PluginInstancePayload>
+        }
+        createMany: {
+          args: Prisma.PluginInstanceCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PluginInstanceCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PluginInstancePayload>[]
+        }
+        delete: {
+          args: Prisma.PluginInstanceDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PluginInstancePayload>
+        }
+        update: {
+          args: Prisma.PluginInstanceUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PluginInstancePayload>
+        }
+        deleteMany: {
+          args: Prisma.PluginInstanceDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PluginInstanceUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PluginInstanceUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PluginInstancePayload>[]
+        }
+        upsert: {
+          args: Prisma.PluginInstanceUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PluginInstancePayload>
+        }
+        aggregate: {
+          args: Prisma.PluginInstanceAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePluginInstance>
+        }
+        groupBy: {
+          args: Prisma.PluginInstanceGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PluginInstanceGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PluginInstanceCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PluginInstanceCountAggregateOutputType> | number
+        }
+      }
+    }
     ScheduledTask: {
       payload: Prisma.$ScheduledTaskPayload<ExtArgs>
       fields: Prisma.ScheduledTaskFieldRefs
@@ -1008,7 +1083,7 @@ export const SourceProviderInstanceScalarFieldEnum = {
   id: 'id',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
-  providerId: 'providerId',
+  pluginId: 'pluginId',
   label: 'label',
   enabled: 'enabled',
   config: 'config'
@@ -1021,13 +1096,23 @@ export const TargetProviderInstanceScalarFieldEnum = {
   id: 'id',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
-  providerId: 'providerId',
+  pluginId: 'pluginId',
   label: 'label',
   enabled: 'enabled',
   config: 'config'
 } as const
 
 export type TargetProviderInstanceScalarFieldEnum = (typeof TargetProviderInstanceScalarFieldEnum)[keyof typeof TargetProviderInstanceScalarFieldEnum]
+
+
+export const PluginInstanceScalarFieldEnum = {
+  id: 'id',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  config: 'config'
+} as const
+
+export type PluginInstanceScalarFieldEnum = (typeof PluginInstanceScalarFieldEnum)[keyof typeof PluginInstanceScalarFieldEnum]
 
 
 export const ScheduledTaskScalarFieldEnum = {
@@ -1059,7 +1144,8 @@ export const TaskScalarFieldEnum = {
   done: 'done',
   managed: 'managed',
   type: 'type',
-  sourceId: 'sourceId'
+  sourceId: 'sourceId',
+  identifier: 'identifier'
 } as const
 
 export type TaskScalarFieldEnum = (typeof TaskScalarFieldEnum)[keyof typeof TaskScalarFieldEnum]
@@ -1398,6 +1484,7 @@ export type GlobalOmitConfig = {
   course?: Prisma.CourseOmit
   sourceProviderInstance?: Prisma.SourceProviderInstanceOmit
   targetProviderInstance?: Prisma.TargetProviderInstanceOmit
+  pluginInstance?: Prisma.PluginInstanceOmit
   scheduledTask?: Prisma.ScheduledTaskOmit
   task?: Prisma.TaskOmit
   term?: Prisma.TermOmit

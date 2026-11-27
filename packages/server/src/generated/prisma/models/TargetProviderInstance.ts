@@ -28,7 +28,7 @@ export type TargetProviderInstanceMinAggregateOutputType = {
   id: string | null
   createdAt: Date | null
   updatedAt: Date | null
-  providerId: string | null
+  pluginId: string | null
   label: string | null
   enabled: boolean | null
 }
@@ -37,7 +37,7 @@ export type TargetProviderInstanceMaxAggregateOutputType = {
   id: string | null
   createdAt: Date | null
   updatedAt: Date | null
-  providerId: string | null
+  pluginId: string | null
   label: string | null
   enabled: boolean | null
 }
@@ -46,7 +46,7 @@ export type TargetProviderInstanceCountAggregateOutputType = {
   id: number
   createdAt: number
   updatedAt: number
-  providerId: number
+  pluginId: number
   label: number
   enabled: number
   config: number
@@ -58,7 +58,7 @@ export type TargetProviderInstanceMinAggregateInputType = {
   id?: true
   createdAt?: true
   updatedAt?: true
-  providerId?: true
+  pluginId?: true
   label?: true
   enabled?: true
 }
@@ -67,7 +67,7 @@ export type TargetProviderInstanceMaxAggregateInputType = {
   id?: true
   createdAt?: true
   updatedAt?: true
-  providerId?: true
+  pluginId?: true
   label?: true
   enabled?: true
 }
@@ -76,7 +76,7 @@ export type TargetProviderInstanceCountAggregateInputType = {
   id?: true
   createdAt?: true
   updatedAt?: true
-  providerId?: true
+  pluginId?: true
   label?: true
   enabled?: true
   config?: true
@@ -159,7 +159,7 @@ export type TargetProviderInstanceGroupByOutputType = {
   id: string
   createdAt: Date
   updatedAt: Date
-  providerId: string
+  pluginId: string
   label: string
   enabled: boolean
   config: runtime.JsonValue
@@ -190,20 +190,22 @@ export type TargetProviderInstanceWhereInput = {
   id?: Prisma.StringFilter<"TargetProviderInstance"> | string
   createdAt?: Prisma.DateTimeFilter<"TargetProviderInstance"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"TargetProviderInstance"> | Date | string
-  providerId?: Prisma.StringFilter<"TargetProviderInstance"> | string
+  pluginId?: Prisma.StringFilter<"TargetProviderInstance"> | string
   label?: Prisma.StringFilter<"TargetProviderInstance"> | string
   enabled?: Prisma.BoolFilter<"TargetProviderInstance"> | boolean
   config?: Prisma.JsonFilter<"TargetProviderInstance">
+  plugin?: Prisma.XOR<Prisma.PluginInstanceScalarRelationFilter, Prisma.PluginInstanceWhereInput>
 }
 
 export type TargetProviderInstanceOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
-  providerId?: Prisma.SortOrder
+  pluginId?: Prisma.SortOrder
   label?: Prisma.SortOrder
   enabled?: Prisma.SortOrder
   config?: Prisma.SortOrder
+  plugin?: Prisma.PluginInstanceOrderByWithRelationInput
 }
 
 export type TargetProviderInstanceWhereUniqueInput = Prisma.AtLeast<{
@@ -213,17 +215,18 @@ export type TargetProviderInstanceWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.TargetProviderInstanceWhereInput | Prisma.TargetProviderInstanceWhereInput[]
   createdAt?: Prisma.DateTimeFilter<"TargetProviderInstance"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"TargetProviderInstance"> | Date | string
-  providerId?: Prisma.StringFilter<"TargetProviderInstance"> | string
+  pluginId?: Prisma.StringFilter<"TargetProviderInstance"> | string
   label?: Prisma.StringFilter<"TargetProviderInstance"> | string
   enabled?: Prisma.BoolFilter<"TargetProviderInstance"> | boolean
   config?: Prisma.JsonFilter<"TargetProviderInstance">
+  plugin?: Prisma.XOR<Prisma.PluginInstanceScalarRelationFilter, Prisma.PluginInstanceWhereInput>
 }, "id">
 
 export type TargetProviderInstanceOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
-  providerId?: Prisma.SortOrder
+  pluginId?: Prisma.SortOrder
   label?: Prisma.SortOrder
   enabled?: Prisma.SortOrder
   config?: Prisma.SortOrder
@@ -239,7 +242,7 @@ export type TargetProviderInstanceScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"TargetProviderInstance"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"TargetProviderInstance"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"TargetProviderInstance"> | Date | string
-  providerId?: Prisma.StringWithAggregatesFilter<"TargetProviderInstance"> | string
+  pluginId?: Prisma.StringWithAggregatesFilter<"TargetProviderInstance"> | string
   label?: Prisma.StringWithAggregatesFilter<"TargetProviderInstance"> | string
   enabled?: Prisma.BoolWithAggregatesFilter<"TargetProviderInstance"> | boolean
   config?: Prisma.JsonWithAggregatesFilter<"TargetProviderInstance">
@@ -249,17 +252,17 @@ export type TargetProviderInstanceCreateInput = {
   id?: string
   createdAt?: Date | string
   updatedAt?: Date | string
-  providerId: string
   label: string
   enabled: boolean
   config: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  plugin: Prisma.PluginInstanceCreateNestedOneWithoutTargetProviderInstancesInput
 }
 
 export type TargetProviderInstanceUncheckedCreateInput = {
   id?: string
   createdAt?: Date | string
   updatedAt?: Date | string
-  providerId: string
+  pluginId: string
   label: string
   enabled: boolean
   config: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -269,17 +272,17 @@ export type TargetProviderInstanceUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  providerId?: Prisma.StringFieldUpdateOperationsInput | string
   label?: Prisma.StringFieldUpdateOperationsInput | string
   enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   config?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  plugin?: Prisma.PluginInstanceUpdateOneRequiredWithoutTargetProviderInstancesNestedInput
 }
 
 export type TargetProviderInstanceUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  providerId?: Prisma.StringFieldUpdateOperationsInput | string
+  pluginId?: Prisma.StringFieldUpdateOperationsInput | string
   label?: Prisma.StringFieldUpdateOperationsInput | string
   enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   config?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -289,7 +292,7 @@ export type TargetProviderInstanceCreateManyInput = {
   id?: string
   createdAt?: Date | string
   updatedAt?: Date | string
-  providerId: string
+  pluginId: string
   label: string
   enabled: boolean
   config: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -299,7 +302,6 @@ export type TargetProviderInstanceUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  providerId?: Prisma.StringFieldUpdateOperationsInput | string
   label?: Prisma.StringFieldUpdateOperationsInput | string
   enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   config?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -309,7 +311,7 @@ export type TargetProviderInstanceUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  providerId?: Prisma.StringFieldUpdateOperationsInput | string
+  pluginId?: Prisma.StringFieldUpdateOperationsInput | string
   label?: Prisma.StringFieldUpdateOperationsInput | string
   enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   config?: Prisma.JsonNullValueInput | runtime.InputJsonValue
@@ -319,7 +321,7 @@ export type TargetProviderInstanceCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
-  providerId?: Prisma.SortOrder
+  pluginId?: Prisma.SortOrder
   label?: Prisma.SortOrder
   enabled?: Prisma.SortOrder
   config?: Prisma.SortOrder
@@ -329,7 +331,7 @@ export type TargetProviderInstanceMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
-  providerId?: Prisma.SortOrder
+  pluginId?: Prisma.SortOrder
   label?: Prisma.SortOrder
   enabled?: Prisma.SortOrder
 }
@@ -338,9 +340,154 @@ export type TargetProviderInstanceMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
-  providerId?: Prisma.SortOrder
+  pluginId?: Prisma.SortOrder
   label?: Prisma.SortOrder
   enabled?: Prisma.SortOrder
+}
+
+export type TargetProviderInstanceListRelationFilter = {
+  every?: Prisma.TargetProviderInstanceWhereInput
+  some?: Prisma.TargetProviderInstanceWhereInput
+  none?: Prisma.TargetProviderInstanceWhereInput
+}
+
+export type TargetProviderInstanceOrderByRelationAggregateInput = {
+  _count?: Prisma.SortOrder
+}
+
+export type TargetProviderInstanceCreateNestedManyWithoutPluginInput = {
+  create?: Prisma.XOR<Prisma.TargetProviderInstanceCreateWithoutPluginInput, Prisma.TargetProviderInstanceUncheckedCreateWithoutPluginInput> | Prisma.TargetProviderInstanceCreateWithoutPluginInput[] | Prisma.TargetProviderInstanceUncheckedCreateWithoutPluginInput[]
+  connectOrCreate?: Prisma.TargetProviderInstanceCreateOrConnectWithoutPluginInput | Prisma.TargetProviderInstanceCreateOrConnectWithoutPluginInput[]
+  createMany?: Prisma.TargetProviderInstanceCreateManyPluginInputEnvelope
+  connect?: Prisma.TargetProviderInstanceWhereUniqueInput | Prisma.TargetProviderInstanceWhereUniqueInput[]
+}
+
+export type TargetProviderInstanceUncheckedCreateNestedManyWithoutPluginInput = {
+  create?: Prisma.XOR<Prisma.TargetProviderInstanceCreateWithoutPluginInput, Prisma.TargetProviderInstanceUncheckedCreateWithoutPluginInput> | Prisma.TargetProviderInstanceCreateWithoutPluginInput[] | Prisma.TargetProviderInstanceUncheckedCreateWithoutPluginInput[]
+  connectOrCreate?: Prisma.TargetProviderInstanceCreateOrConnectWithoutPluginInput | Prisma.TargetProviderInstanceCreateOrConnectWithoutPluginInput[]
+  createMany?: Prisma.TargetProviderInstanceCreateManyPluginInputEnvelope
+  connect?: Prisma.TargetProviderInstanceWhereUniqueInput | Prisma.TargetProviderInstanceWhereUniqueInput[]
+}
+
+export type TargetProviderInstanceUpdateManyWithoutPluginNestedInput = {
+  create?: Prisma.XOR<Prisma.TargetProviderInstanceCreateWithoutPluginInput, Prisma.TargetProviderInstanceUncheckedCreateWithoutPluginInput> | Prisma.TargetProviderInstanceCreateWithoutPluginInput[] | Prisma.TargetProviderInstanceUncheckedCreateWithoutPluginInput[]
+  connectOrCreate?: Prisma.TargetProviderInstanceCreateOrConnectWithoutPluginInput | Prisma.TargetProviderInstanceCreateOrConnectWithoutPluginInput[]
+  upsert?: Prisma.TargetProviderInstanceUpsertWithWhereUniqueWithoutPluginInput | Prisma.TargetProviderInstanceUpsertWithWhereUniqueWithoutPluginInput[]
+  createMany?: Prisma.TargetProviderInstanceCreateManyPluginInputEnvelope
+  set?: Prisma.TargetProviderInstanceWhereUniqueInput | Prisma.TargetProviderInstanceWhereUniqueInput[]
+  disconnect?: Prisma.TargetProviderInstanceWhereUniqueInput | Prisma.TargetProviderInstanceWhereUniqueInput[]
+  delete?: Prisma.TargetProviderInstanceWhereUniqueInput | Prisma.TargetProviderInstanceWhereUniqueInput[]
+  connect?: Prisma.TargetProviderInstanceWhereUniqueInput | Prisma.TargetProviderInstanceWhereUniqueInput[]
+  update?: Prisma.TargetProviderInstanceUpdateWithWhereUniqueWithoutPluginInput | Prisma.TargetProviderInstanceUpdateWithWhereUniqueWithoutPluginInput[]
+  updateMany?: Prisma.TargetProviderInstanceUpdateManyWithWhereWithoutPluginInput | Prisma.TargetProviderInstanceUpdateManyWithWhereWithoutPluginInput[]
+  deleteMany?: Prisma.TargetProviderInstanceScalarWhereInput | Prisma.TargetProviderInstanceScalarWhereInput[]
+}
+
+export type TargetProviderInstanceUncheckedUpdateManyWithoutPluginNestedInput = {
+  create?: Prisma.XOR<Prisma.TargetProviderInstanceCreateWithoutPluginInput, Prisma.TargetProviderInstanceUncheckedCreateWithoutPluginInput> | Prisma.TargetProviderInstanceCreateWithoutPluginInput[] | Prisma.TargetProviderInstanceUncheckedCreateWithoutPluginInput[]
+  connectOrCreate?: Prisma.TargetProviderInstanceCreateOrConnectWithoutPluginInput | Prisma.TargetProviderInstanceCreateOrConnectWithoutPluginInput[]
+  upsert?: Prisma.TargetProviderInstanceUpsertWithWhereUniqueWithoutPluginInput | Prisma.TargetProviderInstanceUpsertWithWhereUniqueWithoutPluginInput[]
+  createMany?: Prisma.TargetProviderInstanceCreateManyPluginInputEnvelope
+  set?: Prisma.TargetProviderInstanceWhereUniqueInput | Prisma.TargetProviderInstanceWhereUniqueInput[]
+  disconnect?: Prisma.TargetProviderInstanceWhereUniqueInput | Prisma.TargetProviderInstanceWhereUniqueInput[]
+  delete?: Prisma.TargetProviderInstanceWhereUniqueInput | Prisma.TargetProviderInstanceWhereUniqueInput[]
+  connect?: Prisma.TargetProviderInstanceWhereUniqueInput | Prisma.TargetProviderInstanceWhereUniqueInput[]
+  update?: Prisma.TargetProviderInstanceUpdateWithWhereUniqueWithoutPluginInput | Prisma.TargetProviderInstanceUpdateWithWhereUniqueWithoutPluginInput[]
+  updateMany?: Prisma.TargetProviderInstanceUpdateManyWithWhereWithoutPluginInput | Prisma.TargetProviderInstanceUpdateManyWithWhereWithoutPluginInput[]
+  deleteMany?: Prisma.TargetProviderInstanceScalarWhereInput | Prisma.TargetProviderInstanceScalarWhereInput[]
+}
+
+export type TargetProviderInstanceCreateWithoutPluginInput = {
+  id?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  label: string
+  enabled: boolean
+  config: Prisma.JsonNullValueInput | runtime.InputJsonValue
+}
+
+export type TargetProviderInstanceUncheckedCreateWithoutPluginInput = {
+  id?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  label: string
+  enabled: boolean
+  config: Prisma.JsonNullValueInput | runtime.InputJsonValue
+}
+
+export type TargetProviderInstanceCreateOrConnectWithoutPluginInput = {
+  where: Prisma.TargetProviderInstanceWhereUniqueInput
+  create: Prisma.XOR<Prisma.TargetProviderInstanceCreateWithoutPluginInput, Prisma.TargetProviderInstanceUncheckedCreateWithoutPluginInput>
+}
+
+export type TargetProviderInstanceCreateManyPluginInputEnvelope = {
+  data: Prisma.TargetProviderInstanceCreateManyPluginInput | Prisma.TargetProviderInstanceCreateManyPluginInput[]
+  skipDuplicates?: boolean
+}
+
+export type TargetProviderInstanceUpsertWithWhereUniqueWithoutPluginInput = {
+  where: Prisma.TargetProviderInstanceWhereUniqueInput
+  update: Prisma.XOR<Prisma.TargetProviderInstanceUpdateWithoutPluginInput, Prisma.TargetProviderInstanceUncheckedUpdateWithoutPluginInput>
+  create: Prisma.XOR<Prisma.TargetProviderInstanceCreateWithoutPluginInput, Prisma.TargetProviderInstanceUncheckedCreateWithoutPluginInput>
+}
+
+export type TargetProviderInstanceUpdateWithWhereUniqueWithoutPluginInput = {
+  where: Prisma.TargetProviderInstanceWhereUniqueInput
+  data: Prisma.XOR<Prisma.TargetProviderInstanceUpdateWithoutPluginInput, Prisma.TargetProviderInstanceUncheckedUpdateWithoutPluginInput>
+}
+
+export type TargetProviderInstanceUpdateManyWithWhereWithoutPluginInput = {
+  where: Prisma.TargetProviderInstanceScalarWhereInput
+  data: Prisma.XOR<Prisma.TargetProviderInstanceUpdateManyMutationInput, Prisma.TargetProviderInstanceUncheckedUpdateManyWithoutPluginInput>
+}
+
+export type TargetProviderInstanceScalarWhereInput = {
+  AND?: Prisma.TargetProviderInstanceScalarWhereInput | Prisma.TargetProviderInstanceScalarWhereInput[]
+  OR?: Prisma.TargetProviderInstanceScalarWhereInput[]
+  NOT?: Prisma.TargetProviderInstanceScalarWhereInput | Prisma.TargetProviderInstanceScalarWhereInput[]
+  id?: Prisma.StringFilter<"TargetProviderInstance"> | string
+  createdAt?: Prisma.DateTimeFilter<"TargetProviderInstance"> | Date | string
+  updatedAt?: Prisma.DateTimeFilter<"TargetProviderInstance"> | Date | string
+  pluginId?: Prisma.StringFilter<"TargetProviderInstance"> | string
+  label?: Prisma.StringFilter<"TargetProviderInstance"> | string
+  enabled?: Prisma.BoolFilter<"TargetProviderInstance"> | boolean
+  config?: Prisma.JsonFilter<"TargetProviderInstance">
+}
+
+export type TargetProviderInstanceCreateManyPluginInput = {
+  id?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  label: string
+  enabled: boolean
+  config: Prisma.JsonNullValueInput | runtime.InputJsonValue
+}
+
+export type TargetProviderInstanceUpdateWithoutPluginInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  label?: Prisma.StringFieldUpdateOperationsInput | string
+  enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  config?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+}
+
+export type TargetProviderInstanceUncheckedUpdateWithoutPluginInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  label?: Prisma.StringFieldUpdateOperationsInput | string
+  enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  config?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+}
+
+export type TargetProviderInstanceUncheckedUpdateManyWithoutPluginInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  label?: Prisma.StringFieldUpdateOperationsInput | string
+  enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  config?: Prisma.JsonNullValueInput | runtime.InputJsonValue
 }
 
 
@@ -349,52 +496,66 @@ export type TargetProviderInstanceSelect<ExtArgs extends runtime.Types.Extension
   id?: boolean
   createdAt?: boolean
   updatedAt?: boolean
-  providerId?: boolean
+  pluginId?: boolean
   label?: boolean
   enabled?: boolean
   config?: boolean
+  plugin?: boolean | Prisma.PluginInstanceDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["targetProviderInstance"]>
 
 export type TargetProviderInstanceSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   createdAt?: boolean
   updatedAt?: boolean
-  providerId?: boolean
+  pluginId?: boolean
   label?: boolean
   enabled?: boolean
   config?: boolean
+  plugin?: boolean | Prisma.PluginInstanceDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["targetProviderInstance"]>
 
 export type TargetProviderInstanceSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   createdAt?: boolean
   updatedAt?: boolean
-  providerId?: boolean
+  pluginId?: boolean
   label?: boolean
   enabled?: boolean
   config?: boolean
+  plugin?: boolean | Prisma.PluginInstanceDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["targetProviderInstance"]>
 
 export type TargetProviderInstanceSelectScalar = {
   id?: boolean
   createdAt?: boolean
   updatedAt?: boolean
-  providerId?: boolean
+  pluginId?: boolean
   label?: boolean
   enabled?: boolean
   config?: boolean
 }
 
-export type TargetProviderInstanceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "createdAt" | "updatedAt" | "providerId" | "label" | "enabled" | "config", ExtArgs["result"]["targetProviderInstance"]>
+export type TargetProviderInstanceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "createdAt" | "updatedAt" | "pluginId" | "label" | "enabled" | "config", ExtArgs["result"]["targetProviderInstance"]>
+export type TargetProviderInstanceInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  plugin?: boolean | Prisma.PluginInstanceDefaultArgs<ExtArgs>
+}
+export type TargetProviderInstanceIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  plugin?: boolean | Prisma.PluginInstanceDefaultArgs<ExtArgs>
+}
+export type TargetProviderInstanceIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  plugin?: boolean | Prisma.PluginInstanceDefaultArgs<ExtArgs>
+}
 
 export type $TargetProviderInstancePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "TargetProviderInstance"
-  objects: {}
+  objects: {
+    plugin: Prisma.$PluginInstancePayload<ExtArgs>
+  }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     createdAt: Date
     updatedAt: Date
-    providerId: string
+    pluginId: string
     label: string
     enabled: boolean
     config: runtime.JsonValue
@@ -792,6 +953,7 @@ readonly fields: TargetProviderInstanceFieldRefs;
  */
 export interface Prisma__TargetProviderInstanceClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  plugin<T extends Prisma.PluginInstanceDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PluginInstanceDefaultArgs<ExtArgs>>): Prisma.Prisma__PluginInstanceClient<runtime.Types.Result.GetResult<Prisma.$PluginInstancePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -824,7 +986,7 @@ export interface TargetProviderInstanceFieldRefs {
   readonly id: Prisma.FieldRef<"TargetProviderInstance", 'String'>
   readonly createdAt: Prisma.FieldRef<"TargetProviderInstance", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"TargetProviderInstance", 'DateTime'>
-  readonly providerId: Prisma.FieldRef<"TargetProviderInstance", 'String'>
+  readonly pluginId: Prisma.FieldRef<"TargetProviderInstance", 'String'>
   readonly label: Prisma.FieldRef<"TargetProviderInstance", 'String'>
   readonly enabled: Prisma.FieldRef<"TargetProviderInstance", 'Boolean'>
   readonly config: Prisma.FieldRef<"TargetProviderInstance", 'Json'>
@@ -845,6 +1007,10 @@ export type TargetProviderInstanceFindUniqueArgs<ExtArgs extends runtime.Types.E
    */
   omit?: Prisma.TargetProviderInstanceOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TargetProviderInstanceInclude<ExtArgs> | null
+  /**
    * Filter, which TargetProviderInstance to fetch.
    */
   where: Prisma.TargetProviderInstanceWhereUniqueInput
@@ -863,6 +1029,10 @@ export type TargetProviderInstanceFindUniqueOrThrowArgs<ExtArgs extends runtime.
    */
   omit?: Prisma.TargetProviderInstanceOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TargetProviderInstanceInclude<ExtArgs> | null
+  /**
    * Filter, which TargetProviderInstance to fetch.
    */
   where: Prisma.TargetProviderInstanceWhereUniqueInput
@@ -880,6 +1050,10 @@ export type TargetProviderInstanceFindFirstArgs<ExtArgs extends runtime.Types.Ex
    * Omit specific fields from the TargetProviderInstance
    */
   omit?: Prisma.TargetProviderInstanceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TargetProviderInstanceInclude<ExtArgs> | null
   /**
    * Filter, which TargetProviderInstance to fetch.
    */
@@ -929,6 +1103,10 @@ export type TargetProviderInstanceFindFirstOrThrowArgs<ExtArgs extends runtime.T
    */
   omit?: Prisma.TargetProviderInstanceOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TargetProviderInstanceInclude<ExtArgs> | null
+  /**
    * Filter, which TargetProviderInstance to fetch.
    */
   where?: Prisma.TargetProviderInstanceWhereInput
@@ -976,6 +1154,10 @@ export type TargetProviderInstanceFindManyArgs<ExtArgs extends runtime.Types.Ext
    * Omit specific fields from the TargetProviderInstance
    */
   omit?: Prisma.TargetProviderInstanceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TargetProviderInstanceInclude<ExtArgs> | null
   /**
    * Filter, which TargetProviderInstances to fetch.
    */
@@ -1025,6 +1207,10 @@ export type TargetProviderInstanceCreateArgs<ExtArgs extends runtime.Types.Exten
    */
   omit?: Prisma.TargetProviderInstanceOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TargetProviderInstanceInclude<ExtArgs> | null
+  /**
    * The data needed to create a TargetProviderInstance.
    */
   data: Prisma.XOR<Prisma.TargetProviderInstanceCreateInput, Prisma.TargetProviderInstanceUncheckedCreateInput>
@@ -1058,6 +1244,10 @@ export type TargetProviderInstanceCreateManyAndReturnArgs<ExtArgs extends runtim
    */
   data: Prisma.TargetProviderInstanceCreateManyInput | Prisma.TargetProviderInstanceCreateManyInput[]
   skipDuplicates?: boolean
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TargetProviderInstanceIncludeCreateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -1072,6 +1262,10 @@ export type TargetProviderInstanceUpdateArgs<ExtArgs extends runtime.Types.Exten
    * Omit specific fields from the TargetProviderInstance
    */
   omit?: Prisma.TargetProviderInstanceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TargetProviderInstanceInclude<ExtArgs> | null
   /**
    * The data needed to update a TargetProviderInstance.
    */
@@ -1124,6 +1318,10 @@ export type TargetProviderInstanceUpdateManyAndReturnArgs<ExtArgs extends runtim
    * Limit how many TargetProviderInstances to update.
    */
   limit?: number
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TargetProviderInstanceIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -1138,6 +1336,10 @@ export type TargetProviderInstanceUpsertArgs<ExtArgs extends runtime.Types.Exten
    * Omit specific fields from the TargetProviderInstance
    */
   omit?: Prisma.TargetProviderInstanceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TargetProviderInstanceInclude<ExtArgs> | null
   /**
    * The filter to search for the TargetProviderInstance to update in case it exists.
    */
@@ -1164,6 +1366,10 @@ export type TargetProviderInstanceDeleteArgs<ExtArgs extends runtime.Types.Exten
    * Omit specific fields from the TargetProviderInstance
    */
   omit?: Prisma.TargetProviderInstanceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TargetProviderInstanceInclude<ExtArgs> | null
   /**
    * Filter which TargetProviderInstance to delete.
    */
@@ -1196,4 +1402,8 @@ export type TargetProviderInstanceDefaultArgs<ExtArgs extends runtime.Types.Exte
    * Omit specific fields from the TargetProviderInstance
    */
   omit?: Prisma.TargetProviderInstanceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TargetProviderInstanceInclude<ExtArgs> | null
 }

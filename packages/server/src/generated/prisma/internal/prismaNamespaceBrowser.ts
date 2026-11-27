@@ -55,6 +55,7 @@ export const ModelName = {
   Course: 'Course',
   SourceProviderInstance: 'SourceProviderInstance',
   TargetProviderInstance: 'TargetProviderInstance',
+  PluginInstance: 'PluginInstance',
   ScheduledTask: 'ScheduledTask',
   Task: 'Task',
   Term: 'Term'
@@ -104,7 +105,7 @@ export const SourceProviderInstanceScalarFieldEnum = {
   id: 'id',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
-  providerId: 'providerId',
+  pluginId: 'pluginId',
   label: 'label',
   enabled: 'enabled',
   config: 'config'
@@ -117,13 +118,23 @@ export const TargetProviderInstanceScalarFieldEnum = {
   id: 'id',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
-  providerId: 'providerId',
+  pluginId: 'pluginId',
   label: 'label',
   enabled: 'enabled',
   config: 'config'
 } as const
 
 export type TargetProviderInstanceScalarFieldEnum = (typeof TargetProviderInstanceScalarFieldEnum)[keyof typeof TargetProviderInstanceScalarFieldEnum]
+
+
+export const PluginInstanceScalarFieldEnum = {
+  id: 'id',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  config: 'config'
+} as const
+
+export type PluginInstanceScalarFieldEnum = (typeof PluginInstanceScalarFieldEnum)[keyof typeof PluginInstanceScalarFieldEnum]
 
 
 export const ScheduledTaskScalarFieldEnum = {
@@ -155,7 +166,8 @@ export const TaskScalarFieldEnum = {
   done: 'done',
   managed: 'managed',
   type: 'type',
-  sourceId: 'sourceId'
+  sourceId: 'sourceId',
+  identifier: 'identifier'
 } as const
 
 export type TaskScalarFieldEnum = (typeof TaskScalarFieldEnum)[keyof typeof TaskScalarFieldEnum]

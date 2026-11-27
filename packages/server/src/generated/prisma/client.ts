@@ -62,6 +62,11 @@ export type SourceProviderInstance = Prisma.SourceProviderInstanceModel
  */
 export type TargetProviderInstance = Prisma.TargetProviderInstanceModel
 /**
+ * Model PluginInstance
+ * 
+ */
+export type PluginInstance = Prisma.PluginInstanceModel
+/**
  * Model ScheduledTask
  * 
  */

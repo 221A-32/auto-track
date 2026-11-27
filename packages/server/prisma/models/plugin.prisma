@@ -3,11 +3,12 @@ model SourceProviderInstance {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
-  providerId String
-  label      String
-  enabled    Boolean
-  config     Json
-  tasks      Task[]
+  plugin   PluginInstance @relation(fields: [pluginId], references: [id])
+  pluginId String
+  label    String
+  enabled  Boolean
+  config   Json
+  tasks    Task[]
 }
 
 model TargetProviderInstance {
@@ -15,8 +16,21 @@ model TargetProviderInstance {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
-  providerId String
-  label      String
-  enabled    Boolean
-  config     Json
+  plugin   PluginInstance @relation(fields: [pluginId], references: [id])
+  pluginId String
+  label    String
+  enabled  Boolean
+  config   Json
+}
+
+model PluginInstance {
+  /// Name of the Plugin this row belongs to
+  id        String   @id
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  targetProviderInstances TargetProviderInstance[]
+  sourceProviderInstances SourceProviderInstance[]
+
+  config Json
 }
