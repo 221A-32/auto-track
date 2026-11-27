@@ -117,7 +117,7 @@ export const taskSchema = {
         title: { type: "string" },
         brief: { type: "string" },
         link: { type: "string" },
-        due: timestamp,
+        due: { type: [ "string", "null" ], format: "date-time", description: "Deadline, or null if the Task has none." },
         done: { type: "boolean" },
         type: { type: "string", enum: [ "ASSIGNMENT", "QUIZ", "EXAM", "LECTURE", "LAB", "TUTORIAL", "OTHER" ] },
         sourceId: {

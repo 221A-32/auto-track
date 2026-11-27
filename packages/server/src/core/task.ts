@@ -10,8 +10,8 @@ export interface StudentTask {
     brief: string
     /** External link to task */
     link: string
-    /** Timestamp of due time (Absolute UTC TS to avoid timezone issues) */
-    due: number
+    /** Timestamp of due time (Absolute UTC TS to avoid timezone issues), or null if the Task has no deadline */
+    due: number | null
     /** Is completed */
     done: boolean
     /** Source UUID */

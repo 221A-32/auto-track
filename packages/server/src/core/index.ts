@@ -271,7 +271,7 @@ export class AutoTrack {
                 title: task.title,
                 brief: task.brief,
                 link: task.link,
-                due: new Date(task.due),
+                due: task.due === null ? null : new Date(task.due),
                 done: task.done,
                 managed: false,
                 type: task.type,

@@ -11,7 +11,8 @@ model Task {
   title    String
   brief    String
   link     String
-  due      DateTime                @db.Timestamptz(3)
+  /// Null if the Task has no deadline
+  due      DateTime?               @db.Timestamptz(3)
   done     Boolean
   managed  Boolean
   type     TaskType

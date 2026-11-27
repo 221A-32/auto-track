@@ -66,8 +66,8 @@ export const TaskBody = z.object({
     title: z.string(),
     brief: z.string().default(""),
     link: z.string().default(""),
-    /** Due time; a timestamp in ms or an ISO string */
-    due: z.coerce.date().transform(it => it.getTime()),
+    /** Due time; a timestamp in ms or an ISO string, or null for a Task without a deadline */
+    due: z.coerce.date().transform(it => it.getTime()).nullable().default(null),
     done: z.boolean().default(false),
     source: z.string(),
     course: z.string(),

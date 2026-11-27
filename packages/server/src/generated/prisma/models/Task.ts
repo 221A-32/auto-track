@@ -217,7 +217,7 @@ export type TaskGroupByOutputType = {
   title: string
   brief: string
   link: string
-  due: Date
+  due: Date | null
   done: boolean
   managed: boolean
   type: $Enums.TaskType
@@ -256,7 +256,7 @@ export type TaskWhereInput = {
   title?: Prisma.StringFilter<"Task"> | string
   brief?: Prisma.StringFilter<"Task"> | string
   link?: Prisma.StringFilter<"Task"> | string
-  due?: Prisma.DateTimeFilter<"Task"> | Date | string
+  due?: Prisma.DateTimeNullableFilter<"Task"> | Date | string | null
   done?: Prisma.BoolFilter<"Task"> | boolean
   managed?: Prisma.BoolFilter<"Task"> | boolean
   type?: Prisma.EnumTaskTypeFilter<"Task"> | $Enums.TaskType
@@ -276,7 +276,7 @@ export type TaskOrderByWithRelationInput = {
   title?: Prisma.SortOrder
   brief?: Prisma.SortOrder
   link?: Prisma.SortOrder
-  due?: Prisma.SortOrder
+  due?: Prisma.SortOrderInput | Prisma.SortOrder
   done?: Prisma.SortOrder
   managed?: Prisma.SortOrder
   type?: Prisma.SortOrder
@@ -300,7 +300,7 @@ export type TaskWhereUniqueInput = Prisma.AtLeast<{
   title?: Prisma.StringFilter<"Task"> | string
   brief?: Prisma.StringFilter<"Task"> | string
   link?: Prisma.StringFilter<"Task"> | string
-  due?: Prisma.DateTimeFilter<"Task"> | Date | string
+  due?: Prisma.DateTimeNullableFilter<"Task"> | Date | string | null
   done?: Prisma.BoolFilter<"Task"> | boolean
   managed?: Prisma.BoolFilter<"Task"> | boolean
   type?: Prisma.EnumTaskTypeFilter<"Task"> | $Enums.TaskType
@@ -320,7 +320,7 @@ export type TaskOrderByWithAggregationInput = {
   title?: Prisma.SortOrder
   brief?: Prisma.SortOrder
   link?: Prisma.SortOrder
-  due?: Prisma.SortOrder
+  due?: Prisma.SortOrderInput | Prisma.SortOrder
   done?: Prisma.SortOrder
   managed?: Prisma.SortOrder
   type?: Prisma.SortOrder
@@ -344,7 +344,7 @@ export type TaskScalarWhereWithAggregatesInput = {
   title?: Prisma.StringWithAggregatesFilter<"Task"> | string
   brief?: Prisma.StringWithAggregatesFilter<"Task"> | string
   link?: Prisma.StringWithAggregatesFilter<"Task"> | string
-  due?: Prisma.DateTimeWithAggregatesFilter<"Task"> | Date | string
+  due?: Prisma.DateTimeNullableWithAggregatesFilter<"Task"> | Date | string | null
   done?: Prisma.BoolWithAggregatesFilter<"Task"> | boolean
   managed?: Prisma.BoolWithAggregatesFilter<"Task"> | boolean
   type?: Prisma.EnumTaskTypeWithAggregatesFilter<"Task"> | $Enums.TaskType
@@ -361,7 +361,7 @@ export type TaskCreateInput = {
   title: string
   brief: string
   link: string
-  due: Date | string
+  due?: Date | string | null
   done: boolean
   managed: boolean
   type: $Enums.TaskType
@@ -380,7 +380,7 @@ export type TaskUncheckedCreateInput = {
   title: string
   brief: string
   link: string
-  due: Date | string
+  due?: Date | string | null
   done: boolean
   managed: boolean
   type: $Enums.TaskType
@@ -397,7 +397,7 @@ export type TaskUpdateInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   brief?: Prisma.StringFieldUpdateOperationsInput | string
   link?: Prisma.StringFieldUpdateOperationsInput | string
-  due?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  due?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   done?: Prisma.BoolFieldUpdateOperationsInput | boolean
   managed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumTaskTypeFieldUpdateOperationsInput | $Enums.TaskType
@@ -416,7 +416,7 @@ export type TaskUncheckedUpdateInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   brief?: Prisma.StringFieldUpdateOperationsInput | string
   link?: Prisma.StringFieldUpdateOperationsInput | string
-  due?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  due?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   done?: Prisma.BoolFieldUpdateOperationsInput | boolean
   managed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumTaskTypeFieldUpdateOperationsInput | $Enums.TaskType
@@ -434,7 +434,7 @@ export type TaskCreateManyInput = {
   title: string
   brief: string
   link: string
-  due: Date | string
+  due?: Date | string | null
   done: boolean
   managed: boolean
   type: $Enums.TaskType
@@ -451,7 +451,7 @@ export type TaskUpdateManyMutationInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   brief?: Prisma.StringFieldUpdateOperationsInput | string
   link?: Prisma.StringFieldUpdateOperationsInput | string
-  due?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  due?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   done?: Prisma.BoolFieldUpdateOperationsInput | boolean
   managed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumTaskTypeFieldUpdateOperationsInput | $Enums.TaskType
@@ -468,7 +468,7 @@ export type TaskUncheckedUpdateManyInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   brief?: Prisma.StringFieldUpdateOperationsInput | string
   link?: Prisma.StringFieldUpdateOperationsInput | string
-  due?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  due?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   done?: Prisma.BoolFieldUpdateOperationsInput | boolean
   managed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumTaskTypeFieldUpdateOperationsInput | $Enums.TaskType
@@ -642,7 +642,7 @@ export type TaskCreateWithoutCourseInput = {
   title: string
   brief: string
   link: string
-  due: Date | string
+  due?: Date | string | null
   done: boolean
   managed: boolean
   type: $Enums.TaskType
@@ -659,7 +659,7 @@ export type TaskUncheckedCreateWithoutCourseInput = {
   title: string
   brief: string
   link: string
-  due: Date | string
+  due?: Date | string | null
   done: boolean
   managed: boolean
   type: $Enums.TaskType
@@ -706,7 +706,7 @@ export type TaskScalarWhereInput = {
   title?: Prisma.StringFilter<"Task"> | string
   brief?: Prisma.StringFilter<"Task"> | string
   link?: Prisma.StringFilter<"Task"> | string
-  due?: Prisma.DateTimeFilter<"Task"> | Date | string
+  due?: Prisma.DateTimeNullableFilter<"Task"> | Date | string | null
   done?: Prisma.BoolFilter<"Task"> | boolean
   managed?: Prisma.BoolFilter<"Task"> | boolean
   type?: Prisma.EnumTaskTypeFilter<"Task"> | $Enums.TaskType
@@ -723,7 +723,7 @@ export type TaskCreateWithoutSourceInput = {
   title: string
   brief: string
   link: string
-  due: Date | string
+  due?: Date | string | null
   done: boolean
   managed: boolean
   type: $Enums.TaskType
@@ -741,7 +741,7 @@ export type TaskUncheckedCreateWithoutSourceInput = {
   title: string
   brief: string
   link: string
-  due: Date | string
+  due?: Date | string | null
   done: boolean
   managed: boolean
   type: $Enums.TaskType
@@ -783,7 +783,7 @@ export type TaskCreateManyCourseInput = {
   title: string
   brief: string
   link: string
-  due: Date | string
+  due?: Date | string | null
   done: boolean
   managed: boolean
   type: $Enums.TaskType
@@ -800,7 +800,7 @@ export type TaskUpdateWithoutCourseInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   brief?: Prisma.StringFieldUpdateOperationsInput | string
   link?: Prisma.StringFieldUpdateOperationsInput | string
-  due?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  due?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   done?: Prisma.BoolFieldUpdateOperationsInput | boolean
   managed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumTaskTypeFieldUpdateOperationsInput | $Enums.TaskType
@@ -817,7 +817,7 @@ export type TaskUncheckedUpdateWithoutCourseInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   brief?: Prisma.StringFieldUpdateOperationsInput | string
   link?: Prisma.StringFieldUpdateOperationsInput | string
-  due?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  due?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   done?: Prisma.BoolFieldUpdateOperationsInput | boolean
   managed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumTaskTypeFieldUpdateOperationsInput | $Enums.TaskType
@@ -834,7 +834,7 @@ export type TaskUncheckedUpdateManyWithoutCourseInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   brief?: Prisma.StringFieldUpdateOperationsInput | string
   link?: Prisma.StringFieldUpdateOperationsInput | string
-  due?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  due?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   done?: Prisma.BoolFieldUpdateOperationsInput | boolean
   managed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumTaskTypeFieldUpdateOperationsInput | $Enums.TaskType
@@ -852,7 +852,7 @@ export type TaskCreateManySourceInput = {
   title: string
   brief: string
   link: string
-  due: Date | string
+  due?: Date | string | null
   done: boolean
   managed: boolean
   type: $Enums.TaskType
@@ -868,7 +868,7 @@ export type TaskUpdateWithoutSourceInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   brief?: Prisma.StringFieldUpdateOperationsInput | string
   link?: Prisma.StringFieldUpdateOperationsInput | string
-  due?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  due?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   done?: Prisma.BoolFieldUpdateOperationsInput | boolean
   managed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumTaskTypeFieldUpdateOperationsInput | $Enums.TaskType
@@ -886,7 +886,7 @@ export type TaskUncheckedUpdateWithoutSourceInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   brief?: Prisma.StringFieldUpdateOperationsInput | string
   link?: Prisma.StringFieldUpdateOperationsInput | string
-  due?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  due?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   done?: Prisma.BoolFieldUpdateOperationsInput | boolean
   managed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumTaskTypeFieldUpdateOperationsInput | $Enums.TaskType
@@ -903,7 +903,7 @@ export type TaskUncheckedUpdateManyWithoutSourceInput = {
   title?: Prisma.StringFieldUpdateOperationsInput | string
   brief?: Prisma.StringFieldUpdateOperationsInput | string
   link?: Prisma.StringFieldUpdateOperationsInput | string
-  due?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  due?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   done?: Prisma.BoolFieldUpdateOperationsInput | boolean
   managed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumTaskTypeFieldUpdateOperationsInput | $Enums.TaskType
@@ -1023,7 +1023,10 @@ export type $TaskPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     title: string
     brief: string
     link: string
-    due: Date
+    /**
+     * Null if the Task has no deadline
+     */
+    due: Date | null
     done: boolean
     managed: boolean
     type: $Enums.TaskType

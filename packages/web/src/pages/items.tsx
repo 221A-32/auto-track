@@ -109,7 +109,7 @@ export function ItemsPage() {
                                         </td>
                                         <td>{task.course.name}</td>
                                         <td>{typeLabel(task.type)}</td>
-                                        <td class={layout["nowrap"]}>{formatDateTime(task.due)}</td>
+                                        <td class={layout["nowrap"]}>{task.due === null ? "—" : formatDateTime(task.due)}</td>
                                         <td>{sourceLabel(task.sourceId)}</td>
                                     </tr>
                                 )}

@@ -71,8 +71,8 @@ export interface Task {
     brief: string
     /** Link to the Task on its source */
     link: string
-    /** ISO 8601 timestamp */
-    due: string
+    /** ISO 8601 timestamp, or null if the Task has no deadline */
+    due: string | null
     done: boolean
     type: "ASSIGNMENT" | "QUIZ" | "EXAM" | "LECTURE" | "LAB" | "TUTORIAL" | "OTHER"
     /** Id of the source it was fetched from, or null once that source is removed */

@@ -17,7 +17,7 @@ function toTask(task: Task, course: { id: string; name: string }) {
         title: task.title,
         brief: task.brief,
         link: task.link,
-        due: task.due.toISOString(),
+        due: task.due?.toISOString() ?? null,
         done: task.done,
         type: task.type,
         sourceId: task.sourceId,
@@ -40,7 +40,7 @@ export function taskRoutes(): FastifyPluginAsync {
             schema: {
                 operationId: "listTasks",
                 tags: [ "Tasks" ],
-                summary: "List Tasks, sorted by due time, earliest first.",
+                summary: "List Tasks, sorted by due time, earliest first; Tasks without one come last.",
                 querystring: taskQuerySchema,
                 response: { 200: listOf(taskSchema), 400: errorSchema }
             }
@@ -60,8 +60,8 @@ export function taskRoutes(): FastifyPluginAsync {
             const tasks = await app.getPrisma().task.findMany({
                 where,
                 include: { course: true },
-                // The id breaks ties so the order is stable between requests
-                orderBy: [ { due: "asc" }, { id: "asc" } ]
+                // Tasks without a deadline come last; the id breaks ties so the order is stable between requests
+                orderBy: [ { due: { sort: "asc", nulls: "last" } }, { id: "asc" } ]
             })
 
             return tasks.map(it => toTask(it, it.course))

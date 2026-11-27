@@ -457,7 +457,7 @@ describe("HTTP API", () => {
 
             expect(res.statusCode).toBe(200)
             expect(res.json()).toEqual([ body ])
-            expect(fake.taskQueries).toEqual([ { where: {}, include: { course: true }, orderBy: [ { due: "asc" }, { id: "asc" } ] } ])
+            expect(fake.taskQueries).toEqual([ { where: {}, include: { course: true }, orderBy: [ { due: { sort: "asc", nulls: "last" } }, { id: "asc" } ] } ])
         })
 
         it("turns the query into filters", async () => {
