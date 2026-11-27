@@ -1,5 +1,6 @@
 export class Errors {
     static readonly ILLEGAL_REQUEST = "IllegalRequest"
+    static readonly NOT_FOUND = "NotFound"
 }
 
 export function apiBaseError(schema: object | null) {
