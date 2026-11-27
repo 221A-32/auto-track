@@ -8,7 +8,8 @@ const pages = [
     { href: "/sources", label: "Sources" },
     { href: "/targets", label: "Targets" },
     { href: "/config", label: "Config" },
-    { href: "/items", label: "Items" }
+    { href: "/items", label: "Items" },
+    { href: "/courses", label: "Courses" }
 ] as const
 
 /**

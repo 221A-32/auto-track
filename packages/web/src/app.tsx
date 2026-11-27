@@ -1,6 +1,7 @@
 import { HashRouter, Route } from '@solidjs/router'
 import { Shell } from './layout/shell'
 import { ConfigPage } from './pages/config'
+import { CoursesPage } from './pages/courses'
 import { ItemsPage } from './pages/items'
 import { NotFoundPage } from './pages/not-found'
 import { OverviewPage } from './pages/overview'
@@ -21,6 +22,7 @@ export function App() {
             <Route path="/targets" component={TargetsPage} />
             <Route path="/config" component={ConfigPage} />
             <Route path="/items" component={ItemsPage} />
+            <Route path="/courses" component={CoursesPage} />
             <Route path="*" component={NotFoundPage} />
         </HashRouter>
     )

@@ -1,7 +1,7 @@
 import { createMemo, createSignal, For, onCleanup, Show } from 'solid-js'
 import { sourcesApi } from '../api/providers'
 import { createList } from '../api/resource'
-import { listCourses, listTasks } from '../api/tasks'
+import { courseLabel, listCourses, listTasks } from '../api/tasks'
 import type { ProviderInstance, Task, TaskFilter } from '../api/types'
 import { controlClass, Field, Notice } from '../components/form'
 import { formatDateTime } from '../components/format'
@@ -85,7 +85,7 @@ export function ItemsPage() {
                     <select class={controlClass} value={courseId()} onChange={e => setCourseId(e.currentTarget.value)}>
                         <option value="">All</option>
                         <For each={courses.items()}>
-                            {it => <option value={it.id}>{it.name}</option>}
+                            {it => <option value={it.id}>{courseLabel(it)}</option>}
                         </For>
                     </select>
                 </Field>
@@ -135,7 +135,7 @@ export function ItemsPage() {
                                                     {task.title}
                                                 </button>
                                             </td>
-                                            <td>{task.course.name}</td>
+                                            <td>{task.course.shortName ?? task.course.name}</td>
                                             <td>{typeLabel(task.type)}</td>
                                             <td class={layout["nowrap"]}>{task.due === null ? "—" : formatDateTime(task.due)}</td>
                                             <td>{sourceLabel(task)}</td>
@@ -147,6 +147,10 @@ export function ItemsPage() {
                                                         <Show when={task.brief}>
                                                             <p>{task.brief}</p>
                                                         </Show>
+                                                        <p class={layout["muted"]}>
+                                                            {task.course.name}
+                                                            <Show when={task.course.term}> · {task.course.term}</Show>
+                                                        </p>
                                                         <p class={layout["muted"]}>
                                                             {task.done ? "Completed on the source. " : ""}{freshness(task)}
                                                         </p>

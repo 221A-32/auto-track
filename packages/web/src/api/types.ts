@@ -90,7 +90,7 @@ export interface Task {
     sourceId: string | null
     /** Identifier of the Task on its source */
     identifier: string
-    course: { id: string; name: string }
+    course: TaskCourse
     /** ISO 8601 timestamp of the last fetch from its source */
     lastSyncedAt: string
     /** ISO 8601 timestamp */
@@ -99,13 +99,47 @@ export interface Task {
     updatedAt: string
 }
 
-/** A course Tasks belong to */
+/** The course a Task belongs to, as far as a Task tells */
+export interface TaskCourse {
+    /** Id of the course, as in the list of courses */
+    id: string
+    /** Short name of the course, or null if it has none */
+    shortName: string | null
+    /** Full name of the course on the source of the Task */
+    name: string
+    /** Name of the term as the source gives it, or null if that is not known */
+    term: string | null
+}
+
+/** A course as one source reports it */
+export interface SourceCourse {
+    id: string
+    /** Id of the source, or null once that source is removed */
+    sourceId: string | null
+    /** Full name of the course on the source */
+    name: string
+    /** Name of the term as the source gives it, or null if that is not known */
+    term: string | null
+    /** Whether the course is still running on the source */
+    active: boolean
+}
+
+/** A course as the user sees it; one or more sources each report it as a course of their own */
 export interface Course {
     id: string
-    name: string
-    active: boolean
-    /** Name of the term it belongs to, as its source gives it, or null if that is not known */
-    term: string | null
+    /** Short name that targets build categories and titles from; null until set or suggested by a source */
+    shortName: string | null
+    /** Whether the user put the course away */
+    archived: boolean
+    /** The course as each source reports it; never empty */
+    sources: SourceCourse[]
+}
+
+/** Body for changing a course; omitted fields are kept */
+export interface CourseUpdate {
+    /** Null clears it, so that the next fetch takes the name a source suggests */
+    shortName?: string | null
+    archived?: boolean
 }
 
 /** Counts of a finished run; publications are counted per Task and target */
