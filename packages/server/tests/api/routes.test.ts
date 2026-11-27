@@ -26,6 +26,10 @@ interface Row {
     config: unknown
     createdAt: Date
     updatedAt: Date
+    /** Only a source has the outcome of its last pull; the database fills these in for a new one */
+    status: "OK" | "STALE" | "EXPIRED"
+    lastSuccessAt: Date | null
+    lastError: string | null
 }
 
 /** The part of a Prisma model delegate that ProviderRegistry uses, kept in memory */
@@ -38,12 +42,15 @@ function instanceTable() {
         findMany: async (args?: { where?: { enabled?: boolean } }) => {
             return [ ...rows.values() ].filter(it => args?.where?.enabled === undefined || it.enabled === args.where.enabled)
         },
-        create: async ({ data }: { data: Omit<Row, "id" | "pluginId" | "createdAt" | "updatedAt"> & { plugin: { connectOrCreate: { where: { id: string } } } } }) => {
+        create: async ({ data }: { data: Pick<Row, "label" | "enabled" | "config"> & { plugin: { connectOrCreate: { where: { id: string } } } } }) => {
             const { plugin, ...fields } = data
             const row: Row = {
                 ...fields,
                 id: `instance-${nextId++}`,
                 pluginId: plugin.connectOrCreate.where.id,
+                status: "OK",
+                lastSuccessAt: null,
+                lastError: null,
                 createdAt: new Date("2026-11-20T10:00:00Z"),
                 updatedAt: new Date("2026-11-20T10:00:00Z")
             }
@@ -57,6 +64,10 @@ function instanceTable() {
         },
         delete: async ({ where }: { where: { id: string } }) => {
             rows.delete(where.id)
+        },
+        /** Not part of Prisma: lets a test put a row into the state a pull would leave it in */
+        patch: (id: string, data: Partial<Row>) => {
+            rows.set(id, { ...rows.get(id)!, ...data })
         }
     }
 }
@@ -166,7 +177,7 @@ function fakeApp() {
         listRuns: (limit = 10) => runs.slice(0, limit)
     }
 
-    return { app: app as unknown as AutoTrack, taskQueries, database, finishRun: () => finishRun?.() }
+    return { app: app as unknown as AutoTrack, taskQueries, database, sources: prisma.sourceProviderInstance, finishRun: () => finishRun?.() }
 }
 
 describe("HTTP API", () => {
@@ -311,7 +322,10 @@ describe("HTTP API", () => {
                 enabled: true,
                 active: true,
                 createdAt: "2026-11-20T10:00:00.000Z",
-                updatedAt: "2026-11-20T10:00:00.000Z"
+                updatedAt: "2026-11-20T10:00:00.000Z",
+                status: "OK",
+                lastSuccessAt: null,
+                lastError: null
             })
 
             const listed = await call("GET", "/sources")
@@ -353,6 +367,30 @@ describe("HTTP API", () => {
 
             expect(res.statusCode).toBe(200)
             expect(res.json()).toMatchObject({ label: "UBC", enabled: false, active: false, updatedAt: "2026-11-21T10:00:00.000Z" })
+        })
+
+        it("reports the outcome of the last pull of a source, until new settings are accepted", async () => {
+            await addSource()
+            fake.sources.patch("instance-1", {
+                status: "EXPIRED",
+                lastSuccessAt: new Date("2026-11-20T11:00:00Z"),
+                lastError: "The session ran out."
+            })
+            const expired = { status: "EXPIRED", lastSuccessAt: "2026-11-20T11:00:00.000Z", lastError: "The session ran out." }
+
+            expect((await call("GET", "/sources/instance-1")).json()).toMatchObject(expired)
+            // Changing something else does not vouch for the credentials
+            expect((await call("PATCH", "/sources/instance-1", { label: "Renamed" })).json()).toMatchObject(expired)
+
+            const renewed = await call("PATCH", "/sources/instance-1", { config: { url: "https://canvas.example", cookies: CANARY } })
+            expect(renewed.json()).toMatchObject({ status: "OK", lastSuccessAt: "2026-11-20T11:00:00.000Z", lastError: null })
+        })
+
+        it("gives a target no pull state", async () => {
+            const res = await call("POST", "/targets", { pluginId: "caldav", label: "Tasks", config: { url: "https://dav.example" } })
+
+            expect(res.statusCode).toBe(201)
+            expect(res.json()).not.toHaveProperty("status")
         })
 
         it("rejects an empty update", async () => {

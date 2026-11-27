@@ -3,6 +3,7 @@
 // so plugins must not bundle this package.
 export { Events } from './plugins/events'
 export { ProviderInstanceError } from './core/providers'
+export { SourceAuthExpiredError } from './core/source-provider'
 export { getAppInstance } from './main'
 
 export type { AutoTrack } from './core'
@@ -18,4 +19,4 @@ export type {
     ProviderInstancePatch
 } from './core/providers'
 export type { Plugin, PluginOnLoad } from './plugins/plugin'
-export type { Course, Prisma, Task, Term, TaskType, Season, SourceProviderInstance, TargetProviderInstance } from './generated/prisma/client'
+export type { Course, Prisma, Task, Term, TaskType, Season, SourceProviderInstance, SourceStatus, TargetProviderInstance } from './generated/prisma/client'

@@ -7,6 +7,7 @@ import { defineBuiltinPlugin, type Plugin } from '../../plugins/plugin'
 import { getAppInstance } from '../../main'
 import type { Task } from '../../generated/prisma/client'
 import type { ActiveSource, ActiveTarget } from '../providers'
+import { SourceAuthExpiredError } from '../source-provider'
 import type { StudentTask } from '../task'
 
 let pluginInstance!: Plugin
@@ -25,6 +26,29 @@ interface PullResult {
     /** Tasks a handler of `evTaskCreate` canceled */
     canceled: number
     failed: number
+    /** Whether the pull itself failed, so the source may not have been read completely */
+    broken: boolean
+}
+
+/** Shown for a failed pull whose cause may quote the config, so the cause is only logged */
+const PULL_FAILED = "The last fetch failed. See the server log for the cause."
+
+/**
+ * Record the outcome of a pull on the source: OK, or stale or expired with one line on why.
+ * A source that was removed meanwhile is left alone; a failure to record is only logged.
+ */
+async function recordPull(app: AutoTrack, sourceId: string, error: unknown): Promise<void> {
+    const data = error === null
+        ? { status: "OK" as const, lastSuccessAt: new Date(), lastError: null }
+        : error instanceof SourceAuthExpiredError
+            ? { status: "EXPIRED" as const, lastError: error.message }
+            : { status: "STALE" as const, lastError: PULL_FAILED }
+
+    try {
+        await app.getPrisma().sourceProviderInstance.updateMany({ where: { id: sourceId }, data })
+    } catch (err) {
+        app.getFastify().log.error({ err, source: sourceId }, "Failed to record the outcome of a pull")
+    }
 }
 
 /**
@@ -32,12 +56,14 @@ interface PullResult {
  * Task already known by (source, identifier). Tasks are attributed to the source's plugin.
  *
  * A Task that fails is logged and skipped; if the pull itself fails, the Tasks
- * pulled so far are kept and the rest of the source is skipped.
+ * pulled so far are kept and the rest of the source is skipped. The outcome is recorded
+ * on the source as its status.
  */
 async function pullSource(app: AutoTrack, { instance, provider }: ActiveSource): Promise<PullResult> {
     const log = app.getFastify().log.child({ source: instance.id, plugin: instance.pluginId })
     const owner = app.getPluginManager().getPlugin(instance.pluginId) ?? pluginInstance
-    const result: PullResult = { saved: 0, canceled: 0, failed: 0 }
+    const result: PullResult = { saved: 0, canceled: 0, failed: 0, broken: false }
+    let error: unknown = null
 
     try {
         for await (const pulled of provider.pullStreaming()) {
@@ -56,8 +82,13 @@ async function pullSource(app: AutoTrack, { instance, provider }: ActiveSource):
             }
         }
     } catch (err) {
+        // `null` means success below, so a provider throwing a nullish value still counts as failed
+        error = err ?? new Error("The provider threw nothing")
+        result.broken = true
         log.error({ err }, "Pull failed; keeping the tasks pulled before the failure")
     }
+
+    await recordPull(app, instance.id, error)
 
     return result
 }
@@ -113,6 +144,8 @@ export interface RunScope {
 export interface RunResult {
     /** Number of sources pulled */
     sources: number
+    /** Sources whose pull failed, so they may not have been read completely */
+    sourcesFailed: number
     /** Number of targets pushed to */
     targets: number
     /** Tasks created or replaced */
@@ -180,9 +213,10 @@ async function onSync(scope: RunScope): Promise<RunResult> {
         : app.getActiveSources().filter(it => scope.sourceId === null || it.instance.id === scope.sourceId)
     const targets = app.getActiveTargets().filter(it => scope.targetId === null || it.instance.id === scope.targetId)
 
-    const pulled: PullResult = { saved: 0, canceled: 0, failed: 0 }
+    const pulled = { saved: 0, canceled: 0, failed: 0, broken: 0 }
     for (const source of sources) {
         const result = await pullSource(app, source)
+        pulled.broken += result.broken ? 1 : 0
         pulled.saved += result.saved
         pulled.canceled += result.canceled
         pulled.failed += result.failed
@@ -194,6 +228,7 @@ async function onSync(scope: RunScope): Promise<RunResult> {
 
     const result: RunResult = {
         sources: sources.length,
+        sourcesFailed: pulled.broken,
         targets: targets.length,
         saved: pulled.saved,
         canceled: pulled.canceled,

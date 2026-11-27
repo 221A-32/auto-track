@@ -19,9 +19,13 @@ const POLL_IDLE = 15000
 
 /** The worst state among instances, as a card shows it */
 function worst(instances: ProviderInstance[]): { tone: StatusTone; text: string } {
-    const errors = instances.filter(it => it.enabled && !it.active).length
+    const errors = instances.filter(it => it.enabled && (!it.active || it.status === "EXPIRED")).length
     if (errors > 0) {
         return { tone: "error", text: plural(errors, "error") }
+    }
+    const stale = instances.filter(it => it.enabled && it.status === "STALE").length
+    if (stale > 0) {
+        return { tone: "warn", text: `${stale} stale` }
     }
     if (instances.length > 0 && instances.every(it => !it.enabled)) {
         return { tone: "neutral", text: "Disabled" }
@@ -49,9 +53,11 @@ function describeResult(run: Run): string {
         return "Failed. See the server log."
     }
 
-    const { saved, pullFailed, pushed, pushFailed, targets } = run.result
+    const { saved, sourcesFailed, pullFailed, pushed, pushFailed, targets } = run.result
     const failed = pullFailed + pushFailed
-    return `${saved} fetched · ${pushed} published to ${plural(targets, "target")}${failed > 0 ? ` · ${failed} failed` : ""}`
+    return `${saved} fetched · ${pushed} published to ${plural(targets, "target")}`
+        + (sourcesFailed > 0 ? ` · ${plural(sourcesFailed, "source")} failed` : "")
+        + (failed > 0 ? ` · ${plural(failed, "item")} failed` : "")
 }
 
 /**

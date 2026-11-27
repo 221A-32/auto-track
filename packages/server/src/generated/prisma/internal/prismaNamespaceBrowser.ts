@@ -110,7 +110,10 @@ export const SourceProviderInstanceScalarFieldEnum = {
   pluginId: 'pluginId',
   label: 'label',
   enabled: 'enabled',
-  config: 'config'
+  config: 'config',
+  status: 'status',
+  lastSuccessAt: 'lastSuccessAt',
+  lastError: 'lastError'
 } as const
 
 export type SourceProviderInstanceScalarFieldEnum = (typeof SourceProviderInstanceScalarFieldEnum)[keyof typeof SourceProviderInstanceScalarFieldEnum]

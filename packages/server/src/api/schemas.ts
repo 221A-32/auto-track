@@ -74,6 +74,30 @@ export const providerInstanceSchema = {
     }
 } as const
 
+export const sourceInstanceSchema = {
+    ...providerInstanceSchema,
+    description: "A source. Its config is never returned.",
+    required: [ ...providerInstanceSchema.required, "status", "lastSuccessAt", "lastError" ],
+    properties: {
+        ...providerInstanceSchema.properties,
+        status: {
+            type: "string",
+            enum: [ "OK", "STALE", "EXPIRED" ],
+            description: "Outcome of the last fetch. `STALE`: it failed, and the Tasks are from an earlier one. "
+                + "`EXPIRED`: the source no longer accepts the saved credentials; send a new `config`."
+        },
+        lastSuccessAt: {
+            type: [ "string", "null" ],
+            format: "date-time",
+            description: "When the last fetch that read everything finished, or null before the first one."
+        },
+        lastError: {
+            ...nullableString,
+            description: "One line that can be shown to the user on why the last fetch failed, or null while the status is `OK`."
+        }
+    }
+} as const
+
 export const providerInstanceCreateSchema = {
     type: "object",
     additionalProperties: false,
@@ -194,11 +218,12 @@ export const runSchema = {
             type: [ "object", "null" ],
             additionalProperties: false,
             required: [
-                "sources", "targets", "saved", "canceled", "pullFailed",
+                "sources", "sourcesFailed", "targets", "saved", "canceled", "pullFailed",
                 "tasks", "pushed", "pushExcluded", "pushFailed"
             ],
             properties: {
                 sources: count,
+                sourcesFailed: count,
                 targets: count,
                 saved: count,
                 canceled: count,

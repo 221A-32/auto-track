@@ -22,6 +22,15 @@ export const EventType = {
 export type EventType = (typeof EventType)[keyof typeof EventType]
 
 
+export const SourceStatus = {
+  OK: 'OK',
+  STALE: 'STALE',
+  EXPIRED: 'EXPIRED'
+} as const
+
+export type SourceStatus = (typeof SourceStatus)[keyof typeof SourceStatus]
+
+
 export const TaskType = {
   ASSIGNMENT: 'ASSIGNMENT',
   QUIZ: 'QUIZ',

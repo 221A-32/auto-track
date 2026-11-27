@@ -1,10 +1,10 @@
 import type { FastifyPluginAsync } from 'fastify'
 import type { RunScope } from '../core/builtin/sync'
-import type { Prisma } from '../generated/prisma/client'
+import type { Prisma, SourceProviderInstance } from '../generated/prisma/client'
 import { getAppInstance } from '../main'
 import {
     errorSchema, idParamsSchema, listOf, providerInstanceCreateSchema, providerInstanceSchema,
-    providerInstanceUpdateSchema, runSchema
+    providerInstanceUpdateSchema, runSchema, sourceInstanceSchema
 } from './schemas'
 import { startRun } from './runs'
 import { ApiError } from './shared'
@@ -53,6 +53,7 @@ export function providerRoutes(kind: ProviderKind): FastifyPluginAsync {
     const Name = kind === "source" ? "Source" : "Target"
     const tags = [ kind === "source" ? "Sources" : "Targets" ]
     const slot = () => kind === "source" ? app.getProviders().sources : app.getProviders().targets
+    const instanceSchema = kind === "source" ? sourceInstanceSchema : providerInstanceSchema
 
     /** The response body of an instance. `config` holds credentials and is deliberately left out. */
     function toInstance(row: InstanceRow) {
@@ -63,7 +64,17 @@ export function providerRoutes(kind: ProviderKind): FastifyPluginAsync {
             enabled: row.enabled,
             active: slot().get(row.id) !== null,
             createdAt: row.createdAt.toISOString(),
-            updatedAt: row.updatedAt.toISOString()
+            updatedAt: row.updatedAt.toISOString(),
+            ...kind === "source" ? pullState(row as SourceProviderInstance) : {}
+        }
+    }
+
+    /** The outcome of the last pull, which only a source has */
+    function pullState(row: SourceProviderInstance) {
+        return {
+            status: row.status,
+            lastSuccessAt: row.lastSuccessAt?.toISOString() ?? null,
+            lastError: row.lastError
         }
     }
 
@@ -82,7 +93,7 @@ export function providerRoutes(kind: ProviderKind): FastifyPluginAsync {
                 operationId: `list${Name}s`,
                 tags,
                 summary: `List every ${name}, oldest first, including disabled ones.`,
-                response: { 200: listOf(providerInstanceSchema) }
+                response: { 200: listOf(instanceSchema) }
             }
         }, async () => (await slot().listInstances()).map(toInstance))
 
@@ -93,7 +104,7 @@ export function providerRoutes(kind: ProviderKind): FastifyPluginAsync {
                 summary: `Add a ${name}.`,
                 description: "Answers 422 and saves nothing if the plugin does not accept the config.",
                 body: providerInstanceCreateSchema,
-                response: { 201: providerInstanceSchema, 400: errorSchema, 422: errorSchema }
+                response: { 201: instanceSchema, 400: errorSchema, 422: errorSchema }
             }
         }, async (req, rep) => {
             const row = await slot().add(req.body)
@@ -106,7 +117,7 @@ export function providerRoutes(kind: ProviderKind): FastifyPluginAsync {
                 tags,
                 summary: `Get a ${name}.`,
                 params: idParamsSchema,
-                response: { 200: providerInstanceSchema, 404: errorSchema }
+                response: { 200: instanceSchema, 404: errorSchema }
             }
         }, async req => toInstance(await existing(req.params.id)))
 
@@ -116,12 +127,24 @@ export function providerRoutes(kind: ProviderKind): FastifyPluginAsync {
                 tags,
                 summary: `Change the label, enabled state or config of a ${name}.`,
                 description: "Omitted fields are kept. The provider is rebuilt with the changed fields. "
-                    + "A disabled instance is skipped by runs.",
+                    + "A disabled instance is skipped by runs."
+                    + (kind === "source" ? " A new `config` that the plugin accepts sets the status back to `OK`." : ""),
                 params: idParamsSchema,
                 body: providerInstanceUpdateSchema,
-                response: { 200: providerInstanceSchema, 400: errorSchema, 404: errorSchema, 422: errorSchema }
+                response: { 200: instanceSchema, 400: errorSchema, 404: errorSchema, 422: errorSchema }
             }
-        }, async req => toInstance(await slot().update(req.params.id, req.body)))
+        }, async (req) => {
+            const row = await slot().update(req.params.id, req.body)
+            if (kind !== "source" || req.body.config === undefined) {
+                return toInstance(row)
+            }
+
+            // The plugin accepted new credentials, so what the last pull reported no longer holds
+            return toInstance(await app.getPrisma().sourceProviderInstance.update({
+                where: { id: row.id },
+                data: { status: "OK", lastError: null }
+            }))
+        })
 
         fastify.delete<{ Params: IdParams }>(`${base}/:id`, {
             schema: {

@@ -10,6 +10,22 @@ model SourceProviderInstance {
   config   Json
   tasks    Task[]
   courses  Course[]
+
+  /// Outcome of the last pull
+  status        SourceStatus @default(OK)
+  /// When the last pull that read everything finished; null before the first one
+  lastSuccessAt DateTime?    @db.Timestamptz(3)
+  /// One line for the user on why the last pull failed; null while `status` is OK
+  lastError     String?
+}
+
+enum SourceStatus {
+  /// The last pull read everything, or there was none yet
+  OK
+  /// The last pull failed; the Tasks are from an earlier one
+  STALE
+  /// The source no longer accepts the saved credentials
+  EXPIRED
 }
 
 model TargetProviderInstance {

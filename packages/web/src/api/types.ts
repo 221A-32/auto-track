@@ -42,6 +42,15 @@ export interface ProviderInstance {
     createdAt: string
     /** ISO 8601 timestamp */
     updatedAt: string
+    /**
+     * Sources only: outcome of the last fetch. `STALE`: it failed, and the items are from an
+     * earlier one. `EXPIRED`: the source no longer accepts the saved credentials.
+     */
+    status?: "OK" | "STALE" | "EXPIRED"
+    /** Sources only: ISO 8601 timestamp of the last fetch that read everything, or null before the first one */
+    lastSuccessAt?: string | null
+    /** Sources only: one line on why the last fetch failed, or null while `status` is `OK` */
+    lastError?: string | null
 }
 
 /** Body for adding a source or a target */
@@ -101,6 +110,8 @@ export interface Course {
 export interface RunResult {
     /** Number of sources fetched */
     sources: number
+    /** Sources whose fetch failed, so they may not have been read completely */
+    sourcesFailed: number
     /** Number of targets published to */
     targets: number
     /** Tasks created or replaced from the sources */

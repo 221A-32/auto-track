@@ -1,7 +1,30 @@
 import type { SourceProviderInstance } from '../generated/prisma/client'
 import type { StudentTask } from './task'
 
+/**
+ * Thrown by `SourceProvider.pullStreaming` when the source no longer accepts the saved
+ * credentials, e.g. a session cookie ran out. The source is then shown as expired, with
+ * the message of the error, until its credentials are replaced.
+ */
+export class SourceAuthExpiredError extends Error {
+    /**
+     * @param message one line that can be shown to the user; must not contain credentials
+     */
+    constructor(message: string, options?: ErrorOptions) {
+        super(message, options)
+
+        this.name = "SourceAuthExpiredError"
+    }
+}
+
 export interface SourceProvider {
+    /**
+     * Yield every Task of the source.
+     *
+     * @throws SourceAuthExpiredError if the source no longer accepts the saved credentials;
+     *         anything else if the pull fails for another reason. Either way the Tasks
+     *         yielded before are kept and the source is shown as expired or stale.
+     */
     pullStreaming(): AsyncGenerator<StudentTask>
 
     /** Release resources; called once when the provider is replaced, removed or shut down */

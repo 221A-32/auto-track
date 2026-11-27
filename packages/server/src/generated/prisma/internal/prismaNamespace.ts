@@ -1088,7 +1088,10 @@ export const SourceProviderInstanceScalarFieldEnum = {
   pluginId: 'pluginId',
   label: 'label',
   enabled: 'enabled',
-  config: 'config'
+  config: 'config',
+  status: 'status',
+  lastSuccessAt: 'lastSuccessAt',
+  lastError: 'lastError'
 } as const
 
 export type SourceProviderInstanceScalarFieldEnum = (typeof SourceProviderInstanceScalarFieldEnum)[keyof typeof SourceProviderInstanceScalarFieldEnum]
@@ -1273,6 +1276,20 @@ export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$Prisma
  * Reference to a field of type 'Boolean'
  */
 export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
+    
+
+
+/**
+ * Reference to a field of type 'SourceStatus'
+ */
+export type EnumSourceStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SourceStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'SourceStatus[]'
+ */
+export type ListEnumSourceStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SourceStatus[]'>
     
 
 

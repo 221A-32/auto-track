@@ -252,18 +252,30 @@ export function providerPage(api: ProviderApi, words: ProviderPageWords): Compon
                                                 <Match when={!instance.enabled}>
                                                     <StatusBadge tone="neutral">Disabled</StatusBadge>
                                                 </Match>
-                                                <Match when={instance.active}>
-                                                    <StatusBadge tone="ok">OK</StatusBadge>
+                                                <Match when={!instance.active}>
+                                                    <StatusBadge tone="error">Error</StatusBadge>
+                                                </Match>
+                                                <Match when={instance.status === "EXPIRED"}>
+                                                    <StatusBadge tone="error">Expired</StatusBadge>
+                                                </Match>
+                                                <Match when={instance.status === "STALE"}>
+                                                    <StatusBadge tone="warn">Stale</StatusBadge>
                                                 </Match>
                                                 <Match when={true}>
-                                                    <StatusBadge tone="error">Error</StatusBadge>
+                                                    <StatusBadge tone="ok">OK</StatusBadge>
                                                 </Match>
                                             </Switch>
                                         </div>
                                     </div>
                                     <p class={layout["muted"]}>
                                         {instance.pluginId} · added {formatDateTime(instance.createdAt)}
+                                        <Show when={instance.lastSuccessAt}>
+                                            {at => <> · last successful {words.runLabel.toLowerCase()} {formatDateTime(at())}</>}
+                                        </Show>
                                     </p>
+                                    <Show when={instance.active && instance.lastError}>
+                                        {message => <p>{message()}</p>}
+                                    </Show>
                                     <Show when={instance.enabled && !instance.active}>
                                         <p>
                                             This {words.noun} could not be set up from its saved settings, or its
