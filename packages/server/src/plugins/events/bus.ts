@@ -47,6 +47,26 @@ export class Void {}
 /** Priority of a handler registered without one */
 export const DEFAULT_PRIORITY = 100
 
+/** Receives an error thrown by an event handler */
+export type EventErrorReporter = (err: unknown, event: EventParameter, handlerId: number) => void
+
+let reportError: EventErrorReporter = (err, event, handlerId) => {
+    console.error(`Handler ${handlerId} of ${event.name} threw`, err)
+}
+
+/**
+ * Set where errors thrown by event handlers of every EventBus are reported.
+ * Defaults to `console.error`.
+ *
+ * @param reporter receives every error a handler throws or rejects with
+ * @returns the reporter it replaces
+ */
+export function setEventErrorReporter(reporter: EventErrorReporter): EventErrorReporter {
+    const previous = reportError
+    reportError = reporter
+    return previous
+}
+
 /**
  * Interception point of a workflow step that plugins can attach hooks to.
  */
@@ -78,12 +98,30 @@ export class EventBus<T extends EventParameter> {
         return h.id
     }
 
+    /**
+     * Run every handler in order, waiting for each async handler before the next.
+     *
+     * A handler that throws or rejects is reported via the reporter set by
+     * `setEventErrorReporter`, and the remaining handlers still run.
+     *
+     * @param param the event passed to every handler
+     * @returns `param`, with the changes handlers made to it
+     * @post every handler has been called once and has settled
+     */
     async invoke(param: T): Promise<T> {
         for (const handler of this.handlers) {
-            const rtn = handler(param)
+            try {
+                const rtn = handler(param)
 
-            if (rtn instanceof Promise) {
-                await rtn
+                if (rtn instanceof Promise) {
+                    await rtn
+                }
+            } catch (e) {
+                try {
+                    reportError(e, param, handler.id)
+                } catch {
+                    // A failing reporter must not stop the remaining handlers
+                }
             }
         }
 

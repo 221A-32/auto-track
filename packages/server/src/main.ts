@@ -196,6 +196,19 @@ export function getAppInstance() {
     const config = await loadConfigAnyType(configPath)
 
     await app.runApp(config)
+
+    for (const signal of [ "SIGINT", "SIGTERM" ] as const) {
+        process.once(signal, () => {
+            console.error(paint("dim", `Received ${signal}, shutting down. Send it again to force quit.`))
+            // A second signal skips the graceful shutdown
+            process.once(signal, () => process.exit(130))
+
+            app.shutdown().catch((it: unknown) => {
+                console.error(`${paint([ "bold", "red" ], "✖ Failed to gracefully shut down auto-track:")} ${it instanceof Error ? it.message : String(it)}`)
+                process.exitCode = 1
+            })
+        })
+    }
 })().catch((it: unknown) => {
     if (it instanceof z.ZodError) {
         printConfigError(it, configPath)

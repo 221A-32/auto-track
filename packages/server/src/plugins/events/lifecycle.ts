@@ -41,3 +41,19 @@ export class EventServerReady extends Event {
 export const evFastifyPreInit = new EventBus<EventFastifyPreInit>()
 export const evFastifyPostInit = new EventBus<EventFastifyPostInit>()
 export const evEventServerReady = new EventBus<EventServerReady>()
+
+/**
+ * Fired when the application starts shutting down, before the server closes
+ * and the scheduler stops.
+ */
+export class EventServerShutdown extends Event {
+    app: AutoTrack
+
+    constructor(app: AutoTrack) {
+        super("EventServerShutdown")
+
+        this.app = app
+    }
+}
+
+export const evServerShutdown = new EventBus<EventServerShutdown>()

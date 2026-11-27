@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { Event, type EventHandler, EventBus } from '../../../src/plugins/events/bus'
+import { Event, type EventHandler, EventBus, setEventErrorReporter } from '../../../src/plugins/events/bus'
 
 class TestEvent extends Event {
     log: string[] = []
@@ -114,28 +114,65 @@ describe("EventBus.invoke", () => {
         expect(settled).toBe(true)
     })
 
-    it("rejects and skips later handlers when a sync handler throws", async () => {
-        const bus = new EventBus<TestEvent>()
-        const later = vi.fn()
-        bus.register(() => {
-            throw new Error("boom")
-        })
-        bus.register(later)
+    it("reports a sync handler's error and still calls later handlers", async () => {
+        const reporter = vi.fn()
+        const previous = setEventErrorReporter(reporter)
+        try {
+            const bus = new EventBus<TestEvent>()
+            const later = vi.fn()
+            const error = new Error("boom")
+            const id = bus.register(() => {
+                throw error
+            })
+            bus.register(later)
+            const event = new TestEvent()
 
-        await expect(bus.invoke(new TestEvent())).rejects.toThrow("boom")
-        expect(later).not.toHaveBeenCalled()
+            await expect(bus.invoke(event)).resolves.toBe(event)
+            expect(reporter).toHaveBeenCalledExactlyOnceWith(error, event, id)
+            expect(later).toHaveBeenCalledOnce()
+        } finally {
+            setEventErrorReporter(previous)
+        }
     })
 
-    it("rejects and skips later handlers when an async handler rejects", async () => {
-        const bus = new EventBus<TestEvent>()
-        const later = vi.fn()
-        bus.register(async () => {
-            throw new Error("boom")
-        })
-        bus.register(later)
+    it("reports an async handler's rejection and still calls later handlers", async () => {
+        const reporter = vi.fn()
+        const previous = setEventErrorReporter(reporter)
+        try {
+            const bus = new EventBus<TestEvent>()
+            const later = vi.fn()
+            const error = new Error("boom")
+            const id = bus.register(async () => {
+                throw error
+            })
+            bus.register(later)
+            const event = new TestEvent()
 
-        await expect(bus.invoke(new TestEvent())).rejects.toThrow("boom")
-        expect(later).not.toHaveBeenCalled()
+            await expect(bus.invoke(event)).resolves.toBe(event)
+            expect(reporter).toHaveBeenCalledExactlyOnceWith(error, event, id)
+            expect(later).toHaveBeenCalledOnce()
+        } finally {
+            setEventErrorReporter(previous)
+        }
+    })
+
+    it("still calls later handlers when the reporter throws", async () => {
+        const previous = setEventErrorReporter(() => {
+            throw new Error("reporter")
+        })
+        try {
+            const bus = new EventBus<TestEvent>()
+            const later = vi.fn()
+            bus.register(() => {
+                throw new Error("boom")
+            })
+            bus.register(later)
+
+            await bus.invoke(new TestEvent())
+            expect(later).toHaveBeenCalledOnce()
+        } finally {
+            setEventErrorReporter(previous)
+        }
     })
 
     it("can be invoked repeatedly", async () => {

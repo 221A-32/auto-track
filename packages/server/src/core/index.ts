@@ -3,7 +3,7 @@ import fastifyStatic from '@fastify/static'
 import path from 'path'
 import fs from 'fs'
 import { unifyDatabaseConfig, type Config } from './config'
-import { PrismaClient, type Course, type Task, type Term } from '../generated/prisma/client'
+import { PrismaClient, type Course, type Prisma, type Task, type Term } from '../generated/prisma/client'
 import type { StudentCourse, StudentTask, StudentTerm } from './task'
 import { Scheduler } from '../schedule'
 import { AssetRouter } from '../api/asset-router'
@@ -15,6 +15,11 @@ import { PrismaPg } from '@prisma/adapter-pg'
 import { registerRoutes } from '../api'
 import { Events } from '../plugins/events'
 import type { Plugin } from '../plugins/plugin'
+import { getPluginConfig, savePluginConfig } from '../plugins/configure'
+import { ProviderRegistry, type ActiveSource, type ActiveTarget } from './providers'
+import type { SourceProviderFactory } from './source-provider'
+import type { TargetProviderFactory } from './target-provider'
+import { builtinPlugins } from './builtin'
 
 // Used for attaching prisma to fastify instance
 // so that fastify can manage prisma life-cycle
@@ -36,13 +41,24 @@ export class AutoTrack {
     @lateinit private accessor assetRouter!: AssetRouter
     @lateinit private accessor scheduler!: Scheduler
 
+    @lateinit private accessor providers!: ProviderRegistry
+    /** Settles once the Scheduler has stopped */
+    private schedulerRun: Promise<void> | null = null
+    private shutdownRun: Promise<void> | null = null
+
     /**
      * Start the application.
+     *
+     * Order: load plugins (builtin first), build Fastify and connect the database, fire
+     * `evEventServerReady` for plugins to initialize, instantiate enabled providers from the
+     * factories plugins registered, restore and start the Scheduler, then listen.
      *
      * @param config listen address, port and database connection
      * @pre called at most once
      * @pre the database described by `config` is reachable
      * @post PrismaClient is connected and attached to the Fastify instance
+     * @post every enabled provider instance whose plugin registered a factory is active
+     * @post the Scheduler is triggering jobs
      * @post the Fastify instance is listening on `config.listenAddress` and `config.port`
      */
     async runApp(config: Config): Promise<void> {
@@ -51,17 +67,26 @@ export class AutoTrack {
             ...config.pinoExtraConfig
         })
 
+        // Plugins only register handlers and factories in onLoad; nothing else exists yet
+        this.providers = new ProviderRegistry()
         this.pluginManager = new PluginManager(config.pluginBaseDir, this)
 
-        fs.readdirSync(config.pluginBaseDir).forEach((it) => {
+        for (const plugin of builtinPlugins) {
             try {
-                this.pluginManager.loadPlugin(it)
+                await this.pluginManager.loadPluginInstance(plugin)
+            } catch (err: unknown) {
+                this.logger.error(err, `Failed to load builtin plugin ${plugin.name}`)
+            }
+        }
+        for (const it of fs.readdirSync(config.pluginBaseDir)) {
+            try {
+                await this.pluginManager.loadPlugin(it)
             } catch (err: unknown) {
                 this.logger.error(err, `Failed to load plugin ${it}`)
             }
-        })
+        }
 
-        Events.evFastifyPreInit.invoke(new Events.EventFastifyPreInit(config))
+        await Events.evFastifyPreInit.invoke(new Events.EventFastifyPreInit(config))
 
         this.fastify = fastify({
             loggerInstance: this.logger as FastifyBaseLogger,
@@ -71,6 +96,7 @@ export class AutoTrack {
         this.prisma = new PrismaClient({
             adapter: new PrismaPg(unifyDatabaseConfig(config.database))
         })
+        await this.prisma.$connect()
 
         this.fastify.decorate("prisma", this.prisma)
 
@@ -86,16 +112,99 @@ export class AutoTrack {
             base: config.frontEndBaseDir
         })
 
-        Events.evFastifyPostInit.invoke(new Events.EventFastifyPostInit(this.fastify, this.prisma, config))
+        await Events.evFastifyPostInit.invoke(new Events.EventFastifyPostInit(this.fastify, this.prisma, config))
 
         this.scheduler = new Scheduler(this)
 
-        Events.evEventServerReady.invoke(new Events.EventServerReady(this))
+        // Plugins initialize here: read their config, schedule jobs, register factories
+        await Events.evEventServerReady.invoke(new Events.EventServerReady(this))
+
+        await this.providers.instantiate(this.prisma, this.logger)
+
+        await this.scheduler.restoreState()
+        this.schedulerRun = this.scheduler.start().catch((err: unknown) => {
+            this.logger.error(err, "Scheduler crashed")
+        })
 
         await this.fastify.listen({
             host: config.listenAddress,
             port: config.port
         })
+    }
+
+    /**
+     * Shut the application down gracefully. Calling it again returns the same Promise.
+     *
+     * Fires `evServerShutdown`, stops accepting requests, stops the Scheduler and waits for
+     * running jobs, closes active providers, then disconnects the database.
+     *
+     * @pre `runApp` has resolved
+     * @post the Fastify instance is closed and no scheduled job is running
+     * @post every active provider's `close` has settled
+     * @post PrismaClient is disconnected
+     */
+    shutdown(): Promise<void> {
+        this.shutdownRun ??= this.doShutdown()
+        return this.shutdownRun
+    }
+
+    private async doShutdown(): Promise<void> {
+        this.logger.info("Shutting down")
+
+        await Events.evServerShutdown.invoke(new Events.EventServerShutdown(this))
+
+        await this.fastify.close()
+
+        await this.scheduler.stop()
+        await this.schedulerRun
+
+        await this.providers.close(this.logger)
+
+        await this.prisma.$disconnect()
+
+        this.logger.info("Shut down")
+    }
+
+    /**
+     * Register the SourceProviderFactory of a plugin.
+     *
+     * @param plugin the plugin providing `factory`
+     * @param factory builds a SourceProvider from the config of a SourceProviderInstance
+     * @throws Error if `plugin` already registered one, or providers are already instantiated (after `evEventServerReady`)
+     * @pre called from the `onLoad` of `plugin` or from an `evEventServerReady` handler
+     * @post every enabled SourceProviderInstance of `plugin` is built with `factory` during `runApp`
+     */
+    registerSourceFactory(plugin: Plugin, factory: SourceProviderFactory): void {
+        this.providers.registerSourceFactory(plugin, factory)
+    }
+
+    /**
+     * Register the TargetProviderFactory of a plugin.
+     *
+     * @param plugin the plugin providing `factory`
+     * @param factory builds a TargetProvider from the config of a TargetProviderInstance
+     * @throws Error if `plugin` already registered one, or providers are already instantiated (after `evEventServerReady`)
+     * @pre called from the `onLoad` of `plugin` or from an `evEventServerReady` handler
+     * @post every enabled TargetProviderInstance of `plugin` is built with `factory` during `runApp`
+     */
+    registerTargetFactory(plugin: Plugin, factory: TargetProviderFactory): void {
+        this.providers.registerTargetFactory(plugin, factory)
+    }
+
+    /**
+     * @returns the providers built from enabled SourceProviderInstances
+     * @pre `runApp` has resolved
+     */
+    getActiveSources(): readonly ActiveSource[] {
+        return this.providers.getSources()
+    }
+
+    /**
+     * @returns the providers built from enabled TargetProviderInstances
+     * @pre `runApp` has resolved
+     */
+    getActiveTargets(): readonly ActiveTarget[] {
+        return this.providers.getTargets()
     }
 
     /**
@@ -110,6 +219,7 @@ export class AutoTrack {
      * @returns id of the created Task, or null if `evTaskCreate` was canceled
      * @pre `runApp` has resolved
      * @pre the Course `task.course` and the SourceProviderInstance `task.source` exist
+     * @pre no Task from `task.source` has `task.identifier`
      * @pre handlers keep `id` in the selected fields of the creation arguments
      * @post if the result is not null, a Task created from the final creation arguments is persisted
      * @post if the result is null, no new Task is persisted
@@ -127,7 +237,8 @@ export class AutoTrack {
                 managed: false,
                 type: task.type,
                 courseId: task.course,
-                sourceId: task.source
+                sourceId: task.source,
+                identifier: task.identifier
             }
         }))
         if (ev.isCanceled()) {
@@ -140,15 +251,21 @@ export class AutoTrack {
     }
 
     /**
-     * Update an existing Task.
+     * Map the source specific identifier of a Task to its id.
      *
-     * @param id id of the Task to update
+     * @param source id of the SourceProviderInstance the Task comes from
+     * @param identifier identifier of the Task on `source`
+     * @returns id of the Task from `source` with `identifier`, or null if there is none
      * @pre `runApp` has resolved
-     * @pre a Task with `id` exists
-     * @post the Task with `id` is updated
+     * @post persisted Tasks are unchanged
      */
-    async updateTask(id: string /* TODO */): Promise<void> {
+    async resolveTaskId(source: string, identifier: string): Promise<string | null> {
+        const found = await this.prisma.task.findUnique({
+            where: { sourceId_identifier: { sourceId: source, identifier } },
+            select: { id: true }
+        })
 
+        return found?.id ?? null
     }
 
     /**
@@ -348,13 +465,30 @@ export class AutoTrack {
     }
 
     /**
-     * Run one sync of Tasks from source providers to target providers.
+     * Get the config of a plugin, creating an empty one if it has none.
      *
+     * The result is a plain object, ready to be checked with e.g. `Schema.parse(config)`.
+     *
+     * @param plugin the plugin whose config to get
+     * @returns the persisted config of `plugin`
+     * @throws Error if the persisted config is not a JSON object
      * @pre `runApp` has resolved
-     * @post every enabled TargetProviderInstance has received the current Tasks
+     * @post a config for `plugin` is persisted; if there was none, it is `{}`
      */
-    async sync(): Promise<void> {
+    async getConfig(plugin: Plugin): Promise<Record<string, unknown>> {
+        return getPluginConfig(plugin)
+    }
 
+    /**
+     * Save the config of a plugin, replacing any config it had.
+     *
+     * @param plugin the plugin whose config to save
+     * @param config the new config
+     * @pre `runApp` has resolved
+     * @post the config of `plugin` is `config`
+     */
+    async saveConfig(plugin: Plugin, config: Prisma.InputJsonObject): Promise<void> {
+        await savePluginConfig(plugin, config)
     }
 
     /**
