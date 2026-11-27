@@ -57,12 +57,20 @@ describe("CanvasClient", () => {
         })
     })
 
-    it("lists the term of every course as Canvas names it", async () => {
+    it("lists every course with its term, the shortest name Canvas has for it, and whether it is over", async () => {
         const canvas = fakeCanvas()
         const { client } = withCookies(canvas)
 
-        expect(await client.listCourseTerms()).toEqual(new Map([ [ "101", "2026W1" ], [ "202", "Default Term" ] ]))
-        expect(canvas.state.seen[0]!.query.getAll("include[]")).toEqual([ "term" ])
+        expect(await client.listCourses()).toEqual(new Map([
+            // The course code of the institution, as it is
+            [ "101", { name: "Algorithms and Data Structures", shortName: "ALGO 101 A 2026", term: "2026W1", concluded: false } ],
+            // The user gave this one a nickname in Canvas, which then stands in for the name
+            [ "202", { name: "Calculus II", shortName: "Calc", term: "Default Term", concluded: false } ],
+            [ "404", { name: "Introduction to Logic", shortName: "LOGIC 1", term: "2025W2", concluded: true } ],
+            // Nothing is known of a course the user may no longer open
+            [ "303", { name: null, shortName: null, term: null, concluded: false } ]
+        ]))
+        expect(canvas.state.seen[0]!.query.getAll("include[]")).toEqual([ "term", "concluded" ])
     })
 
     it("leaves out an item it cannot read and says so", async () => {

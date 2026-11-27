@@ -23,7 +23,7 @@ function instance(config: Record<string, unknown>, fields: Partial<SourceProvide
 }
 
 /** The application around a source: saved instances, Courses, and everything that was logged */
-function fakeDeps(canvas: Canvas, instances: SourceProviderInstance[] = [], active: { instance: { id: string }; provider: unknown }[] = []) {
+function fakeDeps(canvas: Canvas, instances: SourceProviderInstance[] = [], active: { instance: { id: string }; provider: unknown }[] = [], known: string[] = []) {
     const saved: Record<string, unknown>[] = []
     const courses: Record<string, unknown>[] = []
     const logged: unknown[] = []
@@ -40,6 +40,7 @@ function fakeDeps(canvas: Canvas, instances: SourceProviderInstance[] = [], acti
         app: {
             getFastify: () => ({ log }),
             getActiveSources: () => active,
+            resolveCourseId: async (_source: string, identifier: string) => known.includes(identifier) ? `id-of-${identifier}` : null,
             addCourse: async (course: Record<string, unknown>) => {
                 courses.push(course)
                 return `id-of-${String(course["identifier"])}`
@@ -84,8 +85,9 @@ describe("CanvasSource", () => {
             [ "quiz:3", "QUIZ", "id-of-course:202", `${ORIGIN}/courses/101/assignments/3` ]
         ])
         expect(courses).toEqual([
-            { name: "Algorithms", term: "2026W1", active: true, source: "source-1", identifier: "course:101" },
-            { name: "Calculus", term: "Default Term", active: true, source: "source-1", identifier: "course:202" }
+            // Full name, term and a suggested short name come from the course list, not from the planner
+            { name: "Algorithms and Data Structures", shortName: "ALGO 101 A 2026", term: "2026W1", active: true, source: "source-1", identifier: "course:101" },
+            { name: "Calculus II", shortName: "Calc", term: "Default Term", active: true, source: "source-1", identifier: "course:202" }
         ])
 
         const planner = canvas.state.seen.find(it => it.path === "/api/v1/planner/items")!
@@ -172,6 +174,26 @@ describe("CanvasSource", () => {
         await pull(new CanvasSource(deps, instance({ instanceUrl: ORIGIN, token: canvas.state.token })))
 
         expect(courses.map(it => [ it["identifier"], it["term"] ])).toEqual([ [ "course:999", null ], [ "group:7", null ], [ "personal", null ] ])
+        // Nor a short name to suggest; the name is what the planner calls them
+        expect(courses.map(it => [ it["name"], "shortName" in it ])).toEqual([ [ "Unlisted", false ], [ "Team 7", false ], [ "Personal", false ] ])
+    })
+
+    it("marks a course it knows as over once Canvas says so, though the planner no longer shows it", async () => {
+        const { deps, courses } = fakeDeps(canvas, [], [], [ "course:404" ])
+
+        await pull(new CanvasSource(deps, instance({ instanceUrl: ORIGIN, token: canvas.state.token })))
+
+        expect(courses.find(it => it["identifier"] === "course:404")).toEqual({
+            name: "Introduction to Logic", shortName: "LOGIC 1", term: "2025W2", active: false, source: "source-1", identifier: "course:404"
+        })
+    })
+
+    it("does not bring in a finished course that never had an item here", async () => {
+        const { deps, courses } = fakeDeps(canvas)
+
+        await pull(new CanvasSource(deps, instance({ instanceUrl: ORIGIN, token: canvas.state.token })))
+
+        expect(courses.map(it => it["identifier"])).toEqual([ "course:101", "course:202" ])
     })
 
     it("yields nothing when the terms cannot be read, rather than Courses that lost theirs", async () => {

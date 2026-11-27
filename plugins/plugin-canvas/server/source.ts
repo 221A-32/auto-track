@@ -2,10 +2,10 @@ import {
     ProviderRejection, SourceAuthExpiredError,
     type AutoTrack, type Plugin, type SourceProvider, type SourceProviderFactory, type SourceProviderInstance, type StudentTask
 } from '@auto-track/server'
-import { CanvasAuthError, CanvasClient, CanvasError } from './client'
+import { CanvasAuthError, CanvasClient, CanvasError, type CanvasCourse } from './client'
 import { CanvasConfig, type CanvasAccount } from './config'
 import { CookieJar } from './cookies'
-import { toTask } from './mapping'
+import { toTask, type CourseRef } from './mapping'
 
 const DAY = 86_400_000
 
@@ -15,7 +15,7 @@ const WINDOW_AFTER = 90 * DAY
 
 /** What a source needs from its surroundings; narrowed down so tests can stand in for it */
 export interface SourceDeps {
-    app: Pick<AutoTrack, "addCourse" | "getProviders" | "getFastify" | "getActiveSources">
+    app: Pick<AutoTrack, "addCourse" | "resolveCourseId" | "getProviders" | "getFastify" | "getActiveSources">
     plugin: Plugin
     /** Stands in for `fetch` in tests */
     fetch?: typeof fetch
@@ -65,7 +65,7 @@ function parseConfig(raw: unknown): CanvasConfig {
  *
  * Every pull first asks Canvas who the credentials belong to, which tells an expired session
  * apart from other failures and catches credentials of another account. Then it reads the
- * whole window, and the term of every course, before yielding anything, so a pull that fails
+ * whole window, and the list of courses, before yielding anything, so a pull that fails
  * halfway changes no Task.
  *
  * With cookies, the session is kept alive on a best effort basis: Canvas renews the session
@@ -104,7 +104,7 @@ export class CanvasSource implements SourceProvider {
 
         let account: CanvasAccount
         let listed: Awaited<ReturnType<CanvasClient["listPlannerItems"]>>
-        let terms: Map<string, string>
+        let listedCourses: Map<string, CanvasCourse>
         try {
             account = await this.client.getSelf()
 
@@ -115,8 +115,8 @@ export class CanvasSource implements SourceProvider {
             }
 
             listed = await this.client.listPlannerItems(new Date(now - WINDOW_BEFORE), new Date(now + WINDOW_AFTER))
-            // The planner names the course of an item but not its term
-            terms = await this.client.listCourseTerms()
+            // The planner names the course of an item, but not its term, its short code or whether it is over
+            listedCourses = await this.client.listCourses()
         } catch (e) {
             if (e instanceof CanvasAuthError) {
                 throw new SourceAuthExpiredError(this.config.token !== undefined
@@ -136,25 +136,26 @@ export class CanvasSource implements SourceProvider {
             log.warn({ unreadable: listed.unreadable }, "Skipped planner items in a form this plugin does not know")
         }
 
-        // One Course per Canvas course, looked up once per pull so a renamed course is renamed here too
+        // A course that is over no longer has items in the planner, so it would stay as it was
+        // last seen. Tell the core about the ones it knows; the others never had an item here.
+        for (const [ id, course ] of listedCourses) {
+            if (course.concluded && await this.deps.app.resolveCourseId(this.instanceId, `course:${id}`) !== null) {
+                await this.reportCourse({ identifier: `course:${id}`, name: course.name ?? `Course ${id}`, canvasCourseId: id }, listedCourses)
+            }
+        }
+
+        // One course per Canvas course, reported once per pull so a renamed course is renamed here too
         const courses = new Map<string, string | null>()
         for (const item of listed.items) {
             const { task, course } = toTask(item, this.config.instanceUrl)
 
             let courseId = courses.get(course.identifier)
             if (courseId === undefined) {
-                courseId = await this.deps.app.addCourse({
-                    name: course.name,
-                    // Kept as Canvas names it: institutions name terms in ways that cannot be told apart reliably
-                    term: course.canvasCourseId === null ? null : terms.get(course.canvasCourseId) ?? null,
-                    active: true,
-                    source: this.instanceId,
-                    identifier: course.identifier
-                })
+                courseId = await this.reportCourse(course, listedCourses)
                 courses.set(course.identifier, courseId)
             }
 
-            // Another plugin refused the Course, and a Task cannot exist without one
+            // Another plugin refused the course, and a Task cannot exist without one
             if (courseId === null) {
                 continue
             }
@@ -162,6 +163,30 @@ export class CanvasSource implements SourceProvider {
             // `source` is filled in by the core with the id of this instance
             yield { ...task, course: courseId, source: "" }
         }
+    }
+
+    /**
+     * Report a course to the core, with what the course list of Canvas tells about it.
+     *
+     * The short name is only a suggestion: Canvas has the nickname the user gave the course,
+     * or else the course code of the institution, which is passed on as it is. How an
+     * institution builds its codes is not this plugin's to know; the user sets the short name.
+     *
+     * @returns id of the course, or null if another plugin refused it
+     */
+    private reportCourse(course: CourseRef, listed: Map<string, CanvasCourse>): Promise<string | null> {
+        // A group, and items outside any course, are not in the course list
+        const canvas = course.canvasCourseId === null ? undefined : listed.get(course.canvasCourseId)
+
+        return this.deps.app.addCourse({
+            name: canvas?.name ?? course.name,
+            ...canvas?.shortName ? { shortName: canvas.shortName } : {},
+            // Kept as Canvas names it: institutions name terms in ways that cannot be told apart reliably
+            term: canvas?.term ?? null,
+            active: !(canvas?.concluded ?? false),
+            source: this.instanceId,
+            identifier: course.identifier
+        })
     }
 
     /** The Canvas account this source reads, or undefined if no request has told yet */

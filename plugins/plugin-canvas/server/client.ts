@@ -24,11 +24,34 @@ const Self = z.object({
 /** The fields of a course this plugin uses; see the Courses API of Canvas */
 const Course = z.object({
     id: Id,
+    /** Full name of the course, or the nickname the user gave it in Canvas if they did */
+    name: z.string().nullish(),
+    /** Full name of the course; only present if the user gave it a nickname */
+    original_name: z.string().nullish(),
+    /** The short code the institution gave the course */
+    course_code: z.string().nullish(),
+    /** Present because the list is requested with `include[]=concluded` */
+    concluded: z.boolean().nullish(),
     /** Present because the list is requested with `include[]=term` */
     term: z.object({
         name: z.string().nullish()
     }).nullish()
 })
+
+/** What Canvas tells about a course beyond what a planner item carries */
+export interface CanvasCourse {
+    /** Full name of the course, or null if Canvas does not tell */
+    name: string | null
+    /**
+     * The shortest name Canvas has for the course: the nickname the user gave it in Canvas,
+     * otherwise the course code of the institution, as it is. Null if there is neither.
+     */
+    shortName: string | null
+    /** Name of the term as Canvas gives it, or null if it names none */
+    term: string | null
+    /** Whether the course is over */
+    concluded: boolean
+}
 
 /** The fields of a planner item this plugin uses; see the Planner API of Canvas */
 export const PlannerItem = z.object({
@@ -166,27 +189,37 @@ export class CanvasClient {
     }
 
     /**
-     * List the name of the term of every course of the user, as Canvas names it.
+     * List every course of the user, including concluded ones, with what the planner does not tell.
      *
-     * @returns Canvas course id -> term name; a course whose term Canvas does not name is left out
+     * @returns Canvas course id -> the course
      * @throws CanvasAuthError if Canvas does not accept the credentials
      * @throws CanvasError if any page fails; a partial list is never returned
      */
-    async listCourseTerms(): Promise<Map<string, string>> {
+    async listCourses(): Promise<Map<string, CanvasCourse>> {
         const first = new URL(`${this.origin}/api/v1/courses`)
         first.searchParams.append("include[]", "term")
+        first.searchParams.append("include[]", "concluded")
         first.searchParams.set("per_page", String(PAGE_SIZE))
 
-        const terms = new Map<string, string>()
+        const courses = new Map<string, CanvasCourse>()
         for (const raw of await this.list(first)) {
             // Canvas lists a course the user may no longer open as little more than an id
             const course = Course.safeParse(raw)
-            if (course.success && course.data.term?.name) {
-                terms.set(course.data.id, course.data.term.name)
+            if (!course.success) {
+                continue
             }
+
+            const { id, name, original_name: fullName, course_code: code, concluded, term } = course.data
+            courses.set(id, {
+                name: (fullName ?? name)?.trim() || null,
+                // With a nickname set, `name` is the nickname and `original_name` the real name
+                shortName: (fullName ? name : code)?.trim() || null,
+                term: term?.name?.trim() || null,
+                concluded: concluded === true
+            })
         }
 
-        return terms
+        return courses
     }
 
     /** Reads a list from its first page to its last, following the pages Canvas links to */

@@ -43,8 +43,9 @@ export function fakeCanvas(options: { items?: unknown[]; pageSize?: number; user
         items: options.items ?? [ plannerItem(1), plannerItem(2), plannerItem(3) ],
         /** What `GET /api/v1/courses` lists; the last one is a course the user may no longer open */
         courses: [
-            { id: "101", name: "Algorithms", term: { id: "7", name: "2026W1", start_at: "2026-09-01T07:00:00Z", end_at: null } },
-            { id: "202", name: "Calculus", term: { id: "1", name: "Default Term", start_at: null, end_at: null } },
+            { id: "101", name: "Algorithms and Data Structures", course_code: "ALGO 101 A 2026", concluded: false, term: { id: "7", name: "2026W1", start_at: "2026-09-01T07:00:00Z", end_at: null } },
+            { id: "202", name: "Calc", original_name: "Calculus II", course_code: "MATH-2 B 2026", concluded: false, term: { id: "1", name: "Default Term", start_at: null, end_at: null } },
+            { id: "404", name: "Introduction to Logic", course_code: "LOGIC 1", concluded: true, term: { id: "6", name: "2025W2" } },
             { id: "303", access_restricted_by_date: true }
         ] as unknown[],
         /** Answers the course list with this status instead */
