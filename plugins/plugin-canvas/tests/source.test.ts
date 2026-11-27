@@ -93,6 +93,8 @@ describe("CanvasSource", () => {
         const planner = canvas.state.seen.find(it => it.path === "/api/v1/planner/items")!
         expect(planner.query.get("start_date")).toBe("2026-11-20T12:00:00.000Z")
         expect(planner.query.get("end_date")).toBe("2027-02-25T12:00:00.000Z")
+        // The same span is what it tells the core it reads
+        expect(source.pullWindow()).toEqual({ from: new Date("2026-11-20T12:00:00.000Z"), to: new Date("2027-02-25T12:00:00.000Z") })
     })
 
     it("saves the renewed session and the account, so the next pull and a restart still work", async () => {

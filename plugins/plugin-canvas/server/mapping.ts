@@ -113,6 +113,8 @@ export function toTask(item: PlannerItem, origin: string): MappedItem {
             due: dueOf(item),
             done: isDone(item),
             type: TYPES[item.plannable_type] ?? "OTHER",
+            // The core only knows a few kinds; what Canvas calls it is kept for rules to tell the rest apart
+            sourceType: item.plannable_type,
             // Ids are only unique per type: an assignment and a quiz can share one
             identifier: `${item.plannable_type}:${item.plannable_id}`
         },

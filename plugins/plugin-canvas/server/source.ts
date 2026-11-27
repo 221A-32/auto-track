@@ -98,8 +98,14 @@ export class CanvasSource implements SourceProvider {
         this.jar = jar
     }
 
-    async* pullStreaming(): AsyncGenerator<StudentTask> {
+    /** The time span of the planner a pull reads; an item due outside it is not in the pull, whether it still exists or not */
+    pullWindow(): { from: Date; to: Date } {
         const now = (this.deps.now ?? Date.now)()
+        return { from: new Date(now - WINDOW_BEFORE), to: new Date(now + WINDOW_AFTER) }
+    }
+
+    async* pullStreaming(): AsyncGenerator<StudentTask> {
+        const window = this.pullWindow()
         const log = this.deps.app.getFastify().log.child({ plugin: this.deps.plugin.name, source: this.instanceId })
 
         let account: CanvasAccount
@@ -114,7 +120,7 @@ export class CanvasSource implements SourceProvider {
                 )
             }
 
-            listed = await this.client.listPlannerItems(new Date(now - WINDOW_BEFORE), new Date(now + WINDOW_AFTER))
+            listed = await this.client.listPlannerItems(window.from, window.to)
             // The planner names the course of an item, but not its term, its short code or whether it is over
             listedCourses = await this.client.listCourses()
         } catch (e) {

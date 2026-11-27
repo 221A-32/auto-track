@@ -31,6 +31,7 @@ describe("toTask", () => {
                 due: Date.parse("2026-12-01T07:59:59Z"),
                 done: false,
                 type: "ASSIGNMENT",
+                sourceType: "assignment",
                 identifier: "assignment:42"
             },
             course: { identifier: "course:101", name: "Algorithms", canvasCourseId: "101" }
@@ -42,6 +43,8 @@ describe("toTask", () => {
 
         expect([ "assignment", "sub_assignment", "quiz", "announcement", "discussion_topic", "wiki_page", "something_new" ].map(type))
             .toEqual([ "ASSIGNMENT", "ASSIGNMENT", "QUIZ", "ANNOUNCEMENT", "OTHER", "OTHER", "OTHER" ])
+        // What Canvas calls it is kept, so the ones filed under OTHER can still be told apart
+        expect(toTask(item({ plannable_type: "discussion_topic" }), ORIGIN).task.sourceType).toBe("discussion_topic")
     })
 
     it("keeps an assignment and a quiz with the same id apart", () => {
