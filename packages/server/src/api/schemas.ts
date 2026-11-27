@@ -155,12 +155,15 @@ export const taskSchema = {
         },
         identifier: { type: "string", description: "Identifier of the Task on its source." },
         course: {
+            description: "The course the Task belongs to.",
             type: "object",
             additionalProperties: false,
-            required: [ "id", "name" ],
+            required: [ "id", "shortName", "name", "term" ],
             properties: {
-                id: { type: "string" },
-                name: { type: "string" }
+                id: { type: "string", description: "Id of the course, as in `GET /courses`." },
+                shortName: { ...nullableString, description: "Short name of the course, or null if it has none." },
+                name: { type: "string", description: "Full name of the course on the source of the Task." },
+                term: { ...nullableString, description: "Name of the term as the source gives it, or null if that is not known." }
             }
         },
         lastSyncedAt: { ...timestamp, description: "When the Task was last fetched from its source." },
@@ -180,14 +183,56 @@ export const taskQuerySchema = {
 } as const
 
 export const courseSchema = {
+    description: "A course as the user sees it. One or more sources each report it as a course of their own.",
     type: "object",
     additionalProperties: false,
-    required: [ "id", "name", "active", "term" ],
+    required: [ "id", "shortName", "archived", "sources" ],
     properties: {
         id: { type: "string" },
-        name: { type: "string" },
-        active: { type: "boolean" },
-        term: { ...nullableString, description: "Name of the term it belongs to, as its source gives it, or null if that is not known." }
+        shortName: {
+            ...nullableString,
+            description: "Short name that targets build categories and titles from. Null until the user sets one or a source suggests one."
+        },
+        archived: { type: "boolean", description: "Whether the user put the course away. A new course of a source is never added to an archived one." },
+        sources: {
+            description: "The course as each source reports it; never empty.",
+            type: "array",
+            items: {
+                type: "object",
+                additionalProperties: false,
+                required: [ "id", "sourceId", "name", "term", "active" ],
+                properties: {
+                    id: { type: "string" },
+                    sourceId: { ...nullableString, description: "Id of the source, or null once that source is removed." },
+                    name: { type: "string", description: "Full name of the course on the source." },
+                    term: { ...nullableString, description: "Name of the term as the source gives it, or null if that is not known." },
+                    active: { type: "boolean", description: "Whether the course is still running on the source." }
+                }
+            }
+        }
+    }
+} as const
+
+export const courseUpdateSchema = {
+    type: "object",
+    additionalProperties: false,
+    minProperties: 1,
+    properties: {
+        shortName: { type: [ "string", "null" ], maxLength: 100 },
+        archived: { type: "boolean" }
+    }
+} as const
+
+export const sourceCourseMoveSchema = {
+    type: "object",
+    additionalProperties: false,
+    required: [ "courseId" ],
+    properties: {
+        courseId: {
+            type: [ "string", "null" ],
+            minLength: 1,
+            description: "Id of the course to move it into, or null to give it a new course of its own."
+        }
     }
 } as const
 

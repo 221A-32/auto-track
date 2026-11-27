@@ -30,7 +30,7 @@ export type TaskMinAggregateOutputType = {
   updatedAt: Date | null
   lastSyncedAt: Date | null
   createdBy: string | null
-  courseId: string | null
+  sourceCourseId: string | null
   title: string | null
   brief: string | null
   link: string | null
@@ -48,7 +48,7 @@ export type TaskMaxAggregateOutputType = {
   updatedAt: Date | null
   lastSyncedAt: Date | null
   createdBy: string | null
-  courseId: string | null
+  sourceCourseId: string | null
   title: string | null
   brief: string | null
   link: string | null
@@ -66,7 +66,7 @@ export type TaskCountAggregateOutputType = {
   updatedAt: number
   lastSyncedAt: number
   createdBy: number
-  courseId: number
+  sourceCourseId: number
   title: number
   brief: number
   link: number
@@ -86,7 +86,7 @@ export type TaskMinAggregateInputType = {
   updatedAt?: true
   lastSyncedAt?: true
   createdBy?: true
-  courseId?: true
+  sourceCourseId?: true
   title?: true
   brief?: true
   link?: true
@@ -104,7 +104,7 @@ export type TaskMaxAggregateInputType = {
   updatedAt?: true
   lastSyncedAt?: true
   createdBy?: true
-  courseId?: true
+  sourceCourseId?: true
   title?: true
   brief?: true
   link?: true
@@ -122,7 +122,7 @@ export type TaskCountAggregateInputType = {
   updatedAt?: true
   lastSyncedAt?: true
   createdBy?: true
-  courseId?: true
+  sourceCourseId?: true
   title?: true
   brief?: true
   link?: true
@@ -213,7 +213,7 @@ export type TaskGroupByOutputType = {
   updatedAt: Date
   lastSyncedAt: Date
   createdBy: string
-  courseId: string
+  sourceCourseId: string
   title: string
   brief: string
   link: string
@@ -252,7 +252,7 @@ export type TaskWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"Task"> | Date | string
   lastSyncedAt?: Prisma.DateTimeFilter<"Task"> | Date | string
   createdBy?: Prisma.StringFilter<"Task"> | string
-  courseId?: Prisma.StringFilter<"Task"> | string
+  sourceCourseId?: Prisma.StringFilter<"Task"> | string
   title?: Prisma.StringFilter<"Task"> | string
   brief?: Prisma.StringFilter<"Task"> | string
   link?: Prisma.StringFilter<"Task"> | string
@@ -262,7 +262,7 @@ export type TaskWhereInput = {
   type?: Prisma.EnumTaskTypeFilter<"Task"> | $Enums.TaskType
   sourceId?: Prisma.StringNullableFilter<"Task"> | string | null
   identifier?: Prisma.StringFilter<"Task"> | string
-  course?: Prisma.XOR<Prisma.CourseScalarRelationFilter, Prisma.CourseWhereInput>
+  sourceCourse?: Prisma.XOR<Prisma.SourceCourseScalarRelationFilter, Prisma.SourceCourseWhereInput>
   source?: Prisma.XOR<Prisma.SourceProviderInstanceNullableScalarRelationFilter, Prisma.SourceProviderInstanceWhereInput> | null
 }
 
@@ -272,7 +272,7 @@ export type TaskOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   lastSyncedAt?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
-  courseId?: Prisma.SortOrder
+  sourceCourseId?: Prisma.SortOrder
   title?: Prisma.SortOrder
   brief?: Prisma.SortOrder
   link?: Prisma.SortOrder
@@ -282,7 +282,7 @@ export type TaskOrderByWithRelationInput = {
   type?: Prisma.SortOrder
   sourceId?: Prisma.SortOrderInput | Prisma.SortOrder
   identifier?: Prisma.SortOrder
-  course?: Prisma.CourseOrderByWithRelationInput
+  sourceCourse?: Prisma.SourceCourseOrderByWithRelationInput
   source?: Prisma.SourceProviderInstanceOrderByWithRelationInput
 }
 
@@ -296,7 +296,7 @@ export type TaskWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"Task"> | Date | string
   lastSyncedAt?: Prisma.DateTimeFilter<"Task"> | Date | string
   createdBy?: Prisma.StringFilter<"Task"> | string
-  courseId?: Prisma.StringFilter<"Task"> | string
+  sourceCourseId?: Prisma.StringFilter<"Task"> | string
   title?: Prisma.StringFilter<"Task"> | string
   brief?: Prisma.StringFilter<"Task"> | string
   link?: Prisma.StringFilter<"Task"> | string
@@ -306,7 +306,7 @@ export type TaskWhereUniqueInput = Prisma.AtLeast<{
   type?: Prisma.EnumTaskTypeFilter<"Task"> | $Enums.TaskType
   sourceId?: Prisma.StringNullableFilter<"Task"> | string | null
   identifier?: Prisma.StringFilter<"Task"> | string
-  course?: Prisma.XOR<Prisma.CourseScalarRelationFilter, Prisma.CourseWhereInput>
+  sourceCourse?: Prisma.XOR<Prisma.SourceCourseScalarRelationFilter, Prisma.SourceCourseWhereInput>
   source?: Prisma.XOR<Prisma.SourceProviderInstanceNullableScalarRelationFilter, Prisma.SourceProviderInstanceWhereInput> | null
 }, "id" | "sourceId_identifier">
 
@@ -316,7 +316,7 @@ export type TaskOrderByWithAggregationInput = {
   updatedAt?: Prisma.SortOrder
   lastSyncedAt?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
-  courseId?: Prisma.SortOrder
+  sourceCourseId?: Prisma.SortOrder
   title?: Prisma.SortOrder
   brief?: Prisma.SortOrder
   link?: Prisma.SortOrder
@@ -340,7 +340,7 @@ export type TaskScalarWhereWithAggregatesInput = {
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Task"> | Date | string
   lastSyncedAt?: Prisma.DateTimeWithAggregatesFilter<"Task"> | Date | string
   createdBy?: Prisma.StringWithAggregatesFilter<"Task"> | string
-  courseId?: Prisma.StringWithAggregatesFilter<"Task"> | string
+  sourceCourseId?: Prisma.StringWithAggregatesFilter<"Task"> | string
   title?: Prisma.StringWithAggregatesFilter<"Task"> | string
   brief?: Prisma.StringWithAggregatesFilter<"Task"> | string
   link?: Prisma.StringWithAggregatesFilter<"Task"> | string
@@ -366,7 +366,7 @@ export type TaskCreateInput = {
   managed: boolean
   type: $Enums.TaskType
   identifier: string
-  course: Prisma.CourseCreateNestedOneWithoutTasksInput
+  sourceCourse: Prisma.SourceCourseCreateNestedOneWithoutTasksInput
   source?: Prisma.SourceProviderInstanceCreateNestedOneWithoutTasksInput
 }
 
@@ -376,7 +376,7 @@ export type TaskUncheckedCreateInput = {
   updatedAt?: Date | string
   lastSyncedAt: Date | string
   createdBy: string
-  courseId: string
+  sourceCourseId: string
   title: string
   brief: string
   link: string
@@ -402,7 +402,7 @@ export type TaskUpdateInput = {
   managed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumTaskTypeFieldUpdateOperationsInput | $Enums.TaskType
   identifier?: Prisma.StringFieldUpdateOperationsInput | string
-  course?: Prisma.CourseUpdateOneRequiredWithoutTasksNestedInput
+  sourceCourse?: Prisma.SourceCourseUpdateOneRequiredWithoutTasksNestedInput
   source?: Prisma.SourceProviderInstanceUpdateOneWithoutTasksNestedInput
 }
 
@@ -412,7 +412,7 @@ export type TaskUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lastSyncedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
-  courseId?: Prisma.StringFieldUpdateOperationsInput | string
+  sourceCourseId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   brief?: Prisma.StringFieldUpdateOperationsInput | string
   link?: Prisma.StringFieldUpdateOperationsInput | string
@@ -430,7 +430,7 @@ export type TaskCreateManyInput = {
   updatedAt?: Date | string
   lastSyncedAt: Date | string
   createdBy: string
-  courseId: string
+  sourceCourseId: string
   title: string
   brief: string
   link: string
@@ -464,7 +464,7 @@ export type TaskUncheckedUpdateManyInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lastSyncedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
-  courseId?: Prisma.StringFieldUpdateOperationsInput | string
+  sourceCourseId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   brief?: Prisma.StringFieldUpdateOperationsInput | string
   link?: Prisma.StringFieldUpdateOperationsInput | string
@@ -497,7 +497,7 @@ export type TaskCountOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
   lastSyncedAt?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
-  courseId?: Prisma.SortOrder
+  sourceCourseId?: Prisma.SortOrder
   title?: Prisma.SortOrder
   brief?: Prisma.SortOrder
   link?: Prisma.SortOrder
@@ -515,7 +515,7 @@ export type TaskMaxOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
   lastSyncedAt?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
-  courseId?: Prisma.SortOrder
+  sourceCourseId?: Prisma.SortOrder
   title?: Prisma.SortOrder
   brief?: Prisma.SortOrder
   link?: Prisma.SortOrder
@@ -533,7 +533,7 @@ export type TaskMinOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
   lastSyncedAt?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
-  courseId?: Prisma.SortOrder
+  sourceCourseId?: Prisma.SortOrder
   title?: Prisma.SortOrder
   brief?: Prisma.SortOrder
   link?: Prisma.SortOrder
@@ -545,45 +545,45 @@ export type TaskMinOrderByAggregateInput = {
   identifier?: Prisma.SortOrder
 }
 
-export type TaskCreateNestedManyWithoutCourseInput = {
-  create?: Prisma.XOR<Prisma.TaskCreateWithoutCourseInput, Prisma.TaskUncheckedCreateWithoutCourseInput> | Prisma.TaskCreateWithoutCourseInput[] | Prisma.TaskUncheckedCreateWithoutCourseInput[]
-  connectOrCreate?: Prisma.TaskCreateOrConnectWithoutCourseInput | Prisma.TaskCreateOrConnectWithoutCourseInput[]
-  createMany?: Prisma.TaskCreateManyCourseInputEnvelope
+export type TaskCreateNestedManyWithoutSourceCourseInput = {
+  create?: Prisma.XOR<Prisma.TaskCreateWithoutSourceCourseInput, Prisma.TaskUncheckedCreateWithoutSourceCourseInput> | Prisma.TaskCreateWithoutSourceCourseInput[] | Prisma.TaskUncheckedCreateWithoutSourceCourseInput[]
+  connectOrCreate?: Prisma.TaskCreateOrConnectWithoutSourceCourseInput | Prisma.TaskCreateOrConnectWithoutSourceCourseInput[]
+  createMany?: Prisma.TaskCreateManySourceCourseInputEnvelope
   connect?: Prisma.TaskWhereUniqueInput | Prisma.TaskWhereUniqueInput[]
 }
 
-export type TaskUncheckedCreateNestedManyWithoutCourseInput = {
-  create?: Prisma.XOR<Prisma.TaskCreateWithoutCourseInput, Prisma.TaskUncheckedCreateWithoutCourseInput> | Prisma.TaskCreateWithoutCourseInput[] | Prisma.TaskUncheckedCreateWithoutCourseInput[]
-  connectOrCreate?: Prisma.TaskCreateOrConnectWithoutCourseInput | Prisma.TaskCreateOrConnectWithoutCourseInput[]
-  createMany?: Prisma.TaskCreateManyCourseInputEnvelope
+export type TaskUncheckedCreateNestedManyWithoutSourceCourseInput = {
+  create?: Prisma.XOR<Prisma.TaskCreateWithoutSourceCourseInput, Prisma.TaskUncheckedCreateWithoutSourceCourseInput> | Prisma.TaskCreateWithoutSourceCourseInput[] | Prisma.TaskUncheckedCreateWithoutSourceCourseInput[]
+  connectOrCreate?: Prisma.TaskCreateOrConnectWithoutSourceCourseInput | Prisma.TaskCreateOrConnectWithoutSourceCourseInput[]
+  createMany?: Prisma.TaskCreateManySourceCourseInputEnvelope
   connect?: Prisma.TaskWhereUniqueInput | Prisma.TaskWhereUniqueInput[]
 }
 
-export type TaskUpdateManyWithoutCourseNestedInput = {
-  create?: Prisma.XOR<Prisma.TaskCreateWithoutCourseInput, Prisma.TaskUncheckedCreateWithoutCourseInput> | Prisma.TaskCreateWithoutCourseInput[] | Prisma.TaskUncheckedCreateWithoutCourseInput[]
-  connectOrCreate?: Prisma.TaskCreateOrConnectWithoutCourseInput | Prisma.TaskCreateOrConnectWithoutCourseInput[]
-  upsert?: Prisma.TaskUpsertWithWhereUniqueWithoutCourseInput | Prisma.TaskUpsertWithWhereUniqueWithoutCourseInput[]
-  createMany?: Prisma.TaskCreateManyCourseInputEnvelope
+export type TaskUpdateManyWithoutSourceCourseNestedInput = {
+  create?: Prisma.XOR<Prisma.TaskCreateWithoutSourceCourseInput, Prisma.TaskUncheckedCreateWithoutSourceCourseInput> | Prisma.TaskCreateWithoutSourceCourseInput[] | Prisma.TaskUncheckedCreateWithoutSourceCourseInput[]
+  connectOrCreate?: Prisma.TaskCreateOrConnectWithoutSourceCourseInput | Prisma.TaskCreateOrConnectWithoutSourceCourseInput[]
+  upsert?: Prisma.TaskUpsertWithWhereUniqueWithoutSourceCourseInput | Prisma.TaskUpsertWithWhereUniqueWithoutSourceCourseInput[]
+  createMany?: Prisma.TaskCreateManySourceCourseInputEnvelope
   set?: Prisma.TaskWhereUniqueInput | Prisma.TaskWhereUniqueInput[]
   disconnect?: Prisma.TaskWhereUniqueInput | Prisma.TaskWhereUniqueInput[]
   delete?: Prisma.TaskWhereUniqueInput | Prisma.TaskWhereUniqueInput[]
   connect?: Prisma.TaskWhereUniqueInput | Prisma.TaskWhereUniqueInput[]
-  update?: Prisma.TaskUpdateWithWhereUniqueWithoutCourseInput | Prisma.TaskUpdateWithWhereUniqueWithoutCourseInput[]
-  updateMany?: Prisma.TaskUpdateManyWithWhereWithoutCourseInput | Prisma.TaskUpdateManyWithWhereWithoutCourseInput[]
+  update?: Prisma.TaskUpdateWithWhereUniqueWithoutSourceCourseInput | Prisma.TaskUpdateWithWhereUniqueWithoutSourceCourseInput[]
+  updateMany?: Prisma.TaskUpdateManyWithWhereWithoutSourceCourseInput | Prisma.TaskUpdateManyWithWhereWithoutSourceCourseInput[]
   deleteMany?: Prisma.TaskScalarWhereInput | Prisma.TaskScalarWhereInput[]
 }
 
-export type TaskUncheckedUpdateManyWithoutCourseNestedInput = {
-  create?: Prisma.XOR<Prisma.TaskCreateWithoutCourseInput, Prisma.TaskUncheckedCreateWithoutCourseInput> | Prisma.TaskCreateWithoutCourseInput[] | Prisma.TaskUncheckedCreateWithoutCourseInput[]
-  connectOrCreate?: Prisma.TaskCreateOrConnectWithoutCourseInput | Prisma.TaskCreateOrConnectWithoutCourseInput[]
-  upsert?: Prisma.TaskUpsertWithWhereUniqueWithoutCourseInput | Prisma.TaskUpsertWithWhereUniqueWithoutCourseInput[]
-  createMany?: Prisma.TaskCreateManyCourseInputEnvelope
+export type TaskUncheckedUpdateManyWithoutSourceCourseNestedInput = {
+  create?: Prisma.XOR<Prisma.TaskCreateWithoutSourceCourseInput, Prisma.TaskUncheckedCreateWithoutSourceCourseInput> | Prisma.TaskCreateWithoutSourceCourseInput[] | Prisma.TaskUncheckedCreateWithoutSourceCourseInput[]
+  connectOrCreate?: Prisma.TaskCreateOrConnectWithoutSourceCourseInput | Prisma.TaskCreateOrConnectWithoutSourceCourseInput[]
+  upsert?: Prisma.TaskUpsertWithWhereUniqueWithoutSourceCourseInput | Prisma.TaskUpsertWithWhereUniqueWithoutSourceCourseInput[]
+  createMany?: Prisma.TaskCreateManySourceCourseInputEnvelope
   set?: Prisma.TaskWhereUniqueInput | Prisma.TaskWhereUniqueInput[]
   disconnect?: Prisma.TaskWhereUniqueInput | Prisma.TaskWhereUniqueInput[]
   delete?: Prisma.TaskWhereUniqueInput | Prisma.TaskWhereUniqueInput[]
   connect?: Prisma.TaskWhereUniqueInput | Prisma.TaskWhereUniqueInput[]
-  update?: Prisma.TaskUpdateWithWhereUniqueWithoutCourseInput | Prisma.TaskUpdateWithWhereUniqueWithoutCourseInput[]
-  updateMany?: Prisma.TaskUpdateManyWithWhereWithoutCourseInput | Prisma.TaskUpdateManyWithWhereWithoutCourseInput[]
+  update?: Prisma.TaskUpdateWithWhereUniqueWithoutSourceCourseInput | Prisma.TaskUpdateWithWhereUniqueWithoutSourceCourseInput[]
+  updateMany?: Prisma.TaskUpdateManyWithWhereWithoutSourceCourseInput | Prisma.TaskUpdateManyWithWhereWithoutSourceCourseInput[]
   deleteMany?: Prisma.TaskScalarWhereInput | Prisma.TaskScalarWhereInput[]
 }
 
@@ -633,7 +633,7 @@ export type EnumTaskTypeFieldUpdateOperationsInput = {
   set?: $Enums.TaskType
 }
 
-export type TaskCreateWithoutCourseInput = {
+export type TaskCreateWithoutSourceCourseInput = {
   id?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -650,7 +650,7 @@ export type TaskCreateWithoutCourseInput = {
   source?: Prisma.SourceProviderInstanceCreateNestedOneWithoutTasksInput
 }
 
-export type TaskUncheckedCreateWithoutCourseInput = {
+export type TaskUncheckedCreateWithoutSourceCourseInput = {
   id?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -667,30 +667,30 @@ export type TaskUncheckedCreateWithoutCourseInput = {
   identifier: string
 }
 
-export type TaskCreateOrConnectWithoutCourseInput = {
+export type TaskCreateOrConnectWithoutSourceCourseInput = {
   where: Prisma.TaskWhereUniqueInput
-  create: Prisma.XOR<Prisma.TaskCreateWithoutCourseInput, Prisma.TaskUncheckedCreateWithoutCourseInput>
+  create: Prisma.XOR<Prisma.TaskCreateWithoutSourceCourseInput, Prisma.TaskUncheckedCreateWithoutSourceCourseInput>
 }
 
-export type TaskCreateManyCourseInputEnvelope = {
-  data: Prisma.TaskCreateManyCourseInput | Prisma.TaskCreateManyCourseInput[]
+export type TaskCreateManySourceCourseInputEnvelope = {
+  data: Prisma.TaskCreateManySourceCourseInput | Prisma.TaskCreateManySourceCourseInput[]
   skipDuplicates?: boolean
 }
 
-export type TaskUpsertWithWhereUniqueWithoutCourseInput = {
+export type TaskUpsertWithWhereUniqueWithoutSourceCourseInput = {
   where: Prisma.TaskWhereUniqueInput
-  update: Prisma.XOR<Prisma.TaskUpdateWithoutCourseInput, Prisma.TaskUncheckedUpdateWithoutCourseInput>
-  create: Prisma.XOR<Prisma.TaskCreateWithoutCourseInput, Prisma.TaskUncheckedCreateWithoutCourseInput>
+  update: Prisma.XOR<Prisma.TaskUpdateWithoutSourceCourseInput, Prisma.TaskUncheckedUpdateWithoutSourceCourseInput>
+  create: Prisma.XOR<Prisma.TaskCreateWithoutSourceCourseInput, Prisma.TaskUncheckedCreateWithoutSourceCourseInput>
 }
 
-export type TaskUpdateWithWhereUniqueWithoutCourseInput = {
+export type TaskUpdateWithWhereUniqueWithoutSourceCourseInput = {
   where: Prisma.TaskWhereUniqueInput
-  data: Prisma.XOR<Prisma.TaskUpdateWithoutCourseInput, Prisma.TaskUncheckedUpdateWithoutCourseInput>
+  data: Prisma.XOR<Prisma.TaskUpdateWithoutSourceCourseInput, Prisma.TaskUncheckedUpdateWithoutSourceCourseInput>
 }
 
-export type TaskUpdateManyWithWhereWithoutCourseInput = {
+export type TaskUpdateManyWithWhereWithoutSourceCourseInput = {
   where: Prisma.TaskScalarWhereInput
-  data: Prisma.XOR<Prisma.TaskUpdateManyMutationInput, Prisma.TaskUncheckedUpdateManyWithoutCourseInput>
+  data: Prisma.XOR<Prisma.TaskUpdateManyMutationInput, Prisma.TaskUncheckedUpdateManyWithoutSourceCourseInput>
 }
 
 export type TaskScalarWhereInput = {
@@ -702,7 +702,7 @@ export type TaskScalarWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"Task"> | Date | string
   lastSyncedAt?: Prisma.DateTimeFilter<"Task"> | Date | string
   createdBy?: Prisma.StringFilter<"Task"> | string
-  courseId?: Prisma.StringFilter<"Task"> | string
+  sourceCourseId?: Prisma.StringFilter<"Task"> | string
   title?: Prisma.StringFilter<"Task"> | string
   brief?: Prisma.StringFilter<"Task"> | string
   link?: Prisma.StringFilter<"Task"> | string
@@ -728,7 +728,7 @@ export type TaskCreateWithoutSourceInput = {
   managed: boolean
   type: $Enums.TaskType
   identifier: string
-  course: Prisma.CourseCreateNestedOneWithoutTasksInput
+  sourceCourse: Prisma.SourceCourseCreateNestedOneWithoutTasksInput
 }
 
 export type TaskUncheckedCreateWithoutSourceInput = {
@@ -737,7 +737,7 @@ export type TaskUncheckedCreateWithoutSourceInput = {
   updatedAt?: Date | string
   lastSyncedAt: Date | string
   createdBy: string
-  courseId: string
+  sourceCourseId: string
   title: string
   brief: string
   link: string
@@ -774,7 +774,7 @@ export type TaskUpdateManyWithWhereWithoutSourceInput = {
   data: Prisma.XOR<Prisma.TaskUpdateManyMutationInput, Prisma.TaskUncheckedUpdateManyWithoutSourceInput>
 }
 
-export type TaskCreateManyCourseInput = {
+export type TaskCreateManySourceCourseInput = {
   id?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -791,7 +791,7 @@ export type TaskCreateManyCourseInput = {
   identifier: string
 }
 
-export type TaskUpdateWithoutCourseInput = {
+export type TaskUpdateWithoutSourceCourseInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -808,7 +808,7 @@ export type TaskUpdateWithoutCourseInput = {
   source?: Prisma.SourceProviderInstanceUpdateOneWithoutTasksNestedInput
 }
 
-export type TaskUncheckedUpdateWithoutCourseInput = {
+export type TaskUncheckedUpdateWithoutSourceCourseInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -825,7 +825,7 @@ export type TaskUncheckedUpdateWithoutCourseInput = {
   identifier?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
-export type TaskUncheckedUpdateManyWithoutCourseInput = {
+export type TaskUncheckedUpdateManyWithoutSourceCourseInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -848,7 +848,7 @@ export type TaskCreateManySourceInput = {
   updatedAt?: Date | string
   lastSyncedAt: Date | string
   createdBy: string
-  courseId: string
+  sourceCourseId: string
   title: string
   brief: string
   link: string
@@ -873,7 +873,7 @@ export type TaskUpdateWithoutSourceInput = {
   managed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   type?: Prisma.EnumTaskTypeFieldUpdateOperationsInput | $Enums.TaskType
   identifier?: Prisma.StringFieldUpdateOperationsInput | string
-  course?: Prisma.CourseUpdateOneRequiredWithoutTasksNestedInput
+  sourceCourse?: Prisma.SourceCourseUpdateOneRequiredWithoutTasksNestedInput
 }
 
 export type TaskUncheckedUpdateWithoutSourceInput = {
@@ -882,7 +882,7 @@ export type TaskUncheckedUpdateWithoutSourceInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lastSyncedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
-  courseId?: Prisma.StringFieldUpdateOperationsInput | string
+  sourceCourseId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   brief?: Prisma.StringFieldUpdateOperationsInput | string
   link?: Prisma.StringFieldUpdateOperationsInput | string
@@ -899,7 +899,7 @@ export type TaskUncheckedUpdateManyWithoutSourceInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lastSyncedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
-  courseId?: Prisma.StringFieldUpdateOperationsInput | string
+  sourceCourseId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   brief?: Prisma.StringFieldUpdateOperationsInput | string
   link?: Prisma.StringFieldUpdateOperationsInput | string
@@ -918,7 +918,7 @@ export type TaskSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   updatedAt?: boolean
   lastSyncedAt?: boolean
   createdBy?: boolean
-  courseId?: boolean
+  sourceCourseId?: boolean
   title?: boolean
   brief?: boolean
   link?: boolean
@@ -928,7 +928,7 @@ export type TaskSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   type?: boolean
   sourceId?: boolean
   identifier?: boolean
-  course?: boolean | Prisma.CourseDefaultArgs<ExtArgs>
+  sourceCourse?: boolean | Prisma.SourceCourseDefaultArgs<ExtArgs>
   source?: boolean | Prisma.Task$sourceArgs<ExtArgs>
 }, ExtArgs["result"]["task"]>
 
@@ -938,7 +938,7 @@ export type TaskSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   updatedAt?: boolean
   lastSyncedAt?: boolean
   createdBy?: boolean
-  courseId?: boolean
+  sourceCourseId?: boolean
   title?: boolean
   brief?: boolean
   link?: boolean
@@ -948,7 +948,7 @@ export type TaskSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   type?: boolean
   sourceId?: boolean
   identifier?: boolean
-  course?: boolean | Prisma.CourseDefaultArgs<ExtArgs>
+  sourceCourse?: boolean | Prisma.SourceCourseDefaultArgs<ExtArgs>
   source?: boolean | Prisma.Task$sourceArgs<ExtArgs>
 }, ExtArgs["result"]["task"]>
 
@@ -958,7 +958,7 @@ export type TaskSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   updatedAt?: boolean
   lastSyncedAt?: boolean
   createdBy?: boolean
-  courseId?: boolean
+  sourceCourseId?: boolean
   title?: boolean
   brief?: boolean
   link?: boolean
@@ -968,7 +968,7 @@ export type TaskSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   type?: boolean
   sourceId?: boolean
   identifier?: boolean
-  course?: boolean | Prisma.CourseDefaultArgs<ExtArgs>
+  sourceCourse?: boolean | Prisma.SourceCourseDefaultArgs<ExtArgs>
   source?: boolean | Prisma.Task$sourceArgs<ExtArgs>
 }, ExtArgs["result"]["task"]>
 
@@ -978,7 +978,7 @@ export type TaskSelectScalar = {
   updatedAt?: boolean
   lastSyncedAt?: boolean
   createdBy?: boolean
-  courseId?: boolean
+  sourceCourseId?: boolean
   title?: boolean
   brief?: boolean
   link?: boolean
@@ -990,24 +990,27 @@ export type TaskSelectScalar = {
   identifier?: boolean
 }
 
-export type TaskOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "createdAt" | "updatedAt" | "lastSyncedAt" | "createdBy" | "courseId" | "title" | "brief" | "link" | "due" | "done" | "managed" | "type" | "sourceId" | "identifier", ExtArgs["result"]["task"]>
+export type TaskOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "createdAt" | "updatedAt" | "lastSyncedAt" | "createdBy" | "sourceCourseId" | "title" | "brief" | "link" | "due" | "done" | "managed" | "type" | "sourceId" | "identifier", ExtArgs["result"]["task"]>
 export type TaskInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  course?: boolean | Prisma.CourseDefaultArgs<ExtArgs>
+  sourceCourse?: boolean | Prisma.SourceCourseDefaultArgs<ExtArgs>
   source?: boolean | Prisma.Task$sourceArgs<ExtArgs>
 }
 export type TaskIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  course?: boolean | Prisma.CourseDefaultArgs<ExtArgs>
+  sourceCourse?: boolean | Prisma.SourceCourseDefaultArgs<ExtArgs>
   source?: boolean | Prisma.Task$sourceArgs<ExtArgs>
 }
 export type TaskIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  course?: boolean | Prisma.CourseDefaultArgs<ExtArgs>
+  sourceCourse?: boolean | Prisma.SourceCourseDefaultArgs<ExtArgs>
   source?: boolean | Prisma.Task$sourceArgs<ExtArgs>
 }
 
 export type $TaskPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Task"
   objects: {
-    course: Prisma.$CoursePayload<ExtArgs>
+    /**
+     * The course of its source the Task belongs to
+     */
+    sourceCourse: Prisma.$SourceCoursePayload<ExtArgs>
     /**
      * Null once the source is deleted; the Task itself is kept
      */
@@ -1019,7 +1022,7 @@ export type $TaskPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     updatedAt: Date
     lastSyncedAt: Date
     createdBy: string
-    courseId: string
+    sourceCourseId: string
     title: string
     brief: string
     link: string
@@ -1429,7 +1432,7 @@ readonly fields: TaskFieldRefs;
  */
 export interface Prisma__TaskClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
-  course<T extends Prisma.CourseDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CourseDefaultArgs<ExtArgs>>): Prisma.Prisma__CourseClient<runtime.Types.Result.GetResult<Prisma.$CoursePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  sourceCourse<T extends Prisma.SourceCourseDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SourceCourseDefaultArgs<ExtArgs>>): Prisma.Prisma__SourceCourseClient<runtime.Types.Result.GetResult<Prisma.$SourceCoursePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   source<T extends Prisma.Task$sourceArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Task$sourceArgs<ExtArgs>>): Prisma.Prisma__SourceProviderInstanceClient<runtime.Types.Result.GetResult<Prisma.$SourceProviderInstancePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1465,7 +1468,7 @@ export interface TaskFieldRefs {
   readonly updatedAt: Prisma.FieldRef<"Task", 'DateTime'>
   readonly lastSyncedAt: Prisma.FieldRef<"Task", 'DateTime'>
   readonly createdBy: Prisma.FieldRef<"Task", 'String'>
-  readonly courseId: Prisma.FieldRef<"Task", 'String'>
+  readonly sourceCourseId: Prisma.FieldRef<"Task", 'String'>
   readonly title: Prisma.FieldRef<"Task", 'String'>
   readonly brief: Prisma.FieldRef<"Task", 'String'>
   readonly link: Prisma.FieldRef<"Task", 'String'>

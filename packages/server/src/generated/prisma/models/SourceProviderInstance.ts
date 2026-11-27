@@ -220,7 +220,7 @@ export type SourceProviderInstanceWhereInput = {
   lastError?: Prisma.StringNullableFilter<"SourceProviderInstance"> | string | null
   plugin?: Prisma.XOR<Prisma.PluginInstanceScalarRelationFilter, Prisma.PluginInstanceWhereInput>
   tasks?: Prisma.TaskListRelationFilter
-  courses?: Prisma.CourseListRelationFilter
+  courses?: Prisma.SourceCourseListRelationFilter
 }
 
 export type SourceProviderInstanceOrderByWithRelationInput = {
@@ -236,7 +236,7 @@ export type SourceProviderInstanceOrderByWithRelationInput = {
   lastError?: Prisma.SortOrderInput | Prisma.SortOrder
   plugin?: Prisma.PluginInstanceOrderByWithRelationInput
   tasks?: Prisma.TaskOrderByRelationAggregateInput
-  courses?: Prisma.CourseOrderByRelationAggregateInput
+  courses?: Prisma.SourceCourseOrderByRelationAggregateInput
 }
 
 export type SourceProviderInstanceWhereUniqueInput = Prisma.AtLeast<{
@@ -255,7 +255,7 @@ export type SourceProviderInstanceWhereUniqueInput = Prisma.AtLeast<{
   lastError?: Prisma.StringNullableFilter<"SourceProviderInstance"> | string | null
   plugin?: Prisma.XOR<Prisma.PluginInstanceScalarRelationFilter, Prisma.PluginInstanceWhereInput>
   tasks?: Prisma.TaskListRelationFilter
-  courses?: Prisma.CourseListRelationFilter
+  courses?: Prisma.SourceCourseListRelationFilter
 }, "id">
 
 export type SourceProviderInstanceOrderByWithAggregationInput = {
@@ -302,7 +302,7 @@ export type SourceProviderInstanceCreateInput = {
   lastError?: string | null
   plugin: Prisma.PluginInstanceCreateNestedOneWithoutSourceProviderInstancesInput
   tasks?: Prisma.TaskCreateNestedManyWithoutSourceInput
-  courses?: Prisma.CourseCreateNestedManyWithoutSourceInput
+  courses?: Prisma.SourceCourseCreateNestedManyWithoutSourceInput
 }
 
 export type SourceProviderInstanceUncheckedCreateInput = {
@@ -317,7 +317,7 @@ export type SourceProviderInstanceUncheckedCreateInput = {
   lastSuccessAt?: Date | string | null
   lastError?: string | null
   tasks?: Prisma.TaskUncheckedCreateNestedManyWithoutSourceInput
-  courses?: Prisma.CourseUncheckedCreateNestedManyWithoutSourceInput
+  courses?: Prisma.SourceCourseUncheckedCreateNestedManyWithoutSourceInput
 }
 
 export type SourceProviderInstanceUpdateInput = {
@@ -332,7 +332,7 @@ export type SourceProviderInstanceUpdateInput = {
   lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plugin?: Prisma.PluginInstanceUpdateOneRequiredWithoutSourceProviderInstancesNestedInput
   tasks?: Prisma.TaskUpdateManyWithoutSourceNestedInput
-  courses?: Prisma.CourseUpdateManyWithoutSourceNestedInput
+  courses?: Prisma.SourceCourseUpdateManyWithoutSourceNestedInput
 }
 
 export type SourceProviderInstanceUncheckedUpdateInput = {
@@ -347,7 +347,7 @@ export type SourceProviderInstanceUncheckedUpdateInput = {
   lastSuccessAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tasks?: Prisma.TaskUncheckedUpdateManyWithoutSourceNestedInput
-  courses?: Prisma.CourseUncheckedUpdateManyWithoutSourceNestedInput
+  courses?: Prisma.SourceCourseUncheckedUpdateManyWithoutSourceNestedInput
 }
 
 export type SourceProviderInstanceCreateManyInput = {
@@ -605,7 +605,7 @@ export type SourceProviderInstanceCreateWithoutPluginInput = {
   lastSuccessAt?: Date | string | null
   lastError?: string | null
   tasks?: Prisma.TaskCreateNestedManyWithoutSourceInput
-  courses?: Prisma.CourseCreateNestedManyWithoutSourceInput
+  courses?: Prisma.SourceCourseCreateNestedManyWithoutSourceInput
 }
 
 export type SourceProviderInstanceUncheckedCreateWithoutPluginInput = {
@@ -619,7 +619,7 @@ export type SourceProviderInstanceUncheckedCreateWithoutPluginInput = {
   lastSuccessAt?: Date | string | null
   lastError?: string | null
   tasks?: Prisma.TaskUncheckedCreateNestedManyWithoutSourceInput
-  courses?: Prisma.CourseUncheckedCreateNestedManyWithoutSourceInput
+  courses?: Prisma.SourceCourseUncheckedCreateNestedManyWithoutSourceInput
 }
 
 export type SourceProviderInstanceCreateOrConnectWithoutPluginInput = {
@@ -675,7 +675,7 @@ export type SourceProviderInstanceCreateWithoutTasksInput = {
   lastSuccessAt?: Date | string | null
   lastError?: string | null
   plugin: Prisma.PluginInstanceCreateNestedOneWithoutSourceProviderInstancesInput
-  courses?: Prisma.CourseCreateNestedManyWithoutSourceInput
+  courses?: Prisma.SourceCourseCreateNestedManyWithoutSourceInput
 }
 
 export type SourceProviderInstanceUncheckedCreateWithoutTasksInput = {
@@ -689,7 +689,7 @@ export type SourceProviderInstanceUncheckedCreateWithoutTasksInput = {
   status?: $Enums.SourceStatus
   lastSuccessAt?: Date | string | null
   lastError?: string | null
-  courses?: Prisma.CourseUncheckedCreateNestedManyWithoutSourceInput
+  courses?: Prisma.SourceCourseUncheckedCreateNestedManyWithoutSourceInput
 }
 
 export type SourceProviderInstanceCreateOrConnectWithoutTasksInput = {
@@ -719,7 +719,7 @@ export type SourceProviderInstanceUpdateWithoutTasksInput = {
   lastSuccessAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plugin?: Prisma.PluginInstanceUpdateOneRequiredWithoutSourceProviderInstancesNestedInput
-  courses?: Prisma.CourseUpdateManyWithoutSourceNestedInput
+  courses?: Prisma.SourceCourseUpdateManyWithoutSourceNestedInput
 }
 
 export type SourceProviderInstanceUncheckedUpdateWithoutTasksInput = {
@@ -733,7 +733,7 @@ export type SourceProviderInstanceUncheckedUpdateWithoutTasksInput = {
   status?: Prisma.EnumSourceStatusFieldUpdateOperationsInput | $Enums.SourceStatus
   lastSuccessAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  courses?: Prisma.CourseUncheckedUpdateManyWithoutSourceNestedInput
+  courses?: Prisma.SourceCourseUncheckedUpdateManyWithoutSourceNestedInput
 }
 
 export type SourceProviderInstanceCreateManyPluginInput = {
@@ -759,7 +759,7 @@ export type SourceProviderInstanceUpdateWithoutPluginInput = {
   lastSuccessAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tasks?: Prisma.TaskUpdateManyWithoutSourceNestedInput
-  courses?: Prisma.CourseUpdateManyWithoutSourceNestedInput
+  courses?: Prisma.SourceCourseUpdateManyWithoutSourceNestedInput
 }
 
 export type SourceProviderInstanceUncheckedUpdateWithoutPluginInput = {
@@ -773,7 +773,7 @@ export type SourceProviderInstanceUncheckedUpdateWithoutPluginInput = {
   lastSuccessAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   lastError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tasks?: Prisma.TaskUncheckedUpdateManyWithoutSourceNestedInput
-  courses?: Prisma.CourseUncheckedUpdateManyWithoutSourceNestedInput
+  courses?: Prisma.SourceCourseUncheckedUpdateManyWithoutSourceNestedInput
 }
 
 export type SourceProviderInstanceUncheckedUpdateManyWithoutPluginInput = {
@@ -824,7 +824,7 @@ export type SourceProviderInstanceCountOutputTypeCountTasksArgs<ExtArgs extends 
  * SourceProviderInstanceCountOutputType without action
  */
 export type SourceProviderInstanceCountOutputTypeCountCoursesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  where?: Prisma.CourseWhereInput
+  where?: Prisma.SourceCourseWhereInput
 }
 
 
@@ -905,7 +905,7 @@ export type $SourceProviderInstancePayload<ExtArgs extends runtime.Types.Extensi
   objects: {
     plugin: Prisma.$PluginInstancePayload<ExtArgs>
     tasks: Prisma.$TaskPayload<ExtArgs>[]
-    courses: Prisma.$CoursePayload<ExtArgs>[]
+    courses: Prisma.$SourceCoursePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1323,7 +1323,7 @@ export interface Prisma__SourceProviderInstanceClient<T, Null = never, ExtArgs e
   readonly [Symbol.toStringTag]: "PrismaPromise"
   plugin<T extends Prisma.PluginInstanceDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PluginInstanceDefaultArgs<ExtArgs>>): Prisma.Prisma__PluginInstanceClient<runtime.Types.Result.GetResult<Prisma.$PluginInstancePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   tasks<T extends Prisma.SourceProviderInstance$tasksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SourceProviderInstance$tasksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TaskPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-  courses<T extends Prisma.SourceProviderInstance$coursesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SourceProviderInstance$coursesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CoursePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  courses<T extends Prisma.SourceProviderInstance$coursesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SourceProviderInstance$coursesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SourceCoursePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1792,23 +1792,23 @@ export type SourceProviderInstance$tasksArgs<ExtArgs extends runtime.Types.Exten
  */
 export type SourceProviderInstance$coursesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   /**
-   * Select specific fields to fetch from the Course
+   * Select specific fields to fetch from the SourceCourse
    */
-  select?: Prisma.CourseSelect<ExtArgs> | null
+  select?: Prisma.SourceCourseSelect<ExtArgs> | null
   /**
-   * Omit specific fields from the Course
+   * Omit specific fields from the SourceCourse
    */
-  omit?: Prisma.CourseOmit<ExtArgs> | null
+  omit?: Prisma.SourceCourseOmit<ExtArgs> | null
   /**
    * Choose, which related nodes to fetch as well
    */
-  include?: Prisma.CourseInclude<ExtArgs> | null
-  where?: Prisma.CourseWhereInput
-  orderBy?: Prisma.CourseOrderByWithRelationInput | Prisma.CourseOrderByWithRelationInput[]
-  cursor?: Prisma.CourseWhereUniqueInput
+  include?: Prisma.SourceCourseInclude<ExtArgs> | null
+  where?: Prisma.SourceCourseWhereInput
+  orderBy?: Prisma.SourceCourseOrderByWithRelationInput | Prisma.SourceCourseOrderByWithRelationInput[]
+  cursor?: Prisma.SourceCourseWhereUniqueInput
   take?: number
   skip?: number
-  distinct?: Prisma.CourseScalarFieldEnum | Prisma.CourseScalarFieldEnum[]
+  distinct?: Prisma.SourceCourseScalarFieldEnum | Prisma.SourceCourseScalarFieldEnum[]
 }
 
 /**

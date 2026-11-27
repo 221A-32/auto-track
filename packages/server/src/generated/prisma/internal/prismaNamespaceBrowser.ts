@@ -53,6 +53,7 @@ export const AnyNull = runtime.AnyNull
 export const ModelName = {
   Event: 'Event',
   Course: 'Course',
+  SourceCourse: 'SourceCourse',
   SourceProviderInstance: 'SourceProviderInstance',
   TargetProviderInstance: 'TargetProviderInstance',
   PluginInstance: 'PluginInstance',
@@ -92,14 +93,26 @@ export const CourseScalarFieldEnum = {
   id: 'id',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
+  shortName: 'shortName',
+  archived: 'archived'
+} as const
+
+export type CourseScalarFieldEnum = (typeof CourseScalarFieldEnum)[keyof typeof CourseScalarFieldEnum]
+
+
+export const SourceCourseScalarFieldEnum = {
+  id: 'id',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
   name: 'name',
   term: 'term',
   active: 'active',
+  courseId: 'courseId',
   sourceId: 'sourceId',
   identifier: 'identifier'
 } as const
 
-export type CourseScalarFieldEnum = (typeof CourseScalarFieldEnum)[keyof typeof CourseScalarFieldEnum]
+export type SourceCourseScalarFieldEnum = (typeof SourceCourseScalarFieldEnum)[keyof typeof SourceCourseScalarFieldEnum]
 
 
 export const SourceProviderInstanceScalarFieldEnum = {
@@ -162,7 +175,7 @@ export const TaskScalarFieldEnum = {
   updatedAt: 'updatedAt',
   lastSyncedAt: 'lastSyncedAt',
   createdBy: 'createdBy',
-  courseId: 'courseId',
+  sourceCourseId: 'sourceCourseId',
   title: 'title',
   brief: 'brief',
   link: 'link',

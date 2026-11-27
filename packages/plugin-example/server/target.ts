@@ -1,12 +1,12 @@
-import type { Task, TargetProvider, TargetProviderFactory, TargetProviderInstance } from '@auto-track/server'
+import type { PushedTask, TargetProvider, TargetProviderFactory, TargetProviderInstance } from '@auto-track/server'
 import { TargetConfig } from './config'
 import type { Context } from './context'
 
-/** Keeps every Task pushed to it in memory, keyed by Task id, so repeated pushes replace */
+/** Keeps every Task pushed to it in memory, with its course, keyed by Task id, so repeated pushes replace */
 export class ExampleTarget implements TargetProvider {
     readonly instanceId: string
     readonly config: TargetConfig
-    readonly received = new Map<string, Task>()
+    readonly received = new Map<string, PushedTask>()
     pushes = 0
     private readonly ctx: Context
 
@@ -16,7 +16,7 @@ export class ExampleTarget implements TargetProvider {
         this.config = TargetConfig.parse(instance.config)
     }
 
-    async push(task: Task): Promise<void> {
+    async push(task: PushedTask): Promise<void> {
         if (this.config.failOnTitle !== undefined && task.title.includes(this.config.failOnTitle)) {
             throw new Error(`Configured to fail on titles containing "${this.config.failOnTitle}"`)
         }

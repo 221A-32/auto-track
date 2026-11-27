@@ -31,6 +31,9 @@ function target(id: string, push: ActiveTarget["provider"]["push"]): ActiveTarge
 
 /** An application with the given sources, no targets, and a record of what the sync wrote */
 function fakeApp(sources: ActiveSource[], targets: ActiveTarget[] = [], stored: { id: string; title: string }[] = []) {
+    /** What the database holds of the course of every stored Task */
+    const sourceCourse = { id: "source-course-1", name: "Algorithms and Data Structures", term: "2026W1", course: { id: "course-1", shortName: "Algorithms" } }
+
     const saved: StudentTask[] = []
     const recorded = new Map<string, Record<string, unknown>>()
     /** The one job the sync registers: when it triggers first and how often, or null if there is none */
@@ -62,7 +65,7 @@ function fakeApp(sources: ActiveSource[], targets: ActiveTarget[] = [], stored: 
                     return { config: settings.current }
                 }
             },
-            task: { findMany: async () => stored },
+            task: { findMany: async () => stored.map(it => ({ ...it, sourceCourse })) },
             sourceProviderInstance: {
                 updateMany: async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => {
                     recorded.set(where.id, data)
@@ -171,6 +174,21 @@ describe("builtin sync", () => {
             { targetId: "target-2", label: "Label of target-2", pushed: 1, excluded: 0, failed: 1 }
         ])
         expect(result).toMatchObject({ pushed: 3, pushFailed: 1, sourcesFailed: 1 })
+    })
+
+    it("hands a target each task with the course it belongs to", async () => {
+        const pushed: unknown[] = []
+        const fake = fakeApp([], [ target("target-1", async it => void pushed.push(it)) ], [ { id: "task-1", title: "Lab 3" } ])
+        current.app = fake.app
+
+        await sync()
+
+        // The short name is the user's, the full name and the term are the source's
+        expect(pushed).toEqual([ {
+            id: "task-1",
+            title: "Lab 3",
+            course: { id: "course-1", shortName: "Algorithms", name: "Algorithms and Data Structures", term: "2026W1" }
+        } ])
     })
 
     it("runs every hour unless told otherwise", () => {

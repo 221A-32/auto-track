@@ -399,6 +399,7 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 export const ModelName = {
   Event: 'Event',
   Course: 'Course',
+  SourceCourse: 'SourceCourse',
   SourceProviderInstance: 'SourceProviderInstance',
   TargetProviderInstance: 'TargetProviderInstance',
   PluginInstance: 'PluginInstance',
@@ -419,7 +420,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "event" | "course" | "sourceProviderInstance" | "targetProviderInstance" | "pluginInstance" | "scheduledTask" | "task"
+    modelProps: "event" | "course" | "sourceCourse" | "sourceProviderInstance" | "targetProviderInstance" | "pluginInstance" | "scheduledTask" | "task"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -568,6 +569,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.CourseCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.CourseCountAggregateOutputType> | number
+        }
+      }
+    }
+    SourceCourse: {
+      payload: Prisma.$SourceCoursePayload<ExtArgs>
+      fields: Prisma.SourceCourseFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SourceCourseFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourceCoursePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SourceCourseFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourceCoursePayload>
+        }
+        findFirst: {
+          args: Prisma.SourceCourseFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourceCoursePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SourceCourseFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourceCoursePayload>
+        }
+        findMany: {
+          args: Prisma.SourceCourseFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourceCoursePayload>[]
+        }
+        create: {
+          args: Prisma.SourceCourseCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourceCoursePayload>
+        }
+        createMany: {
+          args: Prisma.SourceCourseCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SourceCourseCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourceCoursePayload>[]
+        }
+        delete: {
+          args: Prisma.SourceCourseDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourceCoursePayload>
+        }
+        update: {
+          args: Prisma.SourceCourseUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourceCoursePayload>
+        }
+        deleteMany: {
+          args: Prisma.SourceCourseDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SourceCourseUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SourceCourseUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourceCoursePayload>[]
+        }
+        upsert: {
+          args: Prisma.SourceCourseUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SourceCoursePayload>
+        }
+        aggregate: {
+          args: Prisma.SourceCourseAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSourceCourse>
+        }
+        groupBy: {
+          args: Prisma.SourceCourseGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SourceCourseGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SourceCourseCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SourceCourseCountAggregateOutputType> | number
         }
       }
     }
@@ -996,14 +1071,26 @@ export const CourseScalarFieldEnum = {
   id: 'id',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
+  shortName: 'shortName',
+  archived: 'archived'
+} as const
+
+export type CourseScalarFieldEnum = (typeof CourseScalarFieldEnum)[keyof typeof CourseScalarFieldEnum]
+
+
+export const SourceCourseScalarFieldEnum = {
+  id: 'id',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
   name: 'name',
   term: 'term',
   active: 'active',
+  courseId: 'courseId',
   sourceId: 'sourceId',
   identifier: 'identifier'
 } as const
 
-export type CourseScalarFieldEnum = (typeof CourseScalarFieldEnum)[keyof typeof CourseScalarFieldEnum]
+export type SourceCourseScalarFieldEnum = (typeof SourceCourseScalarFieldEnum)[keyof typeof SourceCourseScalarFieldEnum]
 
 
 export const SourceProviderInstanceScalarFieldEnum = {
@@ -1066,7 +1153,7 @@ export const TaskScalarFieldEnum = {
   updatedAt: 'updatedAt',
   lastSyncedAt: 'lastSyncedAt',
   createdBy: 'createdBy',
-  courseId: 'courseId',
+  sourceCourseId: 'sourceCourseId',
   title: 'title',
   brief: 'brief',
   link: 'link',
@@ -1398,6 +1485,7 @@ export type PrismaClientOptions = PrismaClientOptionsWithAccelerateUrl | PrismaC
 export type GlobalOmitConfig = {
   event?: Prisma.EventOmit
   course?: Prisma.CourseOmit
+  sourceCourse?: Prisma.SourceCourseOmit
   sourceProviderInstance?: Prisma.SourceProviderInstanceOmit
   targetProviderInstance?: Prisma.TargetProviderInstanceOmit
   pluginInstance?: Prisma.PluginInstanceOmit

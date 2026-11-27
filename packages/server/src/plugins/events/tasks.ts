@@ -1,4 +1,5 @@
 import type { ActiveTarget } from '../../core/providers'
+import type { PushedTask } from '../../core/target-provider'
 import type { StudentTask } from '../../core/task'
 import type { Prisma, Task } from '../../generated/prisma/client'
 import { CancellableEvent, Event, EventBus } from './bus'
@@ -63,12 +64,12 @@ export const evTaskDelete = new EventBus<EventTaskDelete>()
  * so changes affect neither the database nor other targets.
  */
 export class EventTaskPush extends CancellableEvent {
-    /** The Task that will be pushed */
-    task: Task
+    /** The Task that will be pushed, with the course it belongs to */
+    task: PushedTask
     /** The target it will be pushed to */
     target: ActiveTarget
 
-    constructor(task: Task, target: ActiveTarget) {
+    constructor(task: PushedTask, target: ActiveTarget) {
         super("EventTaskPush")
 
         this.task = task

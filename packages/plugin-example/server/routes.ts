@@ -131,10 +131,13 @@ export function registerRoutes(fastify: Fastify, ctx: Context): void {
         instanceRoutes(f, ctx, "/sources", () => app.getProviders().sources)
         instanceRoutes(f, ctx, "/targets", () => app.getProviders().targets)
 
-        // Courses and Tasks: add returns the id, or null if a handler canceled it
-        f.post("/courses", async req => ({ id: await app.addCourse(CourseBody.parse(req.body)) }))
-        f.get("/courses/:id", async req => app.getCourse(IdParams.parse(req.params).id))
-        f.delete("/courses/:id", async req => ({ deleted: await app.deleteCourse(IdParams.parse(req.params).id) }))
+        // Courses as a source reports them, and Tasks: add returns the id, or null if a handler canceled it
+        f.post("/courses", async (req) => {
+            const { shortName, ...course } = CourseBody.parse(req.body)
+            return { id: await app.addCourse({ ...course, ...shortName === undefined ? {} : { shortName } }) }
+        })
+        f.get("/courses/:id", async req => app.getSourceCourse(IdParams.parse(req.params).id))
+        f.delete("/courses/:id", async req => ({ deleted: await app.deleteSourceCourse(IdParams.parse(req.params).id) }))
 
         f.post("/tasks", async req => ({ id: await app.addTask(ctx.plugin, TaskBody.parse(req.body)) }))
         f.get("/tasks/resolve", async (req) => {

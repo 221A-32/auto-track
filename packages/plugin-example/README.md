@@ -17,7 +17,7 @@ the real HTTP API exists.
 | Factory `validate` | A source with an unknown `courseId`, or any bad config, is rejected before it is persisted |
 | Config write-back | The source writes `lastPulledAt` into its instance config after every pull, without being rebuilt |
 | Importing the server | `Events` and `ProviderInstanceError` come from `@auto-track/server`, served by the running server |
-| Courses, Tasks | `/courses`, `/tasks` |
+| Courses as a source reports them, Tasks | `/courses`, `/tasks`; a course with a `shortName` joins the course of the user that has that short name |
 | `evTaskCreate` | Cancels titles containing `[cancel]`; appends `titleSuffix` |
 | `evTaskDelete` | Cancels deleting titles containing `[keep]` |
 | `evTaskPush` | Keeps the types in a target's `excludeTypes` away from it |

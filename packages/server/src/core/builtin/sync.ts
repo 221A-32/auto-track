@@ -5,9 +5,9 @@ import { getPluginConfig, savePluginConfig } from '../../plugins/configure'
 import { Events } from '../../plugins/events'
 import { defineBuiltinPlugin, type Plugin } from '../../plugins/plugin'
 import { getAppInstance } from '../../main'
-import type { Task } from '../../generated/prisma/client'
 import type { ActiveSource, ActiveTarget } from '../providers'
 import { SourceAuthExpiredError } from '../source-provider'
+import type { PushedTask } from '../target-provider'
 import type { StudentTask } from '../task'
 
 let pluginInstance!: Plugin
@@ -182,7 +182,7 @@ interface PushResult {
  * Push every Task to one target. Each Task first goes through `evTaskPush`; a canceled one
  * is not pushed to this target. A Task that fails is logged and the rest are still pushed.
  */
-async function pushTarget(app: AutoTrack, target: ActiveTarget, tasks: Task[]): Promise<PushResult> {
+async function pushTarget(app: AutoTrack, target: ActiveTarget, tasks: PushedTask[]): Promise<PushResult> {
     const { instance, provider } = target
     const log = app.getFastify().log.child({ target: instance.id, plugin: instance.pluginId })
     const result: PushResult = { pushed: 0, excluded: 0, failed: 0 }
@@ -339,7 +339,18 @@ async function onSync(scope: RunScope): Promise<RunResult> {
         pulled.failed += result.failed
     }
 
-    const tasks = await app.getPrisma().task.findMany()
+    const stored = await app.getPrisma().task.findMany({ include: { sourceCourse: { include: { course: true } } } })
+    // A target gets each Task with what it needs of its course: the short name comes from the
+    // course of the user, the full name and the term from the course of the source
+    const tasks = stored.map(({ sourceCourse, ...task }): PushedTask => ({
+        ...task,
+        course: {
+            id: sourceCourse.course.id,
+            shortName: sourceCourse.course.shortName,
+            name: sourceCourse.name,
+            term: sourceCourse.term
+        }
+    }))
     const pushes = await Promise.all(targets.map(it => pushTarget(app, it, tasks)))
     const sum = (key: keyof PushResult) => pushes.reduce((acc, it) => acc + it[key], 0)
 

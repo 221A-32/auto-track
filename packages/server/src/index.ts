@@ -7,9 +7,10 @@ export { SourceAuthExpiredError } from './core/source-provider'
 export { getAppInstance } from './main'
 
 export type { AutoTrack } from './core'
+export type { CoursePatch, CourseWithSources, MoveResult } from './core/courses'
 export type { StudentTask, StudentCourse } from './core/task'
 export type { SourceProvider, SourceProviderFactory } from './core/source-provider'
-export type { TargetProvider, TargetProviderFactory } from './core/target-provider'
+export type { PushedTask, TargetProvider, TargetProviderFactory, TaskCourse } from './core/target-provider'
 export type {
     ActiveProvider,
     ActiveSource,
@@ -19,4 +20,4 @@ export type {
     ProviderInstancePatch
 } from './core/providers'
 export type { Plugin, PluginOnLoad } from './plugins/plugin'
-export type { Course, Prisma, Task, TaskType, SourceProviderInstance, SourceStatus, TargetProviderInstance } from './generated/prisma/client'
+export type { Course, Prisma, SourceCourse, Task, TaskType, SourceProviderInstance, SourceStatus, TargetProviderInstance } from './generated/prisma/client'

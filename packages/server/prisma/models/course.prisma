@@ -1,18 +1,40 @@
+/// A course as the user sees it: what one or more sources each call a course of their own.
+/// Everything here is the user's; a pull never overwrites it.
 model Course {
   id        String   @id @default(uuid(7))
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
+  /// Short name targets build categories and titles from. While it is null, a pull fills
+  /// it with the name the source suggests; once set, only the user changes it
+  shortName String?
+  /// Set by the user once the course is over; a new course of a source is never put into an archived one
+  archived  Boolean        @default(false)
+  sources   SourceCourse[]
+}
+
+/// A course as one source reports it. A pull replaces everything here except `course`.
+model SourceCourse {
+  id        String   @id @default(uuid(7))
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  /// Full name of the course on its source
   name   String
-  /// Name of the term the Course belongs to, as its source gives it; null if that is not known
+  /// Name of the term the course belongs to, as its source gives it; null if that is not known
   term   String?
+  /// Whether the course is still running on its source
   active Boolean
   tasks  Task[]
 
-  /// The source the Course comes from; null for a Course no source owns, and once the source is deleted
+  /// The course of the user this one is part of; the user can move it to another
+  course   Course @relation(fields: [courseId], references: [id])
+  courseId String
+
+  /// The source the course comes from; null for one no source owns, and once the source is deleted
   source     SourceProviderInstance? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
   sourceId   String?
-  /// Identifier of the Course on its source, e.g. the Canvas course id
+  /// Identifier of the course on its source, e.g. the Canvas course id
   identifier String?
 
   @@unique([sourceId, identifier])

@@ -1,7 +1,22 @@
 import type { Task, TargetProviderInstance } from '../generated/prisma/client'
 
+/** What a target needs to know of the course a Task belongs to */
+export interface TaskCourse {
+    /** Id of the course of the user; Tasks of the same course share it across sources */
+    id: string
+    /** Short name chosen by the user or suggested by the source, for categories and titles; null if there is none */
+    shortName: string | null
+    /** Full name of the course on the source of the Task */
+    name: string
+    /** Name of the term as the source gives it, or null if that is not known */
+    term: string | null
+}
+
+/** A Task as it is handed to a target: with the course it belongs to */
+export type PushedTask = Task & { course: TaskCourse }
+
 export interface TargetProvider {
-    push(task: Task): Promise<void>
+    push(task: PushedTask): Promise<void>
 
     /**
      * One line about the connection for the user, e.g. the address and the account it uses.

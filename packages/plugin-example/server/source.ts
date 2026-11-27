@@ -65,7 +65,7 @@ export function sourceFactory(ctx: Context): SourceProviderFactory {
         // Runs before the instance is persisted: reject a bad config or an unknown Course
         async validate(instance) {
             const config = SourceConfig.parse(instance.config)
-            if (config.courseId !== undefined && !await ctx.app.getCourse(config.courseId)) {
+            if (config.courseId !== undefined && !await ctx.app.getSourceCourse(config.courseId)) {
                 throw new Error(`Course "${config.courseId}" does not exist`)
             }
         },

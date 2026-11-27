@@ -69,6 +69,7 @@ export const apiRoutes: FastifyPluginAsync = async (fastify) => {
                 { name: "Sources", description: "Connected platform accounts (SourceProviderInstance)." },
                 { name: "Targets", description: "Connected task lists (TargetProviderInstance)." },
                 { name: "Tasks", description: "Items fetched from sources. Read-only; sync is one way." },
+                { name: "Courses", description: "The courses items belong to, and what the user decides about them." },
                 { name: "Runs", description: "Refresh runs." },
                 { name: "System", description: "State of the server itself." }
             ]

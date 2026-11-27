@@ -10,6 +10,7 @@
  */
 export type * from './models/Event'
 export type * from './models/Course'
+export type * from './models/SourceCourse'
 export type * from './models/SourceProviderInstance'
 export type * from './models/TargetProviderInstance'
 export type * from './models/PluginInstance'

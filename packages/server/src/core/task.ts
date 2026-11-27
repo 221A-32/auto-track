@@ -16,17 +16,28 @@ export interface StudentTask {
     done: boolean
     /** Source UUID */
     source: string
-    /** Course UUID */
+    /** UUID of the course of the source the Task belongs to, as `addCourse` returned it */
     course: string
     type: TaskType
     /** Source specific identifier */
     identifier: string
 }
 
+/**
+ * A course as a source reports it, exchanged between plugins and the core.
+ */
 export interface StudentCourse {
+    /** Full name of the course on its source */
     name: string
+    /**
+     * A short name to suggest for the course, e.g. the short code the source has for it.
+     * It only becomes the short name while the user has not set one, and decides which
+     * course of the user a new course is put into; see `AutoTrack.addCourse`.
+     */
+    shortName?: string
     /** Name of the term the Course belongs to, kept as the source gives it, or null if that is not known */
     term: string | null
+    /** Whether the course is still running on its source */
     active: boolean
     /** UUID of the source the Course comes from; set it together with `identifier` */
     source?: string

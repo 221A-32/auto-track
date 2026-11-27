@@ -76,7 +76,16 @@ function plugin(name: string, webBase: string | null = null): Plugin {
     return { name, version: "1.0.0", author: [ "someone" ], path: `/plugins/${name}`, webBase, instance: { onLoad: () => undefined } }
 }
 
-const course = { id: "course-1", name: "CPEN 221", active: true, term: "2026W1" }
+/** A course as a source reports it, part of a course of the user */
+const sourceCourse = { id: "source-course-1", name: "CPEN 221 Software Construction", active: true, term: "2026W1", sourceId: "instance-1", identifier: "course:1", courseId: "course-1" }
+const course = { id: "course-1", shortName: "CPEN 221", archived: false, sources: [ sourceCourse ] }
+/** The same course in the response of the API */
+const courseBody = {
+    id: "course-1",
+    shortName: "CPEN 221",
+    archived: false,
+    sources: [ { id: "source-course-1", sourceId: "instance-1", name: "CPEN 221 Software Construction", term: "2026W1", active: true } ]
+}
 
 const task = {
     id: "task-1",
@@ -88,7 +97,7 @@ const task = {
     managed: false,
     type: "ASSIGNMENT",
     sourceId: "instance-1",
-    courseId: course.id,
+    sourceCourseId: sourceCourse.id,
     identifier: "assignment/42",
     createdBy: "canvas",
     lastSyncedAt: new Date("2026-11-20T10:00:00Z"),
@@ -106,6 +115,8 @@ function fakeApp() {
     const runs: SyncRun[] = []
     let finishRun: (() => void) | null = null
     const database = { reachable: true }
+    let courseChange: Record<string, unknown> = {}
+    const moves: [string, string | null][] = []
     let schedule: { enabled: boolean; periodMs: number; nextRunAt: Date | null } = { enabled: true, periodMs: 3_600_000, nextRunAt: new Date("2026-11-20T10:30:00Z") }
 
     const prisma = {
@@ -121,11 +132,11 @@ function fakeApp() {
         task: {
             findMany: async (args: unknown) => {
                 taskQueries.push(args)
-                return [ { ...task, course } ]
+                return [ { ...task, sourceCourse: { ...sourceCourse, course } } ]
+            },
+            findUnique: async ({ where }: { where: { id: string } }) => {
+                return where.id === task.id ? { ...task, sourceCourse: { ...sourceCourse, course } } : null
             }
-        },
-        course: {
-            findMany: async () => [ course ]
         }
     }
 
@@ -158,8 +169,19 @@ function fakeApp() {
             listPlugins: () => [ ...plugins.values() ]
         }),
         getPrisma: () => prisma,
-        getTask: async (id: string) => id === task.id ? task : null,
-        getCourse: async (id: string) => id === course.id ? course : null,
+        listCourses: async () => [ { ...course, ...courseChange } ],
+        updateCourse: async (id: string, patch: Record<string, unknown>) => {
+            if (id !== course.id) {
+                return null
+            }
+
+            courseChange = { ...courseChange, ...patch }
+            return { ...course, ...courseChange }
+        },
+        moveSourceCourse: async (id: string, courseId: string | null) => {
+            moves.push([ id, courseId ])
+            return id !== sourceCourse.id ? "no_source_course" : courseId !== null && courseId !== course.id ? "no_course" : "moved"
+        },
         getConfig: async (it: Plugin) => configs.get(it.name) ?? {},
         saveConfig: async (it: Plugin, config: Record<string, unknown>) => {
             configs.set(it.name, config)
@@ -190,7 +212,7 @@ function fakeApp() {
         }
     }
 
-    return { app: app as unknown as AutoTrack, taskQueries, database, sources: prisma.sourceProviderInstance, finishRun: () => finishRun?.() }
+    return { app: app as unknown as AutoTrack, taskQueries, database, sources: prisma.sourceProviderInstance, moves, finishRun: () => finishRun?.() }
 }
 
 describe("HTTP API", () => {
@@ -531,7 +553,7 @@ describe("HTTP API", () => {
             type: "ASSIGNMENT",
             sourceId: "instance-1",
             identifier: "assignment/42",
-            course: { id: "course-1", name: "CPEN 221" },
+            course: { id: "course-1", shortName: "CPEN 221", name: "CPEN 221 Software Construction", term: "2026W1" },
             lastSyncedAt: "2026-11-20T10:00:00.000Z",
             createdAt: "2026-11-20T10:00:00.000Z",
             updatedAt: "2026-11-20T10:00:00.000Z"
@@ -542,14 +564,15 @@ describe("HTTP API", () => {
 
             expect(res.statusCode).toBe(200)
             expect(res.json()).toEqual([ body ])
-            expect(fake.taskQueries).toEqual([ { where: {}, include: { course: true }, orderBy: [ { due: { sort: "asc", nulls: "last" } }, { id: "asc" } ] } ])
+            expect(fake.taskQueries).toEqual([ { where: {}, include: { sourceCourse: { include: { course: true } } }, orderBy: [ { due: { sort: "asc", nulls: "last" } }, { id: "asc" } ] } ])
         })
 
         it("turns the query into filters", async () => {
             await call("GET", "/tasks?sourceId=s1&courseId=c1&q=lab")
 
             expect(fake.taskQueries[0]).toMatchObject({
-                where: { sourceId: "s1", courseId: "c1", title: { contains: "lab", mode: "insensitive" } }
+                // A course is the user's, so the filter covers it in every source
+                where: { sourceId: "s1", sourceCourse: { courseId: "c1" }, title: { contains: "lab", mode: "insensitive" } }
             })
         })
 
@@ -561,9 +584,42 @@ describe("HTTP API", () => {
             expect((await call("GET", "/tasks/task-1")).json()).toEqual(body)
             expect((await call("GET", "/tasks/nope")).statusCode).toBe(404)
         })
+    })
 
-        it("lists courses", async () => {
-            expect((await call("GET", "/courses")).json()).toEqual([ course ])
+    describe("courses", () => {
+        it("lists courses with what each source calls them", async () => {
+            expect((await call("GET", "/courses")).json()).toEqual([ courseBody ])
+        })
+
+        it("changes the short name and archives a course", async () => {
+            const renamed = await call("PATCH", "/courses/course-1", { shortName: "Software" })
+            expect(renamed.statusCode).toBe(200)
+            expect(renamed.json()).toEqual({ ...courseBody, shortName: "Software" })
+
+            const cleared = await call("PATCH", "/courses/course-1", { shortName: null, archived: true })
+            expect(cleared.json()).toEqual({ ...courseBody, shortName: null, archived: true })
+        })
+
+        it("rejects a change of nothing, of something else, or of a course that does not exist", async () => {
+            expect((await call("PATCH", "/courses/course-1", {})).statusCode).toBe(400)
+            expect((await call("PATCH", "/courses/course-1", { name: "x" })).statusCode).toBe(400)
+            expect((await call("PATCH", "/courses/course-1", { shortName: "x".repeat(101) })).statusCode).toBe(400)
+            expect((await call("PATCH", "/courses/nope", { archived: true })).statusCode).toBe(404)
+        })
+
+        it("moves a course of a source into another course or one of its own, and answers with every course", async () => {
+            const merged = await call("PATCH", "/source-courses/source-course-1", { courseId: "course-1" })
+            expect(merged.statusCode).toBe(200)
+            expect(merged.json()).toEqual([ courseBody ])
+
+            expect((await call("PATCH", "/source-courses/source-course-1", { courseId: null })).statusCode).toBe(200)
+            expect(fake.moves).toEqual([ [ "source-course-1", "course-1" ], [ "source-course-1", null ] ])
+        })
+
+        it("answers 404 when what is moved or where it is moved to does not exist, and 400 without a destination", async () => {
+            expect((await call("PATCH", "/source-courses/nope", { courseId: null })).statusCode).toBe(404)
+            expect((await call("PATCH", "/source-courses/source-course-1", { courseId: "nope" })).statusCode).toBe(404)
+            expect((await call("PATCH", "/source-courses/source-course-1", {})).statusCode).toBe(400)
         })
     })
 

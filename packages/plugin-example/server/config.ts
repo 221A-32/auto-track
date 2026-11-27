@@ -49,6 +49,8 @@ export const InstanceBody = z.object({
 
 export const CourseBody = z.object({
     name: z.string(),
+    /** Short name to suggest; decides which course of the user a new course is put into */
+    shortName: z.string().optional(),
     /** Name of the term, kept as given */
     term: z.string().nullable().default(null),
     active: z.boolean().default(true)

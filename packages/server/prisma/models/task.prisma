@@ -5,8 +5,9 @@ model Task {
   lastSyncedAt DateTime @db.Timestamptz(3)
   createdBy    String
 
-  course   Course @relation(fields: [courseId], references: [id])
-  courseId String
+  /// The course of its source the Task belongs to
+  sourceCourse   SourceCourse @relation(fields: [sourceCourseId], references: [id])
+  sourceCourseId String
 
   title    String
   brief    String

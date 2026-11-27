@@ -44,11 +44,11 @@ export class Context {
      */
     async demoCourse(): Promise<string> {
         const known = this.config.demoCourseId
-        if (known && await this.app.getCourse(known)) {
+        if (known && await this.app.getSourceCourse(known)) {
             return known
         }
 
-        const course = await this.app.addCourse({ name: "Example Course", term: "Example Term", active: true })
+        const course = await this.app.addCourse({ name: "Example Course", shortName: "Example", term: "Example Term", active: true })
         if (course === null) {
             throw new Error("Creating the demo Course was canceled")
         }

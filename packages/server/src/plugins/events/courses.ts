@@ -1,19 +1,20 @@
 import type { StudentCourse } from '../../core/task'
-import type { Course, Prisma } from '../../generated/prisma/client'
+import type { Prisma, SourceCourse } from '../../generated/prisma/client'
 import { CancellableEvent, Event, EventBus } from './bus'
 
 /**
- * Fired before a Course is created, or replaces the Course from the same source with the
- * same identifier. Handlers may modify or replace `dbCourse`; the Course is created or
- * replaced with whatever `dbCourse` holds after all handlers ran.
+ * Fired before a course of a source is created, or replaces the one from the same source
+ * with the same identifier. Handlers may modify `dbCourse.data`; the course is created or
+ * replaced with whatever it holds after all handlers ran. Which course of the user it is
+ * part of is decided by the core and is not theirs to set.
  * Canceling it skips the creation or replacement.
  */
 export class EventCourseCreate extends CancellableEvent {
     stuCourse: StudentCourse
-    /** Arguments passed to `prisma.course.create` */
-    dbCourse: Prisma.CourseCreateArgs
+    /** Fields the SourceCourse is created or replaced with */
+    dbCourse: { data: Prisma.SourceCourseUncheckedCreateWithoutCourseInput }
 
-    constructor(stuCourse: StudentCourse, dbCourse: Prisma.CourseCreateArgs) {
+    constructor(stuCourse: StudentCourse, dbCourse: { data: Prisma.SourceCourseUncheckedCreateWithoutCourseInput }) {
         super("EventCourseCreate")
 
         this.stuCourse = stuCourse
@@ -22,14 +23,14 @@ export class EventCourseCreate extends CancellableEvent {
 }
 
 /**
- * Fired after a Course is looked up by id.
+ * Fired after a course of a source is looked up by id.
  */
 export class EventCourseQuery extends Event {
     id: string
-    /** The Course found, or null if there is none */
-    dbCourse: Course | null
+    /** The SourceCourse found, or null if there is none */
+    dbCourse: SourceCourse | null
 
-    constructor(id: string, dbCourse: Course | null) {
+    constructor(id: string, dbCourse: SourceCourse | null) {
         super("EventCourseQuery")
 
         this.id = id
@@ -38,12 +39,12 @@ export class EventCourseQuery extends Event {
 }
 
 /**
- * Fired before a Course is deleted. Canceling it keeps the Course.
+ * Fired before a course of a source is deleted. Canceling it keeps it.
  */
 export class EventCourseDelete extends CancellableEvent {
-    dbCourse: Course
+    dbCourse: SourceCourse
 
-    constructor(dbCourse: Course) {
+    constructor(dbCourse: SourceCourse) {
         super("EventCourseDelete")
 
         this.dbCourse = dbCourse

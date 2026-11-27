@@ -3,7 +3,7 @@ import fastifyStatic from '@fastify/static'
 import path from 'path'
 import fs from 'fs'
 import { unifyDatabaseConfig, type Config } from './config'
-import { PrismaClient, type Course, type Prisma, type Task } from '../generated/prisma/client'
+import { PrismaClient, type Prisma, type SourceCourse, type Task } from '../generated/prisma/client'
 import type { StudentCourse, StudentTask } from './task'
 import { Scheduler } from '../schedule'
 import { AssetRouter } from '../api/asset-router'
@@ -21,6 +21,10 @@ import { ProviderRegistry, type ActiveSource, type ActiveTarget } from './provid
 import type { SourceProviderFactory } from './source-provider'
 import type { TargetProviderFactory } from './target-provider'
 import { builtinPlugins } from './builtin'
+import {
+    listCourses, moveSourceCourse, removeSourceCourse, reportCourse, updateCourse,
+    type CoursePatch, type CourseWithSources
+} from './courses'
 import {
     getSyncSchedule, listSyncRuns, setSyncSchedule, startSync,
     type RunScope, type RunTrigger, type StartedRun, type SyncRun, type SyncSchedule
@@ -280,7 +284,7 @@ export class AutoTrack {
      * @param task fields of the Task to create
      * @returns id of the created or replaced Task, or null if `evTaskCreate` was canceled
      * @pre `runApp` has resolved
-     * @pre the Course `task.course` and the SourceProviderInstance `task.source` exist
+     * @pre the SourceCourse `task.course` and the SourceProviderInstance `task.source` exist
      * @pre handlers keep `id` in the selected fields of the creation arguments
      * @post if the result is not null, the Task from `task.source` with `task.identifier`
      *       holds the final creation arguments
@@ -298,7 +302,7 @@ export class AutoTrack {
                 done: task.done,
                 managed: false,
                 type: task.type,
-                courseId: task.course,
+                sourceCourseId: task.course,
                 sourceId: task.source,
                 identifier: task.identifier
             }
@@ -381,28 +385,37 @@ export class AutoTrack {
     }
 
     /**
-     * Create a Course, or replace the Course from the same source with the same identifier.
+     * Report a course of a source: create it, or replace the one from the same source with the
+     * same identifier.
      *
-     * Fires `evCourseCreate` before anything is persisted. Handlers may modify or replace
-     * the creation arguments; the Course is created or replaced with what they hold after
-     * all handlers ran. If a handler cancels it, nothing is persisted.
+     * Fires `evCourseCreate` before anything is persisted. Handlers may modify the fields;
+     * the course is created or replaced with what they hold after all handlers ran. If a
+     * handler cancels it, nothing is persisted.
      *
-     * A Course with both `course.source` and `course.identifier` is looked up by them, not by
-     * what handlers put into the creation arguments; a replaced Course keeps its id, its Tasks
-     * and `createdAt`. Without them a new Course is created on every call.
+     * A course with both `course.source` and `course.identifier` is looked up by them; a
+     * replaced one keeps its id, its Tasks, `createdAt` and the course of the user it is part
+     * of. Without them a new one is created on every call.
      *
-     * @param course fields of the Course to create
-     * @returns id of the created or replaced Course, or null if `evCourseCreate` was canceled
+     * Every course of a source is part of a course of the user, which holds what the user
+     * decides, such as the short name. A new course of a source is put into the course of
+     * the user that is not archived and has `course.shortName` as its short name, ignoring
+     * case; if there is none, or no short name is suggested, it gets a new one of its own.
+     * The suggested short name is only taken while the course of the user has none.
+     *
+     * @param course fields of the course as the source reports it
+     * @returns id of the created or replaced SourceCourse, to be used as `StudentTask.course`,
+     *          or null if `evCourseCreate` was canceled
      * @pre `runApp` has resolved
      * @pre the SourceProviderInstance `course.source`, if set, exists
      * @pre `course.source` and `course.identifier` are either both set or both omitted
-     * @pre handlers keep `id` in the selected fields of the creation arguments
-     * @post if the result is not null, a Course holding the final creation arguments is persisted
-     * @post if the result is null, persisted Courses are unchanged
+     * @post if the result is not null, a SourceCourse holding the final fields is persisted
+     *       and is part of a Course
+     * @post no short name the user has set is changed
+     * @post if the result is null, nothing persisted has changed
      */
     async addCourse(course: StudentCourse): Promise<string | null> {
         if ((course.source === undefined) !== (course.identifier === undefined)) {
-            throw new Error("A Course needs both a source and an identifier, or neither")
+            throw new Error("A course needs both a source and an identifier, or neither")
         }
 
         const ev = await Events.evCourseCreate.invoke(new Events.EventCourseCreate(course, {
@@ -418,33 +431,24 @@ export class AutoTrack {
             return null
         }
 
-        if (course.source === undefined || course.identifier === undefined) {
-            return (await this.prisma.course.create(ev.dbCourse)).id
-        }
+        const key = course.source === undefined || course.identifier === undefined
+            ? null
+            : { sourceId: course.source, identifier: course.identifier }
 
-        const { data, ...rest } = ev.dbCourse
-        const saved = await this.prisma.course.upsert({
-            ...rest,
-            where: { sourceId_identifier: { sourceId: course.source, identifier: course.identifier } },
-            create: data,
-            // Creation data also works as replacement data, except for nested `create` relations
-            update: data as Prisma.CourseUncheckedUpdateInput
-        })
-
-        return saved.id
+        return reportCourse(this.prisma, ev.dbCourse.data, key, course.shortName)
     }
 
     /**
-     * Map the source specific identifier of a Course to its id.
+     * Map the source specific identifier of a course to its id.
      *
-     * @param source id of the SourceProviderInstance the Course comes from
-     * @param identifier identifier of the Course on `source`
-     * @returns id of the Course from `source` with `identifier`, or null if there is none
+     * @param source id of the SourceProviderInstance the course comes from
+     * @param identifier identifier of the course on `source`
+     * @returns id of the SourceCourse from `source` with `identifier`, or null if there is none
      * @pre `runApp` has resolved
-     * @post persisted Courses are unchanged
+     * @post nothing persisted has changed
      */
     async resolveCourseId(source: string, identifier: string): Promise<string | null> {
-        const found = await this.prisma.course.findUnique({
+        const found = await this.prisma.sourceCourse.findUnique({
             where: { sourceId_identifier: { sourceId: source, identifier } },
             select: { id: true }
         })
@@ -453,17 +457,17 @@ export class AutoTrack {
     }
 
     /**
-     * Get a Course by id.
+     * Get a course of a source by id.
      *
      * Fires `evCourseQuery` with the result.
      *
-     * @param id id of the Course
-     * @returns the Course with `id`, or null if there is none
+     * @param id id of the SourceCourse, as `addCourse` returned it
+     * @returns the SourceCourse with `id`, or null if there is none
      * @pre `runApp` has resolved
-     * @post persisted Courses are unchanged
+     * @post nothing persisted has changed
      */
-    async getCourse(id: string): Promise<Course | null> {
-        const found = await this.prisma.course.findUnique({ where: { id } })
+    async getSourceCourse(id: string): Promise<SourceCourse | null> {
+        const found = await this.prisma.sourceCourse.findUnique({ where: { id } })
 
         await Events.evCourseQuery.invoke(new Events.EventCourseQuery(id, found))
 
@@ -471,29 +475,70 @@ export class AutoTrack {
     }
 
     /**
-     * Delete a Course.
+     * Delete a course of a source. The course of the user it was part of is deleted with
+     * it if nothing else is part of it.
      *
-     * Fires `evCourseDelete` before the Course is deleted; if a handler cancels it,
-     * the Course is kept.
+     * Fires `evCourseDelete` before it is deleted; if a handler cancels it, it is kept.
      *
-     * @param id id of the Course to delete
-     * @returns true if the Course was deleted, false if `evCourseDelete` was canceled
+     * @param id id of the SourceCourse to delete
+     * @returns true if it was deleted, false if `evCourseDelete` was canceled
      * @pre `runApp` has resolved
-     * @pre a Course with `id` exists
-     * @pre no Task belongs to the Course with `id`
-     * @post if the result is true, no Course with `id` is persisted
-     * @post if the result is false, the Course with `id` is unchanged
+     * @pre a SourceCourse with `id` exists
+     * @pre no Task belongs to the SourceCourse with `id`
+     * @post if the result is true, no SourceCourse with `id` is persisted, and no Course is left without one
+     * @post if the result is false, nothing persisted has changed
      */
-    async deleteCourse(id: string): Promise<boolean> {
-        const found = await this.prisma.course.findUniqueOrThrow({ where: { id } })
+    async deleteSourceCourse(id: string): Promise<boolean> {
+        const found = await this.prisma.sourceCourse.findUniqueOrThrow({ where: { id } })
 
         const ev = await Events.evCourseDelete.invoke(new Events.EventCourseDelete(found))
         if (ev.isCanceled()) {
             return false
         }
 
-        await this.prisma.course.delete({ where: { id } })
+        await removeSourceCourse(this.prisma, found)
+
         return true
+    }
+
+    /**
+     * @returns every course of the user with the courses of sources that are part of it,
+     *          oldest first
+     * @pre `runApp` has resolved
+     * @post nothing persisted has changed
+     */
+    listCourses(): Promise<CourseWithSources[]> {
+        return listCourses(this.prisma)
+    }
+
+    /**
+     * Change what the user decides about a course: its short name and whether it is archived.
+     *
+     * @param id id of the Course
+     * @param patch the fields to change; omitted fields are kept. A short name of only
+     *        spaces counts as none, so that the next pull suggests one again
+     * @returns the changed Course with its sources, or null if there is no Course with `id`
+     * @pre `runApp` has resolved
+     * @post the Course with `id` holds `patch`
+     */
+    updateCourse(id: string, patch: CoursePatch): Promise<CourseWithSources | null> {
+        return updateCourse(this.prisma, id, patch)
+    }
+
+    /**
+     * Make a course of a source part of another course of the user, which merges two
+     * courses, or of a new one of its own, which splits one. Its Tasks move with it.
+     * A course of the user that is left without any course of a source is deleted.
+     *
+     * @param sourceCourseId id of the SourceCourse to move
+     * @param courseId id of the Course to move it into, or null for a new one
+     * @returns `moved`, or which of the two does not exist; nothing is changed then
+     * @pre `runApp` has resolved
+     * @post on `moved`, the SourceCourse is part of the Course with `courseId`, or of a
+     *       new Course without a short name; no Course is left without a SourceCourse
+     */
+    moveSourceCourse(sourceCourseId: string, courseId: string | null): Promise<"moved" | "no_source_course" | "no_course"> {
+        return moveSourceCourse(this.prisma, sourceCourseId, courseId)
     }
 
     /**

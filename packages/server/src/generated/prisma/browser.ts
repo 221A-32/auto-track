@@ -24,9 +24,15 @@ export * from './enums';
 export type Event = Prisma.EventModel
 /**
  * Model Course
- * 
+ * A course as the user sees it: what one or more sources each call a course of their own.
+ * Everything here is the user's; a pull never overwrites it.
  */
 export type Course = Prisma.CourseModel
+/**
+ * Model SourceCourse
+ * A course as one source reports it. A pull replaces everything here except `course`.
+ */
+export type SourceCourse = Prisma.SourceCourseModel
 /**
  * Model SourceProviderInstance
  * 
