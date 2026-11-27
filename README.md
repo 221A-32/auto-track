@@ -45,12 +45,12 @@ Requires Node.js 22.15 or newer, pnpm 10, and a PostgreSQL database.
 ```sh
 pnpm install
 pnpm build                                        # bundle the server, the web app and every plugin
-pnpm :server: prisma migrate deploy               # create or upgrade the tables (needs DATABASE_URL)
+pnpm :server:prisma migrate deploy                # create or upgrade the tables (needs DATABASE_URL)
 pnpm :server:test
 pnpm exec eslint .
 ```
 
-A database whose tables were created before migrations existed (with `prisma db push`) has to be marked as up to date once: `pnpm :server: prisma migrate resolve --applied 20261127000000_init`.
+A database whose tables were created before migrations existed (with `prisma db push`) has to be marked as up to date once: `pnpm :server:prisma migrate resolve --applied 20261127000000_init`.
 
 ## Configuration
 
