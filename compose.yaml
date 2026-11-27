@@ -1,0 +1,35 @@
+# AutoTrack with its database. Start with `docker compose up -d`, then open http://localhost:8080
+#
+# The app has no user accounts, so it is only published on localhost. Put it behind
+# something that authenticates before exposing it any further.
+services:
+  app:
+    # No image is published yet, so it is built from this checkout
+    image: ${AUTO_TRACK_IMAGE:-auto-track:local}
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://autotrack:${POSTGRES_PASSWORD:-autotrack}@db:5432/autotrack
+    ports:
+      - "127.0.0.1:${AUTO_TRACK_HOST_PORT:-8080}:8080"
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: autotrack
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-autotrack}
+      POSTGRES_DB: autotrack
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U autotrack -d autotrack"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db-data:

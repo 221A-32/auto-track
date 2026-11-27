@@ -1,6 +1,6 @@
 {
   "name": "@auto-track/web",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Web frontend of auto-track",
   "private": true,
   "type": "module",

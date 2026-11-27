@@ -1,6 +1,6 @@
 {
   "name": "@auto-track/plugin-calendar",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "CalDAV task list target for auto-track",
   "private": true,
   "author": "auto-track",

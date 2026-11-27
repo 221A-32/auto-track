@@ -1,0 +1,133 @@
+name: Docker
+
+# Builds the container image and checks that it starts. Publishing to GHCR is off until the
+# repository variable PUBLISH_IMAGE is set to "true" (Settings > Secrets and variables > Actions > Variables):
+#
+#   push to the default branch -> :edge, :sha-<commit>
+#   tag v1.2.3                 -> :1.2.3, :1.2, :latest, and a GitHub Release
+#   tag v1.2.3-rc.1            -> :1.2.3-rc.1, and a GitHub pre-release
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/auto-track
+  # Never from a pull request, and only for refs that get an image tag (see the table above)
+  PUBLISH: >-
+    ${{ vars.PUBLISH_IMAGE == 'true' && github.event_name != 'pull_request'
+    && (github.ref_type == 'tag' || github.ref_name == github.event.repository.default_branch) }}
+
+jobs:
+  image:
+    name: Build, smoke test, publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Tag matches the version in package.json
+        if: github.ref_type == 'tag'
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json ($version)"
+            exit 1
+          fi
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build for this runner
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: auto-track:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test with compose.yaml
+        env:
+          AUTO_TRACK_IMAGE: auto-track:ci
+        run: |
+          # --wait returns once both health checks pass: migrations applied, server answering
+          docker compose up --detach --no-build --wait --wait-timeout 120
+          curl --fail --silent --show-error http://127.0.0.1:8080/api/v1/health
+          curl --fail --silent --show-error --output /dev/null http://127.0.0.1:8080/
+          curl --fail --silent --show-error http://127.0.0.1:8080/api/v1/plugins
+
+      - name: Logs of the smoke test
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Stop the smoke test
+        if: always()
+        run: docker compose down --volumes
+
+      - id: meta
+        if: env.PUBLISH == 'true'
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=edge
+            type=sha,prefix=sha-,enable={{is_default_branch}}
+
+      # Only the runtime stage runs emulated for arm64; the build stage runs natively
+      - if: env.PUBLISH == 'true'
+        uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm64
+
+      - if: env.PUBLISH == 'true'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build for every platform and push
+        if: env.PUBLISH == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: mode=max
+          sbom: true
+
+  release:
+    name: GitHub Release
+    needs: image
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create the release with generated notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --generate-notes \
+            ${{ contains(github.ref_name, '-') && '--prerelease' || '' }}

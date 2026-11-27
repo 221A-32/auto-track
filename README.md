@@ -45,12 +45,12 @@ Requires Node.js 22.15 or newer, pnpm 10, and a PostgreSQL database.
 ```sh
 pnpm install
 pnpm build                                        # bundle the server, the web app and every plugin
-pnpm :server: prisma migrate deploy               # create or upgrade the tables (needs DATABASE_URL)
+pnpm :server:prisma migrate deploy                # create or upgrade the tables (needs DATABASE_URL)
 pnpm :server:test
 pnpm exec eslint .
 ```
 
-A database whose tables were created before migrations existed (with `prisma db push`) has to be marked as up to date once: `pnpm :server: prisma migrate resolve --applied 20261127000000_init`.
+A database whose tables were created before migrations existed (with `prisma db push`) has to be marked as up to date once: `pnpm :server:prisma migrate resolve --applied 20261127000000_init`.
 
 ## Configuration
 
@@ -66,6 +66,35 @@ The server reads `config.json` from the working directory, or the file given wit
 | `AUTO_TRACK_FRONTEND_DIR` | `frontEndBaseDir` |
 
 `GET /api/v1/health` answers 200 while the server can reach its database, and 503 otherwise.
+
+## Deployment
+
+The app runs as one container next to a PostgreSQL database. [compose.yaml](compose.yaml) starts both:
+
+```sh
+docker compose up -d      # builds the image from this checkout on first run
+```
+
+Then open <http://localhost:8080>. The container applies pending database migrations every time it starts, so upgrading is rebuilding (or pulling) the image and running the same command again. The app has no user accounts and is therefore only published on localhost; put it behind something that authenticates before exposing it further.
+
+The image is configured with the variables under [Configuration](#configuration). Set `AUTO_TRACK_MIGRATE=false` to manage the database schema yourself.
+
+## Releasing
+
+Every pull request and every push to the default branch runs lint, typecheck, tests and a build ([ci.yml](.github/workflows/ci.yml)), and builds the container image and starts it with `compose.yaml` ([docker.yml](.github/workflows/docker.yml)).
+
+To release version `X.Y.Z`:
+
+1. Set `"version"` in the root `package.json` to `X.Y.Z` and merge that to the default branch.
+2. Tag that commit `vX.Y.Z` and push the tag. A tag with a suffix, like `vX.Y.Z-rc.1`, makes a pre-release.
+
+The tag creates a GitHub Release with generated notes. Images are only pushed to GHCR once the repository variable `PUBLISH_IMAGE` is `true`:
+
+| Trigger | Image tags |
+| --- | --- |
+| Push to the default branch | `edge`, `sha-<commit>` |
+| Tag `vX.Y.Z` | `X.Y.Z`, `X.Y`, `latest` |
+| Tag `vX.Y.Z-rc.1` | `X.Y.Z-rc.1` |
 
 ## Roadmap
 
