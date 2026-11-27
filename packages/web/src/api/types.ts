@@ -93,7 +93,8 @@ export interface Course {
     id: string
     name: string
     active: boolean
-    termId: string
+    /** Id of its Term, or null if that is not known */
+    termId: string | null
 }
 
 /** Counts of a finished run; publications are counted per Task and target */

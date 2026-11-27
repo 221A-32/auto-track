@@ -371,7 +371,7 @@ export class AutoTrack {
      * @param course fields of the Course to create
      * @returns id of the created or replaced Course, or null if `evCourseCreate` was canceled
      * @pre `runApp` has resolved
-     * @pre the Term `course.term` and the SourceProviderInstance `course.source`, if set, exist
+     * @pre the Term `course.term`, if not null, and the SourceProviderInstance `course.source`, if set, exist
      * @pre `course.source` and `course.identifier` are either both set or both omitted
      * @pre handlers keep `id` in the selected fields of the creation arguments
      * @post if the result is not null, a Course holding the final creation arguments is persisted

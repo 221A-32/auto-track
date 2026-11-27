@@ -25,8 +25,8 @@ export interface StudentTask {
 
 export interface StudentCourse {
     name: string
-    /** Term UUID */
-    term: string
+    /** Term UUID, or null if it is not known which Term the Course belongs to */
+    term: string | null
     active: boolean
     /** UUID of the source the Course comes from; set it together with `identifier` */
     source?: string

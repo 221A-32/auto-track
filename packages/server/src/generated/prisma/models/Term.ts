@@ -385,9 +385,9 @@ export type TermUncheckedUpdateManyInput = {
   endsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
-export type TermScalarRelationFilter = {
-  is?: Prisma.TermWhereInput
-  isNot?: Prisma.TermWhereInput
+export type TermNullableScalarRelationFilter = {
+  is?: Prisma.TermWhereInput | null
+  isNot?: Prisma.TermWhereInput | null
 }
 
 export type TermCountOrderByAggregateInput = {
@@ -439,10 +439,12 @@ export type TermCreateNestedOneWithoutCoursesInput = {
   connect?: Prisma.TermWhereUniqueInput
 }
 
-export type TermUpdateOneRequiredWithoutCoursesNestedInput = {
+export type TermUpdateOneWithoutCoursesNestedInput = {
   create?: Prisma.XOR<Prisma.TermCreateWithoutCoursesInput, Prisma.TermUncheckedCreateWithoutCoursesInput>
   connectOrCreate?: Prisma.TermCreateOrConnectWithoutCoursesInput
   upsert?: Prisma.TermUpsertWithoutCoursesInput
+  disconnect?: Prisma.TermWhereInput | boolean
+  delete?: Prisma.TermWhereInput | boolean
   connect?: Prisma.TermWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.TermUpdateToOneWithWhereWithoutCoursesInput, Prisma.TermUpdateWithoutCoursesInput>, Prisma.TermUncheckedUpdateWithoutCoursesInput>
 }

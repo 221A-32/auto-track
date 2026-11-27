@@ -158,7 +158,7 @@ export const courseSchema = {
         id: { type: "string" },
         name: { type: "string" },
         active: { type: "boolean" },
-        termId: { type: "string" }
+        termId: { ...nullableString, description: "Id of its Term, or null if that is not known." }
     }
 } as const
 

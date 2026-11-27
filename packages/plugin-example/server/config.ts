@@ -58,7 +58,7 @@ export const TermBody = z.object({
 
 export const CourseBody = z.object({
     name: z.string(),
-    term: z.string(),
+    term: z.string().nullable().default(null),
     active: z.boolean().default(true)
 })
 
