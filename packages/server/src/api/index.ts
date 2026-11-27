@@ -1,6 +1,7 @@
 import swagger from '@fastify/swagger'
 import type { FastifyError, FastifyInstance, FastifyPluginAsync } from 'fastify'
 import { ProviderInstanceError, type ProviderInstanceErrorReason } from '../core/providers'
+import { healthRoutes } from './health'
 import { pluginRoutes } from './plugins'
 import { providerRoutes } from './providers'
 import { runRoutes } from './runs'
@@ -68,7 +69,8 @@ export const apiRoutes: FastifyPluginAsync = async (fastify) => {
                 { name: "Sources", description: "Connected platform accounts (SourceProviderInstance)." },
                 { name: "Targets", description: "Connected task lists (TargetProviderInstance)." },
                 { name: "Tasks", description: "Items fetched from sources. Read-only; sync is one way." },
-                { name: "Runs", description: "Refresh runs." }
+                { name: "Runs", description: "Refresh runs." },
+                { name: "System", description: "State of the server itself." }
             ]
         }
     })
@@ -105,6 +107,7 @@ export const apiRoutes: FastifyPluginAsync = async (fastify) => {
     await fastify.register(providerRoutes("target"))
     await fastify.register(taskRoutes())
     await fastify.register(runRoutes())
+    await fastify.register(healthRoutes())
 
     fastify.get(OPENAPI_PATH, { schema: { hide: true } }, () => fastify.swagger())
 

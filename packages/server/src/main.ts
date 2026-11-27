@@ -2,7 +2,7 @@ import { parseArgs, styleText } from 'node:util'
 import { pathToFileURL } from 'node:url'
 import fs from 'fs'
 import path from 'path'
-import { Config, declareConfig } from './core/config'
+import { Config, configFromEnv, declareConfig } from './core/config'
 import z from 'zod'
 import { AutoTrack } from './core'
 import * as ServerApi from './index'
@@ -23,17 +23,52 @@ const { configPath } = parseArgs({
     }
 }).values
 
-async function loadConfigAnyType(cfg: string): Promise<Config> {
+/** Config written as a template when there is none, and used as the base when the environment configures the app */
+const DEFAULT_CONFIG = declareConfig({
+    listenAddress: "0.0.0.0",
+    port: 80,
+    logLevel: "info",
+    database: "postgresql://username:password@localhost:5432/mydatabase",
+    pluginBaseDir: "./plugins",
+    frontEndBaseDir: "./static",
+    fastifyExtraConfig: {},
+    pinoExtraConfig: {}
+})
+
+/** Reads the unvalidated content of a config file of any supported type */
+async function readConfigAnyType(cfg: string): Promise<object> {
     const type = path.extname(cfg)
-    // reportInput keeps the offending value on each issue, so we can tell the user what we received
     if (type.includes("json")) {
-        return Config.parse(JSON.parse(fs.readFileSync(cfg, "utf8")), { reportInput: true })
+        return JSON.parse(fs.readFileSync(cfg, "utf8"))
     } else if (type.includes("js")) {
         const mod = await import(pathToFileURL(path.resolve(cfg)).href)
-        return Config.parse(mod.default ?? mod, { reportInput: true })
+        return mod.default ?? mod
     }
 
     throw new Error(`Unknown config type "${type}", expected .json, .js, .mjs or .cjs`)
+}
+
+/**
+ * Load the config: the config file, with the fields set through the environment
+ * (see `CONFIG_ENV`) on top.
+ *
+ * Without a config file, the app runs on `DEFAULT_CONFIG` if the environment names the
+ * database; otherwise a template is written to `cfg` for the user to fill in.
+ */
+async function loadConfig(cfg: string): Promise<Config> {
+    const overrides = configFromEnv(process.env)
+    let base: object = DEFAULT_CONFIG
+
+    if (fs.existsSync(cfg)) {
+        base = await readConfigAnyType(cfg)
+    } else if (!("database" in overrides)) {
+        fs.writeFileSync(cfg, JSON.stringify(DEFAULT_CONFIG, null, 4))
+
+        console.log(paint("cyan", `Config is missing. Generated a template at ${paint("bold", cfg, process.stdout)}`, process.stdout))
+    }
+
+    // reportInput keeps the offending value on each issue, so we can tell the user what we received
+    return Config.parse({ ...base, ...overrides }, { reportInput: true })
 }
 
 /** Colors text only when the target stream supports it (respects NO_COLOR / FORCE_COLOR) */
@@ -164,7 +199,7 @@ function printConfigError(error: z.ZodError, file: string) {
         })
     const width = Math.max(...problems.map(it => formatPath(it.path).length))
 
-    console.error(`${paint([ "bold", "red" ], "✖ Failed to start auto-track:")} invalid config in ${paint("bold", file)}`)
+    console.error(`${paint([ "bold", "red" ], "✖ Failed to start auto-track:")} invalid config in ${paint("bold", file)} or the environment`)
     console.error()
     for (const { path, text } of problems) {
         console.error(`  ${paint("yellow", formatPath(path).padEnd(width))}  ${text}`)
@@ -180,22 +215,7 @@ export function getAppInstance() {
 }
 
 ;(async () => {
-    if (!fs.existsSync(configPath)) {
-        fs.writeFileSync(configPath, JSON.stringify(declareConfig({
-            listenAddress: "0.0.0.0",
-            port: 80,
-            logLevel: "info",
-            database: "postgresql://username:password@localhost:5432/mydatabase",
-            pluginBaseDir: "./plugins",
-            frontEndBaseDir: "./static",
-            fastifyExtraConfig: {},
-            pinoExtraConfig: {}
-        }), null, 4))
-
-        console.log(paint("cyan", `Config is missing. Generated a template at ${paint("bold", configPath, process.stdout)}`, process.stdout))
-    }
-
-    const config = await loadConfigAnyType(configPath)
+    const config = await loadConfig(configPath)
 
     // Plugins import `@auto-track/server`; hand them this running instance of it
     exposeServerModule(ServerApi)

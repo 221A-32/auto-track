@@ -156,22 +156,31 @@ importers:
         version: 2.11.17(solid-js@1.9.20)(vite@8.3.8(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
 
   plugins/plugin-calendar:
-    dependencies:
+    devDependencies:
       '@auto-track/server':
         specifier: workspace:*
         version: link:../../packages/server
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
 
   plugins/plugin-canvas:
-    dependencies:
+    devDependencies:
       '@auto-track/server':
         specifier: workspace:*
         version: link:../../packages/server
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
 
   plugins/plugin-mstd:
-    dependencies:
+    devDependencies:
       '@auto-track/server':
         specifier: workspace:*
         version: link:../../packages/server
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
 
 packages:
 
