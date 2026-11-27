@@ -1,6 +1,6 @@
 import swagger from '@fastify/swagger'
 import type { FastifyError, FastifyInstance, FastifyPluginAsync } from 'fastify'
-import { ProviderInstanceError, type ProviderInstanceErrorReason } from '../core/providers'
+import { ProviderInstanceError, ProviderRejection, type ProviderInstanceErrorReason } from '../core/providers'
 import { healthRoutes } from './health'
 import { pluginRoutes } from './plugins'
 import { providerRoutes } from './providers'
@@ -84,9 +84,11 @@ export const apiRoutes: FastifyPluginAsync = async (fastify) => {
         if (err instanceof ProviderInstanceError) {
             const { status, code } = providerErrors[err.reason]
             if (err.reason === "rejected" || err.reason === "factory_threw") {
-                // The cause comes from plugin code and may quote the config, so it is only logged
                 req.log.warn({ err }, "Plugin rejected a provider instance")
-                return rep.code(status).send(mkAPIError(code, "The plugin did not accept these settings.", null))
+                // The cause comes from plugin code and may quote the config, so it is only passed on
+                // when the plugin wrote it for the user
+                const reason = err.cause instanceof ProviderRejection ? err.cause.message : "The plugin did not accept these settings."
+                return rep.code(status).send(mkAPIError(code, reason, null))
             }
 
             return rep.code(status).send(mkAPIError(code, err.message, null))

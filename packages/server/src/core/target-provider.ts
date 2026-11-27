@@ -23,7 +23,8 @@ export interface TargetProviderFactory {
      * Called when an instance is added, and when it is changed while enabled.
      *
      * @param instance the instance to check, as `create` receives it
-     * @throws to reject the instance; nothing is persisted then
+     * @throws to reject the instance; nothing is persisted then. Throw a `ProviderRejection`
+     *         to tell the user why; the message of any other error is only logged
      */
     validate?(instance: TargetProviderInstance): Promise<void> | void
 }

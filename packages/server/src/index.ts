@@ -2,7 +2,7 @@
 // the plugin manager hands it these exports of the running server (see `exposeServerModule`),
 // so plugins must not bundle this package.
 export { Events } from './plugins/events'
-export { ProviderInstanceError } from './core/providers'
+export { ProviderInstanceError, ProviderRejection } from './core/providers'
 export { SourceAuthExpiredError } from './core/source-provider'
 export { getAppInstance } from './main'
 

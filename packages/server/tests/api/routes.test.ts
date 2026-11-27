@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { API_PREFIX, API_SERVER_OPTIONS, OPENAPI_PATH, apiRoutes } from '../../src/api'
 import type { AutoTrack } from '../../src/core'
 import type { RunScope, RunTrigger, StartedRun, SyncRun } from '../../src/core/builtin/sync'
-import { ProviderRegistry } from '../../src/core/providers'
+import { ProviderRegistry, ProviderRejection } from '../../src/core/providers'
 import type { PrismaClient } from '../../src/generated/prisma/client'
 import type { Plugin } from '../../src/plugins/plugin'
 
@@ -133,6 +133,9 @@ function fakeApp() {
     const factory = {
         create(instance: { config: unknown }) {
             const config = instance.config as Record<string, unknown>
+            if (config["url"] === "https://down.example") {
+                throw new ProviderRejection("Could not reach down.example.")
+            }
             if (typeof config["url"] !== "string") {
                 throw new Error(`url is missing from ${JSON.stringify(config)}`)
             }
@@ -358,6 +361,16 @@ describe("HTTP API", () => {
             expect(res.statusCode).toBe(422)
             expect(res.json()).toEqual({ error: "ConfigRejected", message: "The plugin did not accept these settings.", data: null })
             expect((await call("GET", "/sources")).json()).toEqual([])
+        })
+
+        it("passes on the reason a plugin wrote for the user", async () => {
+            const added = await addSource({ url: "https://down.example", cookies: CANARY })
+            expect(added.statusCode).toBe(422)
+            expect(added.json()).toEqual({ error: "ConfigRejected", message: "Could not reach down.example.", data: null })
+
+            await addSource()
+            const updated = await call("PATCH", "/sources/instance-1", { config: { url: "https://down.example" } })
+            expect(updated.json()).toEqual({ error: "ConfigRejected", message: "Could not reach down.example.", data: null })
         })
 
         it("updates the given fields and keeps the others", async () => {

@@ -102,7 +102,7 @@ export function providerRoutes(kind: ProviderKind): FastifyPluginAsync {
                 operationId: `add${Name}`,
                 tags,
                 summary: `Add a ${name}.`,
-                description: "Answers 422 and saves nothing if the plugin does not accept the config.",
+                description: "Answers 422 and saves nothing if the plugin does not accept the config; the message then tells why, if the plugin does.",
                 body: providerInstanceCreateSchema,
                 response: { 201: instanceSchema, 400: errorSchema, 422: errorSchema }
             }

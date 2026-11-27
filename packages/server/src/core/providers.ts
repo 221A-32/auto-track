@@ -35,7 +35,8 @@ export type ProviderInstancePatch = Partial<Omit<ProviderInstanceFields, "plugin
  * - `not_found`: no instance with the given id
  * - `no_factory`: the instance's plugin registered no factory of this kind
  * - `invalid_config`: the config is not a JSON object
- * - `rejected`: the factory's `validate` threw, e.g. the credentials were not accepted
+ * - `rejected`: the factory's `validate` threw, e.g. the credentials were not accepted;
+ *   if it threw a `ProviderRejection`, that is the `cause` and its message is meant for the user
  * - `factory_threw`: the factory's `create` threw
  */
 export type ProviderInstanceErrorReason = "not_found" | "no_factory" | "invalid_config" | "rejected" | "factory_threw"
@@ -52,6 +53,23 @@ export class ProviderInstanceError extends Error {
 
         this.name = "ProviderInstanceError"
         this.reason = reason
+    }
+}
+
+/**
+ * Thrown by a factory's `validate` or `create` to reject an instance with a reason for the
+ * user, e.g. "Canvas did not accept these cookies." Unlike any other error a factory throws,
+ * whose message may quote the config and is therefore only logged, the message of this one
+ * is shown to the user as it is.
+ */
+export class ProviderRejection extends Error {
+    /**
+     * @param message one line that can be shown to the user; must not contain credentials
+     */
+    constructor(message: string, options?: ErrorOptions) {
+        super(message, options)
+
+        this.name = "ProviderRejection"
     }
 }
 
