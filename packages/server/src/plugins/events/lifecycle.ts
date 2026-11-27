@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { EventBus, Event } from './bus'
-import type { PrismaClient } from '@prisma/client/extension'
+import type { PrismaClient } from '../../generated/prisma/client'
 import type { Config } from '../../core/config'
 import type { AutoTrack } from '../../core'
 
