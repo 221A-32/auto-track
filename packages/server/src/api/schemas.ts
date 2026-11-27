@@ -143,7 +143,7 @@ export const taskSchema = {
         link: { type: "string" },
         due: { type: [ "string", "null" ], format: "date-time", description: "Deadline, or null if the Task has none." },
         done: { type: "boolean" },
-        type: { type: "string", enum: [ "ASSIGNMENT", "QUIZ", "EXAM", "LECTURE", "LAB", "TUTORIAL", "OTHER" ] },
+        type: { type: "string", enum: [ "ASSIGNMENT", "QUIZ", "EXAM", "LECTURE", "LAB", "TUTORIAL", "ANNOUNCEMENT", "OTHER" ] },
         sourceId: {
             ...nullableString,
             description: "Id of the source it was fetched from, or null once that source is removed."

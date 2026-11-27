@@ -1,6 +1,6 @@
 import z from 'zod'
 
-const TaskTypes = [ "ASSIGNMENT", "QUIZ", "EXAM", "LECTURE", "LAB", "TUTORIAL", "OTHER" ] as const
+const TaskTypes = [ "ASSIGNMENT", "QUIZ", "EXAM", "LECTURE", "LAB", "TUTORIAL", "ANNOUNCEMENT", "OTHER" ] as const
 const Seasons = [ "SPRING", "SUMMER", "FALL", "WINTER" ] as const
 
 /** Config of the plugin itself, stored through `app.getConfig` / `app.saveConfig` */

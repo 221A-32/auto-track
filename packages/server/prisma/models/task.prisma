@@ -33,5 +33,6 @@ enum TaskType {
   LECTURE
   LAB
   TUTORIAL
+  ANNOUNCEMENT
   OTHER
 }

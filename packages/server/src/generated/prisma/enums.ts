@@ -38,6 +38,7 @@ export const TaskType = {
   LECTURE: 'LECTURE',
   LAB: 'LAB',
   TUTORIAL: 'TUTORIAL',
+  ANNOUNCEMENT: 'ANNOUNCEMENT',
   OTHER: 'OTHER'
 } as const
 

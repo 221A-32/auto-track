@@ -83,7 +83,7 @@ export interface Task {
     /** ISO 8601 timestamp, or null if the Task has no deadline */
     due: string | null
     done: boolean
-    type: "ASSIGNMENT" | "QUIZ" | "EXAM" | "LECTURE" | "LAB" | "TUTORIAL" | "OTHER"
+    type: "ASSIGNMENT" | "QUIZ" | "EXAM" | "LECTURE" | "LAB" | "TUTORIAL" | "ANNOUNCEMENT" | "OTHER"
     /** Id of the source it was fetched from, or null once that source is removed */
     sourceId: string | null
     /** Identifier of the Task on its source */
