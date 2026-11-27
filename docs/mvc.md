@@ -182,7 +182,7 @@ Fetches the planner items of a Canvas account as Tasks. Each SourceProviderInsta
             + CanvasSource should convert them to Task and Course via `toTask` (`plugins/plugin-canvas/server/mapping.ts`)
 
 - Views
-    + None yet. Sources are added through the generic settings form of SourcesView, e.g. `{"instanceUrl": "https://canvas.ubc.ca", "cookies": "…"}` or `{"instanceUrl": "…", "token": "…"}`
+    + None yet. Sources are added through the generic settings form of SourcesView, e.g. `{"instanceUrl": "https://canvas.example.edu", "cookies": "…"}` or `{"instanceUrl": "…", "token": "…"}`
 
 - Controller
     + CanvasPlugin

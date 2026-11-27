@@ -9,7 +9,7 @@ function item(fields: Record<string, unknown> = {}): PlannerItem {
     return PlannerItem.parse({
         context_type: "Course",
         course_id: "101",
-        context_name: "CPEN 221",
+        context_name: "Algorithms",
         plannable_id: "42",
         plannable_type: "assignment",
         plannable_date: "2026-12-01T07:59:59Z",
@@ -33,7 +33,7 @@ describe("toTask", () => {
                 type: "ASSIGNMENT",
                 identifier: "assignment:42"
             },
-            course: { identifier: "course:101", name: "CPEN 221" }
+            course: { identifier: "course:101", name: "Algorithms" }
         })
     })
 

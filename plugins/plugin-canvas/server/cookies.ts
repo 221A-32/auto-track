@@ -22,7 +22,7 @@ export class CookieJar {
      * - or the bare value of the `canvas_session` cookie, the only one Canvas needs.
      *
      * @param text what the user pasted
-     * @param host host name of the Canvas instance, e.g. `canvas.ubc.ca`
+     * @param host host name of the Canvas instance, e.g. `canvas.example.edu`
      * @returns the jar; empty if `text` holds no cookie for `host`
      */
     static parse(text: string, host: string): CookieJar {

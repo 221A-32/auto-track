@@ -51,7 +51,7 @@ function parseConfig(raw: unknown): CanvasConfig {
 
     const fields = new Set(config.error.issues.map(it => it.path[0]))
     if (fields.has("instanceUrl")) {
-        throw new ProviderRejection("Enter the address of your Canvas as instanceUrl, such as https://canvas.ubc.ca")
+        throw new ProviderRejection("Enter the address of your Canvas as instanceUrl, such as https://canvas.example.edu")
     }
     if (fields.has("cookies") || fields.has("token")) {
         throw new ProviderRejection("cookies and token must be text that is not empty.")
@@ -237,7 +237,7 @@ export function sourceFactory(deps: SourceDeps): SourceProviderFactory {
                         ? "Canvas did not accept this access token. Generate a new one under Account > Settings."
                         : "Canvas did not accept these cookies. Copy them again while logged in.")
                 }
-                // Written for the user and free of credentials, e.g. "Could not reach canvas.ubc.ca."
+                // Written for the user and free of credentials, e.g. "Could not reach canvas.example.edu."
                 if (e instanceof CanvasError) {
                     throw new ProviderRejection(e.message)
                 }

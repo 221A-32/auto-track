@@ -19,7 +19,7 @@ const NOW = Date.parse("2026-11-27T12:00:00Z")
 type Canvas = ReturnType<typeof fakeCanvas>
 
 function instance(config: Record<string, unknown>, fields: Partial<SourceProviderInstance> = {}): SourceProviderInstance {
-    return { id: "source-1", pluginId: PLUGIN, label: "UBC", enabled: true, config, ...fields } as SourceProviderInstance
+    return { id: "source-1", pluginId: PLUGIN, label: "School", enabled: true, config, ...fields } as SourceProviderInstance
 }
 
 /** The application around a source: saved instances, Courses, and everything that was logged */
@@ -69,7 +69,7 @@ describe("CanvasSource", () => {
     let canvas: Canvas
 
     beforeEach(() => {
-        canvas = fakeCanvas({ items: [ plannerItem(1), plannerItem(2), plannerItem(3, { course_id: "202", context_name: "MATH 220", plannable_type: "quiz" }) ] })
+        canvas = fakeCanvas({ items: [ plannerItem(1), plannerItem(2), plannerItem(3, { course_id: "202", context_name: "Calculus", plannable_type: "quiz" }) ] })
     })
 
     it("pulls the planner of the window as Tasks, with one Course per Canvas course", async () => {
@@ -84,8 +84,8 @@ describe("CanvasSource", () => {
             [ "quiz:3", "QUIZ", "id-of-course:202", `${ORIGIN}/courses/101/assignments/3` ]
         ])
         expect(courses).toEqual([
-            { name: "CPEN 221", term: null, active: true, source: "source-1", identifier: "course:101" },
-            { name: "MATH 220", term: null, active: true, source: "source-1", identifier: "course:202" }
+            { name: "Algorithms", term: null, active: true, source: "source-1", identifier: "course:101" },
+            { name: "Calculus", term: null, active: true, source: "source-1", identifier: "course:202" }
         ])
 
         const planner = canvas.state.seen.find(it => it.path === "/api/v1/planner/items")!
@@ -189,7 +189,7 @@ describe("sourceFactory", () => {
     it("tells the user what to correct in a config, without getting as far as a request", async () => {
         const canvas = fakeCanvas()
         const factory = sourceFactory(fakeDeps(canvas).deps)
-        const url = "Enter the address of your Canvas as instanceUrl, such as https://canvas.ubc.ca"
+        const url = "Enter the address of your Canvas as instanceUrl, such as https://canvas.example.edu"
         const either = "Give either cookies or a token, not both"
 
         for (const [ config, reason ] of [

@@ -17,7 +17,7 @@ export function plannerItem(id: number, fields: Record<string, unknown> = {}) {
     return {
         context_type: "Course",
         course_id: "101",
-        context_name: "CPEN 221",
+        context_name: "Algorithms",
         plannable_id: String(id),
         plannable_type: "assignment",
         plannable_date: "2026-12-01T07:59:59Z",

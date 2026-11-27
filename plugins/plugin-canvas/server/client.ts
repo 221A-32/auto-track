@@ -100,7 +100,7 @@ export class CanvasClient {
     private readonly fetch: typeof fetch
 
     /**
-     * @param origin origin of the instance, e.g. `https://canvas.ubc.ca`
+     * @param origin origin of the instance, e.g. `https://canvas.example.edu`
      * @param credentials cookies or token of the user
      * @param fetchFn stands in for `fetch` in tests
      */

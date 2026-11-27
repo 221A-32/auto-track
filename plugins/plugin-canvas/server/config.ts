@@ -7,7 +7,7 @@ import z from 'zod'
  * filled in by the plugin.
  */
 export const CanvasConfig = z.object({
-    /** Address of the Canvas instance, e.g. `https://canvas.ubc.ca`; only its origin is used */
+    /** Address of the Canvas instance, e.g. `https://canvas.example.edu`; only its origin is used */
     instanceUrl: z.url({ protocol: /^https?$/ }).transform(it => new URL(it).origin),
     /**
      * Cookies of a browser session on the instance: the value of the `Cookie` header, a
