@@ -1,0 +1,170 @@
+import type { FastifyPluginAsync } from 'fastify'
+import type { RunScope } from '../core/builtin/sync'
+import type { Prisma } from '../generated/prisma/client'
+import { getAppInstance } from '../main'
+import {
+    errorSchema, idParamsSchema, listOf, providerInstanceCreateSchema, providerInstanceSchema,
+    providerInstanceUpdateSchema, runSchema
+} from './schemas'
+import { startRun } from './runs'
+import { ApiError } from './shared'
+
+/** Which kind of provider instance a set of routes manages */
+export type ProviderKind = "source" | "target"
+
+interface IdParams {
+    id: string
+}
+
+interface CreateBody {
+    pluginId: string
+    label: string
+    /** Filled in by the schema default when omitted */
+    enabled: boolean
+    config: Prisma.InputJsonObject
+}
+
+interface UpdateBody {
+    label?: string
+    enabled?: boolean
+    config?: Prisma.InputJsonObject
+}
+
+/** Fields shared by SourceProviderInstance and TargetProviderInstance rows */
+interface InstanceRow {
+    id: string
+    pluginId: string
+    label: string
+    enabled: boolean
+    createdAt: Date
+    updatedAt: Date
+}
+
+/**
+ * Routes for sources or targets: `/sources` and `/targets`.
+ * Both kinds have the same routes, so one implementation serves either.
+ *
+ * @param kind which kind these routes manage
+ */
+export function providerRoutes(kind: ProviderKind): FastifyPluginAsync {
+    const app = getAppInstance()
+    const base = kind === "source" ? "/sources" : "/targets"
+    const name = kind
+    const Name = kind === "source" ? "Source" : "Target"
+    const tags = [ kind === "source" ? "Sources" : "Targets" ]
+    const slot = () => kind === "source" ? app.getProviders().sources : app.getProviders().targets
+
+    /** The response body of an instance. `config` holds credentials and is deliberately left out. */
+    function toInstance(row: InstanceRow) {
+        return {
+            id: row.id,
+            pluginId: row.pluginId,
+            label: row.label,
+            enabled: row.enabled,
+            active: slot().get(row.id) !== null,
+            createdAt: row.createdAt.toISOString(),
+            updatedAt: row.updatedAt.toISOString()
+        }
+    }
+
+    async function existing(id: string): Promise<InstanceRow> {
+        const row = await slot().findInstance(id)
+        if (!row) {
+            throw ApiError.notFound(`No ${name} with id "${id}".`)
+        }
+
+        return row
+    }
+
+    return async (fastify) => {
+        fastify.get(base, {
+            schema: {
+                operationId: `list${Name}s`,
+                tags,
+                summary: `List every ${name}, oldest first, including disabled ones.`,
+                response: { 200: listOf(providerInstanceSchema) }
+            }
+        }, async () => (await slot().listInstances()).map(toInstance))
+
+        fastify.post<{ Body: CreateBody }>(base, {
+            schema: {
+                operationId: `add${Name}`,
+                tags,
+                summary: `Add a ${name}.`,
+                description: "Answers 422 and saves nothing if the plugin does not accept the config.",
+                body: providerInstanceCreateSchema,
+                response: { 201: providerInstanceSchema, 400: errorSchema, 422: errorSchema }
+            }
+        }, async (req, rep) => {
+            const row = await slot().add(req.body)
+            return rep.code(201).send(toInstance(row))
+        })
+
+        fastify.get<{ Params: IdParams }>(`${base}/:id`, {
+            schema: {
+                operationId: `get${Name}`,
+                tags,
+                summary: `Get a ${name}.`,
+                params: idParamsSchema,
+                response: { 200: providerInstanceSchema, 404: errorSchema }
+            }
+        }, async req => toInstance(await existing(req.params.id)))
+
+        fastify.patch<{ Params: IdParams; Body: UpdateBody }>(`${base}/:id`, {
+            schema: {
+                operationId: `update${Name}`,
+                tags,
+                summary: `Change the label, enabled state or config of a ${name}.`,
+                description: "Omitted fields are kept. The provider is rebuilt with the changed fields. "
+                    + "A disabled instance is skipped by runs.",
+                params: idParamsSchema,
+                body: providerInstanceUpdateSchema,
+                response: { 200: providerInstanceSchema, 400: errorSchema, 404: errorSchema, 422: errorSchema }
+            }
+        }, async req => toInstance(await slot().update(req.params.id, req.body)))
+
+        fastify.delete<{ Params: IdParams }>(`${base}/:id`, {
+            schema: {
+                operationId: `remove${Name}`,
+                tags,
+                summary: `Remove a ${name}.`,
+                description: kind === "source"
+                    ? "Its Tasks are kept, with `sourceId` set to null. Nothing in a target is changed."
+                    : "Tasks already created in the target are kept and no longer updated.",
+                params: idParamsSchema,
+                response: { 204: { type: "null", description: "Removed." }, 404: errorSchema }
+            }
+        }, async (req, rep) => {
+            await slot().remove(req.params.id)
+            return rep.code(204).send()
+        })
+
+        // A source is refreshed, a target is retried; both start a run limited to that instance
+        fastify.post<{ Params: IdParams }>(`${base}/:id/${kind === "source" ? "refresh" : "retry"}`, {
+            schema: {
+                operationId: kind === "source" ? "refreshSource" : "retryTarget",
+                tags: [ ...tags, "Runs" ],
+                summary: kind === "source"
+                    ? "Start a run that fetches this source only, then publishes to every enabled target."
+                    : "Start a run that publishes to this target only, without fetching any source.",
+                description: "Answers 409 while a run is in progress, and for an instance that is disabled "
+                    + "or whose provider could not be built.",
+                params: idParamsSchema,
+                response: { 202: runSchema, 404: errorSchema, 409: errorSchema }
+            }
+        }, async (req, rep) => {
+            const row = await existing(req.params.id)
+            if (slot().get(row.id) === null) {
+                throw ApiError.conflict(row.enabled
+                    ? `This ${name} could not be set up from its saved settings. Update them and try again.`
+                    : `This ${name} is disabled.`)
+            }
+
+            const scope: RunScope = kind === "source"
+                ? { sourceId: row.id, targetId: null }
+                : { sourceId: null, targetId: row.id }
+
+            return rep.code(202).send(startRun(scope))
+        })
+    }
+}

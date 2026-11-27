@@ -1,0 +1,34 @@
+.dialog {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    width: min(480px, calc(100vw - 2 * var(--space-4)));
+    max-height: calc(100vh - 2 * var(--space-4));
+    padding: var(--space-5);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-3);
+    background: var(--color-bg);
+    color: var(--color-text);
+    overflow-y: auto;
+}
+
+/* A closed <dialog> must stay hidden even though `display` is set above */
+.dialog:not([open]) {
+    display: none;
+}
+
+.dialog::backdrop {
+    background: rgb(0 0 0 / 0.45);
+}
+
+.title {
+    font-size: var(--text-3);
+    font-weight: 600;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+}

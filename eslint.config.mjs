@@ -1,6 +1,7 @@
 import js from '@eslint/js'
 import { defineConfig } from 'eslint/config'
 import stylistic from '@stylistic/eslint-plugin'
+import solid from 'eslint-plugin-solid/configs/typescript'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
@@ -80,7 +81,7 @@ export default defineConfig(
 
     {
         files: [
-            "**/*.{js,mjs,ts}"
+            "**/*.{js,mjs,ts,tsx}"
         ],
 
         extends: [
@@ -148,6 +149,24 @@ export default defineConfig(
 
             /* Other */
             "@typescript-eslint/no-this-alias": [ "off" ]
+        }
+    },
+
+    /* Solid: the host frontend and the web side of plugins */
+    {
+        files: [
+            "packages/web/**/*.{ts,tsx}",
+            "plugins/*/web/**/*.{ts,tsx}"
+        ],
+
+        extends: [
+            solid
+        ],
+
+        rules: {
+            // Prose with inline elements, e.g. a link inside a sentence, has to stay on one line:
+            // splitting it would drop the spaces around the element
+            "@stylistic/jsx-one-expression-per-line": [ "off" ]
         }
     }
 )

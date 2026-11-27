@@ -1,0 +1,75 @@
+/*
+ * Design tokens. Components use the semantic names below and never a Radix scale directly,
+ * so the palette can be swapped in one place. Plugin views may rely on these names too.
+ */
+
+@import "@radix-ui/colors/slate.css";
+@import "@radix-ui/colors/slate-dark.css";
+@import "@radix-ui/colors/blue.css";
+@import "@radix-ui/colors/blue-dark.css";
+@import "@radix-ui/colors/green.css";
+@import "@radix-ui/colors/green-dark.css";
+@import "@radix-ui/colors/amber.css";
+@import "@radix-ui/colors/amber-dark.css";
+@import "@radix-ui/colors/red.css";
+@import "@radix-ui/colors/red-dark.css";
+
+:root {
+    /* Surfaces */
+    --color-bg: var(--slate-1);
+    --color-bg-subtle: var(--slate-2);
+    --color-bg-hover: var(--slate-4);
+    --color-bg-active: var(--slate-5);
+    --color-border: var(--slate-6);
+    --color-border-strong: var(--slate-8);
+
+    /* Text */
+    --color-text: var(--slate-12);
+    --color-text-muted: var(--slate-11);
+
+    /* Accent */
+    --color-accent: var(--blue-9);
+    --color-accent-hover: var(--blue-10);
+    --color-accent-text: var(--blue-11);
+    --color-accent-subtle: var(--blue-3);
+    --color-on-accent: white;
+
+    /* Status */
+    --color-ok-bg: var(--green-3);
+    --color-ok-text: var(--green-11);
+    --color-ok-solid: var(--green-9);
+    --color-warn-bg: var(--amber-3);
+    --color-warn-text: var(--amber-11);
+    --color-warn-solid: var(--amber-9);
+    --color-error-bg: var(--red-3);
+    --color-error-text: var(--red-11);
+    --color-error-solid: var(--red-9);
+    --color-neutral-bg: var(--slate-3);
+    --color-neutral-text: var(--slate-11);
+    --color-neutral-solid: var(--slate-9);
+
+    /* Spacing */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 32px;
+
+    /* Shape */
+    --radius-1: 4px;
+    --radius-2: 6px;
+    --radius-3: 10px;
+
+    /* Type */
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+    --text-1: 12px;
+    --text-2: 14px;
+    --text-3: 16px;
+    --text-4: 20px;
+
+    /* Layout */
+    --sidebar-width: 200px;
+    --focus-ring: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-accent);
+}

@@ -57,12 +57,15 @@ The MVC model will be divided into several submodules:
 
 - Controller
     + HttpController
-        - Source: `packages/server/src/api/index.ts`
-        - Description: Expose the HTTP API under `/api/v1` for the frontend
+        - Source: `packages/server/src/api/` (`index.ts`, `plugins.ts`, `providers.ts`, `tasks.ts`, `runs.ts`, `schemas.ts`)
+        - Description: Expose the REST API under `/api/v1` for the frontend. The route schemas in `schemas.ts` validate requests, shape responses and, through `@fastify/swagger`, produce the OpenAPI document served at `/api/v1/openapi.json`
         - Access:
-            + Frontend should add, remove and configure SourceProviderInstance and TargetProviderInstance via `/api/v1/manage` (`addSource`, `addTarget`, `removeSource`, `removeTarget`, `setSourceConfig`, `setTargetConfig`)
-            + Frontend should list, get, add and update Task via `/api/v1/task` (`list`, `get`, `add`, `set`)
-            + HttpController should read and write models through the PrismaClient attached to the Fastify instance
+            + Frontend should list loaded plugins and read and replace their settings via `/plugins`
+            + Frontend should list, add, change and remove SourceProviderInstance and TargetProviderInstance via `/sources` and `/targets`; their `config` is accepted but never returned
+            + Frontend should list and get Task and list Course via `/tasks` and `/courses`; these are read-only
+            + Frontend should start a run and list recent runs via `/runs`, `/sources/{id}/refresh` and `/targets/{id}/retry`
+            + HttpController should get the application via `getAppInstance`, manage provider instances through its ProviderRegistry, and read Tasks and Courses through its PrismaClient
+            + Plugins may add their own routes on the Fastify instance; those are not part of the OpenAPI document
     + AssetRouter
         - Source: `packages/server/src/api/asset-router/index.ts`
         - Description: Serve web assets provided by plugins over HTTP
@@ -92,48 +95,68 @@ The MVC model will be divided into several submodules:
 
 ## Frontend
 
-The frontend is a separate package served to the browser and communicates with the server only through HttpController.
-Views are placeholders until the server API is stable; their implementation and framework are not decided yet.
+The frontend is a separate package (Solid, built with Vite) served to the browser. It communicates with the server only through HttpController.
 
 - Models
     + ApiClient
         - Source: `packages/web/src/api/client.ts`
-        - Description: Shared axios instance and request helper for the server HTTP API under `/api/v1`
+        - Description: Shared axios instance and request helper for the server HTTP API under `/api/v1`; turns every failure into an `ApiError` with a message for the user
         - Access:
-            + ManageApi and TaskApi should send requests via `post`
+            + PluginsApi, ProviderApi, TaskApi and RunApi should send requests via `request`
             + ApiClient communicates with HttpController over HTTP
-    + ManageApi
-        - Source: `packages/web/src/api/manage.ts`
-        - Description: Client side access to SourceProviderInstance and TargetProviderInstance on the server
-        - Access:
-            + SourceManageView and TargetManageView should add, remove and configure instances via `addSource`, `addTarget`, `removeSource`, `removeTarget`, `setSourceConfig` and `setTargetConfig`
-            + ManageApi sends each call to the matching `/api/v1/manage` route via ApiClient
-    + TaskApi
-        - Source: `packages/web/src/api/task.ts`
-        - Description: Client side access to Tasks on the server
-        - Access:
-            + TaskListView should list, get, add and update Tasks via `listTasks`, `getTask`, `addTask` and `setTask`
-            + TaskApi sends each call to the matching `/api/v1/task` route via ApiClient
     + Types
         - Source: `packages/web/src/api/types.ts`
-        - Description: Request and response bodies shared by ManageApi and TaskApi
+        - Description: Request and response bodies, mirroring the route schemas of HttpController
+    + PluginsApi
+        - Source: `packages/web/src/api/plugins.ts`
+        - Description: Client side access to the loaded plugins and their settings
+        - Access:
+            + SourcesView, TargetsView and ConfigView should list plugins via `listPlugins`
+            + Plugin views should read and replace plugin settings via `getPluginConfig` and `setPluginConfig`
+    + ProviderApi
+        - Source: `packages/web/src/api/providers.ts`
+        - Description: Client side access to SourceProviderInstance (`sourcesApi`) and TargetProviderInstance (`targetsApi`) on the server
+        - Access:
+            + SourcesView and TargetsView should list, add, change, remove and run instances via `list`, `add`, `update`, `remove` and `run`
+    + TaskApi
+        - Source: `packages/web/src/api/tasks.ts`
+        - Description: Client side read access to Tasks and Courses on the server
+        - Access:
+            + ItemsView and OverviewView should list Tasks via `listTasks`; ItemsView should list Courses via `listCourses`
+    + RunApi
+        - Source: `packages/web/src/api/runs.ts`
+        - Description: Client side access to refresh runs
+        - Access:
+            + OverviewView should start a run via `startRun` and list recent runs via `listRuns`
 
 - Views
-    + TaskListView
-        - Source: TBD
-        - Description: Show Tasks and let the user add Tasks and update them
+    + OverviewView
+        - Source: `packages/web/src/pages/overview.tsx`
+        - Description: Summarize sources, targets and items, start a refresh and show recent runs
         - Access:
-            + TaskListView should read and write Tasks via TaskApi
-    + SourceManageView
-        - Source: TBD
-        - Description: Let the user add, remove and configure SourceProviderInstances
+            + OverviewView should read instances via ProviderApi, Tasks via TaskApi and runs via RunApi
+    + SourcesView and TargetsView
+        - Source: `packages/web/src/pages/sources.tsx`, `packages/web/src/pages/targets.tsx`, both built by `packages/web/src/pages/providers.tsx`
+        - Description: Let the user add, edit, enable, disable, refresh or retry, and remove SourceProviderInstances and TargetProviderInstances
         - Access:
-            + SourceManageView should manage SourceProviderInstances via ManageApi
-    + TargetManageView
-        - Source: TBD
-        - Description: Let the user add, remove and configure TargetProviderInstances
+            + SourcesView and TargetsView should manage instances via ProviderApi
+            + SourcesView and TargetsView should show the form of a plugin through PluginView when the plugin serves one
+    + ItemsView
+        - Source: `packages/web/src/pages/items.tsx`
+        - Description: Show Tasks with filters by source, course and title
         - Access:
-            + TargetManageView should manage TargetProviderInstances via ManageApi
+            + ItemsView should read Tasks and Courses via TaskApi
+    + ConfigView
+        - Source: `packages/web/src/pages/config.tsx`
+        - Description: List loaded plugins and show the settings view of each plugin that serves one
+        - Access:
+            + ConfigView should list plugins via PluginsApi
+    + PluginView
+        - Source: `packages/web/src/plugins/plugin-view.tsx`, `packages/web/src/plugins/host.ts`, `packages/web/src/plugins/runtime.ts`, `packages/web/src/plugins/shared-modules.ts`, `packages/web/shared-runtime.ts`
+        - Description: Load the web entry point of a plugin from AssetRouter and render the Solid component it exports with a `PluginHost`. The view runs on the Solid runtime of the application, which is shared through the modules served under `/shared/`
+        - Access:
+            + Plugin views should import `solid-js` and `solid-js/web` from the shared modules instead of bundling them
+            + Plugin views should call the server via the `request` of their `PluginHost`
 
 ## Canvas
 

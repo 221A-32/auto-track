@@ -1,40 +1,145 @@
-// Stub Type
-// TODO Align with the server once request and response bodies are decided
-
-/**
- * Fields of a Task returned by the server.
+/*
+ * Request and response bodies of the server HTTP API.
+ *
+ * They mirror the route schemas in `packages/server/src/api/schemas.ts`; the server serves
+ * the full description at `/api/v1/openapi.json`.
  */
-export type Task = Partial<{
-    /** Id of the Task */
-    id: string
-    /** Title of the Task */
-    title: string
-    // TODO
-}>
 
-/**
- * Filter for listing Tasks.
- */
-export type TaskFilter = Record<string, unknown> // TODO
+/** Kind of an error response */
+export type ErrorCode = "IllegalRequest" | "NotFound" | "Conflict" | "ConfigRejected" | "Internal"
 
-/**
- * Body for creating a SourceProviderInstance or TargetProviderInstance.
- */
-export interface ProviderInstanceInput {
-    /** Name of the plugin providing the instance */
-    providerId: string
-    /** Label shown to the user */
-    label: string
-    /** Plugin defined config */
-    config: unknown
+/** A loaded plugin and what it provides */
+export interface Plugin {
+    /** Package name, unique among loaded plugins */
+    name: string
+    version: string
+    author: string[]
+    /** Whether the plugin ships with the server */
+    builtin: boolean
+    /** Whether sources can be added with this plugin */
+    source: boolean
+    /** Whether targets can be added with this plugin */
+    target: boolean
+    /** URL of the ES module that renders the plugin's views, or null if it has none */
+    webEntry: string | null
 }
 
-/**
- * Body for replacing the config of a SourceProviderInstance or TargetProviderInstance.
- */
-export interface ProviderConfigInput {
-    /** Id of the instance */
+/** Settings of a plugin as a whole; the fields are defined by the plugin */
+export type PluginConfig = Record<string, unknown>
+
+/** A source or a target. Its config is never returned by the server. */
+export interface ProviderInstance {
     id: string
-    /** Plugin defined config */
-    config: unknown
+    /** Name of the plugin that provides it */
+    pluginId: string
+    /** Name shown to the user */
+    label: string
+    /** Whether runs use it */
+    enabled: boolean
+    /** Whether its provider is built; false when disabled or when the saved config was rejected */
+    active: boolean
+    /** ISO 8601 timestamp */
+    createdAt: string
+    /** ISO 8601 timestamp */
+    updatedAt: string
+}
+
+/** Body for adding a source or a target */
+export interface ProviderInstanceCreate {
+    /** Name of a loaded plugin that provides this kind of instance */
+    pluginId: string
+    label: string
+    /** True if omitted */
+    enabled?: boolean
+    /** Connection settings and credentials, defined by the plugin */
+    config: Record<string, unknown>
+}
+
+/** Body for changing a source or a target; omitted fields are kept */
+export interface ProviderInstanceUpdate {
+    label?: string
+    enabled?: boolean
+    /** Replaces the whole config */
+    config?: Record<string, unknown>
+}
+
+/** An item fetched from a source */
+export interface Task {
+    id: string
+    title: string
+    /** Description of the Task */
+    brief: string
+    /** Link to the Task on its source */
+    link: string
+    /** ISO 8601 timestamp */
+    due: string
+    done: boolean
+    type: "ASSIGNMENT" | "QUIZ" | "EXAM" | "LECTURE" | "LAB" | "TUTORIAL" | "OTHER"
+    /** Id of the source it was fetched from, or null once that source is removed */
+    sourceId: string | null
+    /** Identifier of the Task on its source */
+    identifier: string
+    course: { id: string; name: string }
+    /** ISO 8601 timestamp of the last fetch from its source */
+    lastSyncedAt: string
+    /** ISO 8601 timestamp */
+    createdAt: string
+    /** ISO 8601 timestamp */
+    updatedAt: string
+}
+
+/** A course Tasks belong to */
+export interface Course {
+    id: string
+    name: string
+    active: boolean
+    termId: string
+}
+
+/** Counts of a finished run; publications are counted per Task and target */
+export interface RunResult {
+    /** Number of sources fetched */
+    sources: number
+    /** Number of targets published to */
+    targets: number
+    /** Tasks created or replaced from the sources */
+    saved: number
+    /** Fetched Tasks that a plugin refused to save */
+    canceled: number
+    /** Fetched Tasks that could not be saved */
+    pullFailed: number
+    /** Number of Tasks considered for publishing */
+    tasks: number
+    pushed: number
+    /** Publications a plugin excluded, e.g. by a rule */
+    pushExcluded: number
+    pushFailed: number
+}
+
+/** A refresh run, in progress or over */
+export interface Run {
+    id: string
+    trigger: "manual" | "scheduled"
+    /** The only source fetched, or null if the run is not limited to one source */
+    sourceId: string | null
+    /** The only target published to, or null if the run is not limited to one target */
+    targetId: string | null
+    /** `finished`: went through every step, see `result`; `failed`: the run itself broke off */
+    status: "running" | "finished" | "failed"
+    /** ISO 8601 timestamp */
+    startedAt: string
+    /** ISO 8601 timestamp, or null while the run is in progress */
+    finishedAt: string | null
+    /** Null unless `status` is `finished` */
+    result: RunResult | null
+}
+
+/** Filters for listing Tasks; an omitted filter matches everything */
+export interface TaskFilter {
+    /** Only Tasks from this source */
+    sourceId?: string | undefined
+    /** Only Tasks of this Course */
+    courseId?: string | undefined
+    /** Only Tasks whose title contains this text, ignoring case */
+    q?: string | undefined
 }

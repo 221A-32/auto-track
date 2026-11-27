@@ -12,7 +12,7 @@ import { lateinit } from '../utils'
 import type { Logger } from 'pino'
 import pino from 'pino'
 import { PrismaPg } from '@prisma/adapter-pg'
-import { registerRoutes } from '../api'
+import { API_SERVER_OPTIONS, registerRoutes } from '../api'
 import { Events } from '../plugins/events'
 import { setEventErrorReporter } from '../plugins/events/bus'
 import type { Plugin } from '../plugins/plugin'
@@ -21,6 +21,7 @@ import { ProviderRegistry, type ActiveSource, type ActiveTarget } from './provid
 import type { SourceProviderFactory } from './source-provider'
 import type { TargetProviderFactory } from './target-provider'
 import { builtinPlugins } from './builtin'
+import { listSyncRuns, startSync, type RunScope, type RunTrigger, type StartedRun, type SyncRun } from './builtin/sync'
 
 // Used for attaching prisma to fastify instance
 // so that fastify can manage prisma life-cycle
@@ -97,7 +98,8 @@ export class AutoTrack {
 
         this.fastify = fastify({
             loggerInstance: this.logger as FastifyBaseLogger,
-            ...config.fastifyExtraConfig
+            ...config.fastifyExtraConfig,
+            ...API_SERVER_OPTIONS
         })
 
         this.prisma = new PrismaClient({
@@ -218,6 +220,27 @@ export class AutoTrack {
      */
     getActiveTargets(): readonly ActiveTarget[] {
         return this.providers.targets.list()
+    }
+
+    /**
+     * Start a sync run unless one is in progress.
+     *
+     * @param trigger what started the run
+     * @param scope limits the run to one source or one target; a full run if omitted
+     * @returns the started run, or null if a run is already in progress
+     * @pre `runApp` has resolved
+     * @post if the result is not null, no other run can start until its `done` settles
+     */
+    startRun(trigger: RunTrigger, scope?: RunScope): StartedRun | null {
+        return startSync(trigger, scope)
+    }
+
+    /**
+     * @param limit largest number of runs to return
+     * @returns the most recent sync runs, newest first, including one in progress
+     */
+    listRuns(limit?: number): SyncRun[] {
+        return listSyncRuns(limit)
     }
 
     /**

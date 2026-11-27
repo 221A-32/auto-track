@@ -41,6 +41,7 @@
   },
   "dependencies": {
     "@fastify/static": "^10.1.12",
+    "@fastify/swagger": "^9.9.5",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "dotenv": "^18.0.8",

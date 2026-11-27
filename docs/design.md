@@ -47,7 +47,7 @@ AutoTrack is a self-hosted web app for one student. It signs in to the platforms
 
 ### Interface
 
-The app is a single page with a sidebar: Overview, Sources, Targets, Rules, Items. On narrow screens the sidebar collapses into a top bar. All forms are keyboard-operable. There is no sound and no login screen; access control is left to the network the app is deployed on.
+The app is a single page with a sidebar: Overview, Sources, Targets, Config, Items. On narrow screens the sidebar collapses into a top bar. All forms are keyboard-operable. There is no sound and no login screen; access control is left to the network the app is deployed on.
 
 Status words used throughout:
 
@@ -68,7 +68,7 @@ Status words used throughout:
 │ Overview  │ ┌ Sources ───────┐ ┌ Targets ────────┐ ┌ Items ────────┐ │
 │ Sources   │ │ 1 connected    │ │ 2 enabled       │ │ 23 eligible   │ │
 │ Targets   │ │ ● OK           │ │ ● 1 error       │ │ 4 excluded    │ │
-│ Rules     │ └────────────────┘ └─────────────────┘ └───────────────┘ │
+│ Config    │ └────────────────┘ └─────────────────┘ └───────────────┘ │
 │ Items     │                                                          │
 │           │ Auto refresh [on]  every [ 1 hour ▾ ]       [Refresh now]│
 │           │ Last run 14:02 (1 min ago) · 2 of 3 targets OK           │
@@ -186,9 +186,11 @@ Client ID and Tenant are shown only for Custom; Tenant defaults to `common`. If 
 | Admin consent needed | "Your organization requires approval for this app. Use a custom registration or ask your administrator." |
 | Account already a target with this list | "This list is already a target." (at Save) |
 
-#### Rules
+#### Config
 
-The page explains in one line: "Items matching any rule are excluded from every target. Within a rule, every condition must match." Below it, a table of rules: name, condition summary, current match count, enabled toggle, Edit, Delete. **Delete** asks "Delete rule “{name}”?".
+The page shows the settings of each plugin, rendered by the plugin itself. Exclusion rules are not part of the core: a plugin implements them and provides the view described below.
+
+The rules view explains in one line: "Items matching any rule are excluded from every target. Within a rule, every condition must match." Below it, a table of rules: name, condition summary, current match count, enabled toggle, Edit, Delete. **Delete** asks "Delete rule “{name}”?".
 
 ```text
 ┌ Edit rule ─────────────────────────────────────────┐

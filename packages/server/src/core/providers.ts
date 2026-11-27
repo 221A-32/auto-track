@@ -69,6 +69,8 @@ interface InstanceRow {
 /** Database access for one kind of provider instance */
 interface InstanceTable<Row extends InstanceRow> {
     find(id: string): Promise<Row | null>
+    /** Every instance, oldest first */
+    findAll(): Promise<Row[]>
     findEnabled(): Promise<Row[]>
     create(fields: ProviderInstanceFields & { id: string }): Promise<Row>
     update(id: string, patch: ProviderInstancePatch): Promise<Row>
@@ -130,6 +132,27 @@ export class ProviderSlot<Row extends InstanceRow, Provider extends Closable> {
         }
 
         this.factories.set(plugin.name, factory)
+    }
+
+    /** @returns whether the plugin named `pluginId` registered a factory of this kind */
+    hasFactory(pluginId: string): boolean {
+        return this.factories.has(pluginId)
+    }
+
+    /**
+     * @returns every persisted instance of this kind, oldest first, including disabled ones
+     * @post persisted instances and active providers are unchanged
+     */
+    listInstances(): Promise<Row[]> {
+        return this.table.findAll()
+    }
+
+    /**
+     * @returns the persisted instance with `id`, or null if there is none
+     * @post persisted instances and active providers are unchanged
+     */
+    findInstance(id: string): Promise<Row | null> {
+        return this.table.find(id)
     }
 
     /** @returns a snapshot of the active providers of this kind */
@@ -385,6 +408,7 @@ export class ProviderRegistry {
     constructor(prisma: () => PrismaClient, logger: () => Logger) {
         this.sources = new ProviderSlot("SourceProviderInstance", {
             find: id => prisma().sourceProviderInstance.findUnique({ where: { id } }),
+            findAll: () => prisma().sourceProviderInstance.findMany({ orderBy: { id: "asc" } }),
             findEnabled: () => prisma().sourceProviderInstance.findMany({ where: { enabled: true } }),
             create: ({ pluginId, ...data }) => prisma().sourceProviderInstance.create({
                 data: { ...data, plugin: connectPlugin(pluginId) }
@@ -397,6 +421,7 @@ export class ProviderRegistry {
 
         this.targets = new ProviderSlot("TargetProviderInstance", {
             find: id => prisma().targetProviderInstance.findUnique({ where: { id } }),
+            findAll: () => prisma().targetProviderInstance.findMany({ orderBy: { id: "asc" } }),
             findEnabled: () => prisma().targetProviderInstance.findMany({ where: { enabled: true } }),
             create: ({ pluginId, ...data }) => prisma().targetProviderInstance.create({
                 data: { ...data, plugin: connectPlugin(pluginId) }

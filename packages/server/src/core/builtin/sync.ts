@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import z from 'zod'
 import type { AutoTrack } from '..'
 import { getPluginConfig } from '../../plugins/configure'
@@ -11,7 +12,8 @@ import type { StudentTask } from '../task'
 let pluginInstance!: Plugin
 
 const SyncConfig = z.object({
-    period: z.number()
+    /** Interval between scheduled runs in milliseconds; one hour unless configured */
+    period: z.number().int().positive().default(60 * 60 * 1000)
 })
 
 type SyncConfig = z.infer<typeof SyncConfig>
@@ -96,24 +98,90 @@ async function pushTarget(app: AutoTrack, target: ActiveTarget, tasks: Task[]): 
     return result
 }
 
+/** What started a run */
+export type RunTrigger = "manual" | "scheduled"
+
+/** Limits a run to one source or one target; both null for a full run */
+export interface RunScope {
+    /** The only source to pull, or null to pull every active source */
+    sourceId: string | null
+    /** The only target to push to, or null to push to every active target; if set, no source is pulled */
+    targetId: string | null
+}
+
+/** Counts of one sync run */
+export interface RunResult {
+    /** Number of sources pulled */
+    sources: number
+    /** Number of targets pushed to */
+    targets: number
+    /** Tasks created or replaced */
+    saved: number
+    /** Pulled Tasks a handler of `evTaskCreate` canceled */
+    canceled: number
+    /** Pulled Tasks that could not be saved */
+    pullFailed: number
+    /** Number of Tasks considered for pushing */
+    tasks: number
+    /** Counted per (Task, target) */
+    pushed: number
+    pushExcluded: number
+    pushFailed: number
+}
+
+/** One sync run, in progress or over */
+export interface SyncRun {
+    id: string
+    trigger: RunTrigger
+    scope: RunScope
+    /** `finished`: went through every step, see `result`; `failed`: the run itself threw */
+    status: "running" | "finished" | "failed"
+    startedAt: Date
+    /** Null while the run is in progress */
+    finishedAt: Date | null
+    /** Null unless `status` is `finished` */
+    result: RunResult | null
+}
+
+/** A run that was just started */
+export interface StartedRun {
+    run: SyncRun
+    /** Settles, never rejecting, once the run is over */
+    done: Promise<void>
+}
+
+/** Number of runs `listSyncRuns` remembers */
+const MAX_HISTORY = 10
+
+const FULL_RUN: RunScope = { sourceId: null, targetId: null }
+
+/** Newest first; kept in memory only */
+const history: SyncRun[] = []
+let current: StartedRun | null = null
+
 /**
- * One sync run: pull every active source into the database, then push every Task
- * to every active target.
+ * One sync run: pull the active sources in `scope` into the database, then push every Task
+ * to the active targets in `scope`.
  *
  * Before each push `evTaskPush` is fired, so plugins can exclude a Task from a target.
  *
  * Sources run one after another; targets run concurrently and independently, so a failing
  * target never affects another. Every target receives the same collection, so a target
  * must recognise Tasks it already pushed (e.g. by `Task.id`) and update them instead of
- * creating duplicates. Overlapping runs are prevented by the Scheduler.
+ * creating duplicates. Overlapping runs are prevented by `startSync`.
  */
-async function onSync(): Promise<void> {
+async function onSync(scope: RunScope): Promise<RunResult> {
     const app = getAppInstance()
     const log = app.getFastify().log.child({ plugin: pluginInstance.name })
     const startedAt = Date.now()
 
+    const sources = scope.targetId !== null
+        ? []
+        : app.getActiveSources().filter(it => scope.sourceId === null || it.instance.id === scope.sourceId)
+    const targets = app.getActiveTargets().filter(it => scope.targetId === null || it.instance.id === scope.targetId)
+
     const pulled: PullResult = { saved: 0, canceled: 0, failed: 0 }
-    for (const source of app.getActiveSources()) {
+    for (const source of sources) {
         const result = await pullSource(app, source)
         pulled.saved += result.saved
         pulled.canceled += result.canceled
@@ -121,20 +189,77 @@ async function onSync(): Promise<void> {
     }
 
     const tasks = await app.getPrisma().task.findMany()
-    const targets = app.getActiveTargets()
     const pushes = await Promise.all(targets.map(it => pushTarget(app, it, tasks)))
     const sum = (key: keyof PushResult) => pushes.reduce((acc, it) => acc + it[key], 0)
 
-    log.info({
-        sources: app.getActiveSources().length,
+    const result: RunResult = {
+        sources: sources.length,
         targets: targets.length,
-        ...pulled,
+        saved: pulled.saved,
+        canceled: pulled.canceled,
+        pullFailed: pulled.failed,
         tasks: tasks.length,
         pushed: sum("pushed"),
         pushExcluded: sum("excluded"),
-        pushFailed: sum("failed"),
-        tookMs: Date.now() - startedAt
-    }, "Sync finished")
+        pushFailed: sum("failed")
+    }
+
+    log.info({ ...scope, ...result, tookMs: Date.now() - startedAt }, "Sync finished")
+
+    return result
+}
+
+/**
+ * Start a sync run unless one is in progress.
+ *
+ * @param trigger what started the run
+ * @param scope limits the run to one source or one target; a full run by default
+ * @returns the started run, or null if a run is already in progress
+ * @pre `runApp` has resolved
+ * @post if the result is not null, the run is first in `listSyncRuns` and no other run
+ *       can start until its `done` settles
+ */
+export function startSync(trigger: RunTrigger, scope: RunScope = FULL_RUN): StartedRun | null {
+    if (current) {
+        return null
+    }
+
+    const run: SyncRun = {
+        id: randomUUID(),
+        trigger,
+        scope,
+        status: "running",
+        startedAt: new Date(),
+        finishedAt: null,
+        result: null
+    }
+
+    history.unshift(run)
+    history.length = Math.min(history.length, MAX_HISTORY)
+
+    const done = onSync(scope)
+        .then((result) => {
+            run.result = result
+            run.status = "finished"
+        }, (err: unknown) => {
+            run.status = "failed"
+            getAppInstance().getFastify().log.error({ err, run: run.id }, "Sync failed")
+        })
+        .finally(() => {
+            run.finishedAt = new Date()
+            current = null
+        })
+
+    current = { run, done }
+    return current
+}
+
+/**
+ * @param limit largest number of runs to return
+ * @returns the most recent runs, newest first; at most the last 10, and none from before a restart
+ */
+export function listSyncRuns(limit: number = MAX_HISTORY): SyncRun[] {
+    return history.slice(0, limit)
 }
 
 function onLoad(this: Plugin) {
@@ -142,7 +267,15 @@ function onLoad(this: Plugin) {
 
     Events.evEventServerReady.register(async ({ app }) => {
         const cfg = SyncConfig.parse(await getPluginConfig(this))
-        await app.getScheduler().schedule(this, "Sync Tasks to Platforms", cfg.period, onSync)
+        // A trigger that falls into another run is skipped; the Scheduler waits for the one it started
+        await app.getScheduler().schedule(this, "Sync Tasks to Platforms", cfg.period, async () => {
+            await startSync("scheduled")?.done
+        })
+    })
+
+    // Lets a manually started run finish before providers and the database are closed
+    Events.evServerShutdown.register(async () => {
+        await current?.done
     })
 }
 

@@ -1,0 +1,226 @@
+/*
+ * JSON Schemas of the request and response bodies.
+ *
+ * Fastify validates requests against them and serializes responses through them, and
+ * `@fastify/swagger` builds the OpenAPI document from them, so they are the one description
+ * of the API. A response
+ * schema lists every property that may leave the server, so a field that is not listed here,
+ * such as the config of a provider instance, is dropped even if a handler returns it.
+ */
+
+const timestamp = { type: "string", format: "date-time" } as const
+const nullableString = { type: [ "string", "null" ] } as const
+
+export const errorSchema = {
+    type: "object",
+    additionalProperties: false,
+    required: [ "error", "message", "data" ],
+    properties: {
+        error: { type: "string", description: "Machine-readable kind of the error." },
+        message: { type: "string", description: "One line that can be shown to the user." },
+        data: { type: "null" }
+    }
+} as const
+
+export const idParamsSchema = {
+    type: "object",
+    required: [ "id" ],
+    properties: {
+        id: { type: "string", minLength: 1 }
+    }
+} as const
+
+export const pluginSchema = {
+    type: "object",
+    additionalProperties: false,
+    required: [ "name", "version", "author", "builtin", "source", "target", "webEntry" ],
+    properties: {
+        name: { type: "string", description: "Package name, unique among loaded plugins." },
+        version: { type: "string" },
+        author: { type: "array", items: { type: "string" } },
+        builtin: { type: "boolean", description: "Whether the plugin ships with the server." },
+        source: { type: "boolean", description: "Whether sources can be added with this plugin." },
+        target: { type: "boolean", description: "Whether targets can be added with this plugin." },
+        webEntry: {
+            ...nullableString,
+            description: "URL of the ES module that renders the plugin's views, or null if the plugin has none."
+        }
+    }
+} as const
+
+export const pluginConfigSchema = {
+    description: "Settings defined by the plugin.",
+    type: "object",
+    additionalProperties: true
+} as const
+
+export const providerInstanceSchema = {
+    description: "A source or a target. Its config is never returned.",
+    type: "object",
+    additionalProperties: false,
+    required: [ "id", "pluginId", "label", "enabled", "active", "createdAt", "updatedAt" ],
+    properties: {
+        id: { type: "string" },
+        pluginId: { type: "string", description: "Name of the plugin that provides it." },
+        label: { type: "string", description: "Name shown to the user." },
+        enabled: { type: "boolean", description: "Whether runs use it." },
+        active: {
+            type: "boolean",
+            description: "Whether its provider is built and used by runs. False when it is disabled, and when it is "
+                + "enabled but its plugin is not loaded or rejected the saved config."
+        },
+        createdAt: timestamp,
+        updatedAt: timestamp
+    }
+} as const
+
+export const providerInstanceCreateSchema = {
+    type: "object",
+    additionalProperties: false,
+    required: [ "pluginId", "label", "config" ],
+    properties: {
+        pluginId: {
+            type: "string",
+            minLength: 1,
+            description: "Name of a loaded plugin that provides this kind of instance."
+        },
+        label: { type: "string", minLength: 1, maxLength: 100 },
+        enabled: { type: "boolean", default: true },
+        config: {
+            type: "object",
+            additionalProperties: true,
+            description: "Connection settings and credentials, defined by the plugin."
+        }
+    }
+} as const
+
+export const providerInstanceUpdateSchema = {
+    type: "object",
+    additionalProperties: false,
+    minProperties: 1,
+    properties: {
+        label: { type: "string", minLength: 1, maxLength: 100 },
+        enabled: { type: "boolean" },
+        config: { type: "object", additionalProperties: true, description: "Replaces the whole config." }
+    }
+} as const
+
+export const taskSchema = {
+    type: "object",
+    additionalProperties: false,
+    required: [
+        "id", "title", "brief", "link", "due", "done", "type", "sourceId", "identifier",
+        "course", "lastSyncedAt", "createdAt", "updatedAt"
+    ],
+    properties: {
+        id: { type: "string" },
+        title: { type: "string" },
+        brief: { type: "string" },
+        link: { type: "string" },
+        due: timestamp,
+        done: { type: "boolean" },
+        type: { type: "string", enum: [ "ASSIGNMENT", "QUIZ", "EXAM", "LECTURE", "LAB", "TUTORIAL", "OTHER" ] },
+        sourceId: {
+            ...nullableString,
+            description: "Id of the source it was fetched from, or null once that source is removed."
+        },
+        identifier: { type: "string", description: "Identifier of the Task on its source." },
+        course: {
+            type: "object",
+            additionalProperties: false,
+            required: [ "id", "name" ],
+            properties: {
+                id: { type: "string" },
+                name: { type: "string" }
+            }
+        },
+        lastSyncedAt: { ...timestamp, description: "When the Task was last fetched from its source." },
+        createdAt: timestamp,
+        updatedAt: timestamp
+    }
+} as const
+
+export const taskQuerySchema = {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+        sourceId: { type: "string", minLength: 1, description: "Only Tasks from this source." },
+        courseId: { type: "string", minLength: 1, description: "Only Tasks of this Course." },
+        q: { type: "string", minLength: 1, description: "Only Tasks whose title contains this text, ignoring case." }
+    }
+} as const
+
+export const courseSchema = {
+    type: "object",
+    additionalProperties: false,
+    required: [ "id", "name", "active", "termId" ],
+    properties: {
+        id: { type: "string" },
+        name: { type: "string" },
+        active: { type: "boolean" },
+        termId: { type: "string" }
+    }
+} as const
+
+const count = { type: "integer" } as const
+
+export const runSchema = {
+    type: "object",
+    additionalProperties: false,
+    required: [ "id", "trigger", "sourceId", "targetId", "status", "startedAt", "finishedAt", "result" ],
+    properties: {
+        id: { type: "string" },
+        trigger: { type: "string", enum: [ "manual", "scheduled" ] },
+        sourceId: {
+            ...nullableString,
+            description: "The only source fetched, or null if the run is not limited to one source."
+        },
+        targetId: {
+            ...nullableString,
+            description: "The only target published to, or null if the run is not limited to one target. "
+                + "A run limited to a target fetches no source."
+        },
+        status: {
+            type: "string",
+            enum: [ "running", "finished", "failed" ],
+            description: "`finished`: the run went through every step, and `result` tells what failed along the way. "
+                + "`failed`: the run itself broke off."
+        },
+        startedAt: timestamp,
+        finishedAt: { type: [ "string", "null" ], format: "date-time" },
+        result: {
+            description: "Counts of the run, or null unless the status is `finished`. Publications are counted "
+                + "per Task and target.",
+            type: [ "object", "null" ],
+            additionalProperties: false,
+            required: [
+                "sources", "targets", "saved", "canceled", "pullFailed",
+                "tasks", "pushed", "pushExcluded", "pushFailed"
+            ],
+            properties: {
+                sources: count,
+                targets: count,
+                saved: count,
+                canceled: count,
+                pullFailed: count,
+                tasks: count,
+                pushed: count,
+                pushExcluded: count,
+                pushFailed: count
+            }
+        }
+    }
+} as const
+
+export const runQuerySchema = {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+        limit: { type: "integer", minimum: 1, maximum: 10, default: 10 }
+    }
+} as const
+
+/** Schema of a JSON array of `items` */
+export function listOf<T extends object>(items: T) {
+    return { type: "array", items } as const
+}
