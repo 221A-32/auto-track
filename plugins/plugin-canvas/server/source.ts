@@ -169,6 +169,11 @@ export class CanvasSource implements SourceProvider {
         return this.known
     }
 
+    /** @returns the instance and, once the account is known, the account, e.g. `https://canvas.example.edu · Jane Doe (#12345)` */
+    describe(): string {
+        return this.known ? `${this.config.instanceUrl} · ${this.known.name} (#${this.known.id})` : this.config.instanceUrl
+    }
+
     close(): void {
         this.closed = true
     }

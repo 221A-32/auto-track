@@ -58,7 +58,7 @@ export const providerInstanceSchema = {
     description: "A source or a target. Its config is never returned.",
     type: "object",
     additionalProperties: false,
-    required: [ "id", "pluginId", "label", "enabled", "active", "createdAt", "updatedAt" ],
+    required: [ "id", "pluginId", "label", "enabled", "active", "summary", "createdAt", "updatedAt" ],
     properties: {
         id: { type: "string" },
         pluginId: { type: "string", description: "Name of the plugin that provides it." },
@@ -68,6 +68,11 @@ export const providerInstanceSchema = {
             type: "boolean",
             description: "Whether its provider is built and used by runs. False when it is disabled, and when it is "
                 + "enabled but its plugin is not loaded or rejected the saved config."
+        },
+        summary: {
+            ...nullableString,
+            description: "One line from the plugin about the connection, e.g. its address and account; never credentials. "
+                + "Null if the instance is not active or the plugin tells nothing."
         },
         createdAt: timestamp,
         updatedAt: timestamp
@@ -219,7 +224,7 @@ export const runSchema = {
             additionalProperties: false,
             required: [
                 "sources", "sourcesFailed", "targets", "saved", "canceled", "pullFailed",
-                "tasks", "pushed", "pushExcluded", "pushFailed"
+                "tasks", "pushed", "pushExcluded", "pushFailed", "sourceResults", "targetResults"
             ],
             properties: {
                 sources: count,
@@ -231,9 +236,69 @@ export const runSchema = {
                 tasks: count,
                 pushed: count,
                 pushExcluded: count,
-                pushFailed: count
+                pushFailed: count,
+                sourceResults: {
+                    description: "What the run did with each source it fetched.",
+                    type: "array",
+                    items: {
+                        type: "object",
+                        additionalProperties: false,
+                        required: [ "sourceId", "label", "saved", "canceled", "failed", "ok" ],
+                        properties: {
+                            sourceId: { type: "string" },
+                            label: { type: "string", description: "Label of the source when the run started." },
+                            saved: count,
+                            canceled: count,
+                            failed: count,
+                            ok: { type: "boolean", description: "False if the fetch itself failed, so the source may not have been read completely." }
+                        }
+                    }
+                },
+                targetResults: {
+                    description: "What the run did with each target it published to.",
+                    type: "array",
+                    items: {
+                        type: "object",
+                        additionalProperties: false,
+                        required: [ "targetId", "label", "pushed", "excluded", "failed" ],
+                        properties: {
+                            targetId: { type: "string" },
+                            label: { type: "string", description: "Label of the target when the run started." },
+                            pushed: count,
+                            excluded: count,
+                            failed: count
+                        }
+                    }
+                }
             }
         }
+    }
+} as const
+
+export const scheduleSchema = {
+    description: "When runs are started automatically.",
+    type: "object",
+    additionalProperties: false,
+    required: [ "enabled", "periodMs", "nextRunAt" ],
+    properties: {
+        enabled: { type: "boolean", description: "Whether runs are started on a schedule. Manual runs always work." },
+        periodMs: { type: "integer", description: "Interval between scheduled runs, in milliseconds." },
+        nextRunAt: {
+            type: [ "string", "null" ],
+            format: "date-time",
+            description: "When the next scheduled run starts, or null while the schedule is off."
+        }
+    }
+} as const
+
+export const scheduleUpdateSchema = {
+    type: "object",
+    additionalProperties: false,
+    required: [ "enabled", "periodMs" ],
+    properties: {
+        enabled: { type: "boolean" },
+        // One second to the longest interval the scheduler can hold, about 24 days
+        periodMs: { type: "integer", minimum: 1000, maximum: 2147483647 }
     }
 } as const
 

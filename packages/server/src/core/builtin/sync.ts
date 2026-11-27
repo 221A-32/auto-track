@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import z from 'zod'
 import type { AutoTrack } from '..'
-import { getPluginConfig } from '../../plugins/configure'
+import { getPluginConfig, savePluginConfig } from '../../plugins/configure'
 import { Events } from '../../plugins/events'
 import { defineBuiltinPlugin, type Plugin } from '../../plugins/plugin'
 import { getAppInstance } from '../../main'
@@ -12,12 +12,90 @@ import type { StudentTask } from '../task'
 
 let pluginInstance!: Plugin
 
+/** Label of the job that starts scheduled runs */
+const JOB = "Sync Tasks to Platforms"
+
+/** Shortest interval between scheduled runs, in milliseconds; short enough to watch the sync work while developing */
+export const MIN_PERIOD = 1000
+
+/** Longest interval between scheduled runs, in milliseconds: what the Scheduler can hold */
+export const MAX_PERIOD = 2 ** 31 - 1
+
 const SyncConfig = z.object({
     /** Interval between scheduled runs in milliseconds; one hour unless configured */
-    period: z.number().int().positive().default(60 * 60 * 1000)
+    period: z.number().int().min(MIN_PERIOD).max(MAX_PERIOD).default(60 * 60 * 1000),
+    /** Whether runs are started on a schedule at all; manual runs always work */
+    enabled: z.boolean().default(true)
 })
 
 type SyncConfig = z.infer<typeof SyncConfig>
+
+/** When runs are started automatically */
+export interface SyncSchedule {
+    /** Whether runs are started on a schedule */
+    enabled: boolean
+    /** Interval between scheduled runs in milliseconds */
+    periodMs: number
+    /** When the next scheduled run starts, or null if there is none */
+    nextRunAt: Date | null
+}
+
+/** The settings the schedule currently follows; the saved ones can differ if they are not valid */
+let applied: SyncConfig = SyncConfig.parse({})
+
+/**
+ * (Re-)register or remove the job that starts scheduled runs, according to `cfg`.
+ *
+ * @param firstAt timestamp in ms of the first trigger
+ */
+async function applySchedule(app: AutoTrack, cfg: SyncConfig, firstAt: number): Promise<void> {
+    applied = cfg
+
+    if (!cfg.enabled) {
+        await app.getScheduler().remove(pluginInstance, JOB)
+        return
+    }
+
+    // A trigger that falls into another run is skipped; the Scheduler waits for the one it started
+    await app.getScheduler().schedule(pluginInstance, JOB, cfg.period, firstAt, async () => {
+        await startSync("scheduled")?.done
+    })
+}
+
+/**
+ * @returns when runs are started automatically
+ * @pre `runApp` has resolved
+ * @post the schedule is unchanged
+ */
+export function getSyncSchedule(): SyncSchedule {
+    return {
+        enabled: applied.enabled,
+        periodMs: applied.period,
+        nextRunAt: getAppInstance().getScheduler().nextTrigger(pluginInstance, JOB)
+    }
+}
+
+/**
+ * Change when runs are started automatically. It takes effect at once: the next
+ * scheduled run starts one interval from now, or never if the schedule is turned off.
+ *
+ * @param schedule whether runs are scheduled, and their interval in milliseconds
+ * @returns the schedule now in effect
+ * @throws RangeError if the interval is not an integer between `MIN_PERIOD` and `MAX_PERIOD`
+ * @pre `runApp` has resolved
+ * @post the schedule is persisted and survives a restart
+ */
+export async function setSyncSchedule(schedule: Pick<SyncSchedule, "enabled" | "periodMs">): Promise<SyncSchedule> {
+    const cfg = SyncConfig.safeParse({ period: schedule.periodMs, enabled: schedule.enabled })
+    if (!cfg.success) {
+        throw new RangeError(`The interval must be a whole number of milliseconds between ${MIN_PERIOD} and ${MAX_PERIOD}`)
+    }
+
+    // Saving fires `evPluginConfigUpdate`, whose handler below applies the schedule
+    await savePluginConfig(pluginInstance, cfg.data)
+
+    return getSyncSchedule()
+}
 
 /** Counts of one source's pull */
 interface PullResult {
@@ -140,6 +218,32 @@ export interface RunScope {
     targetId: string | null
 }
 
+/** What one run did with one source */
+export interface SourceRunResult {
+    sourceId: string
+    /** Label of the source when the run started; kept so the result still reads well once the source is removed */
+    label: string
+    /** Tasks created or replaced */
+    saved: number
+    /** Pulled Tasks a handler of `evTaskCreate` canceled */
+    canceled: number
+    /** Pulled Tasks that could not be saved */
+    failed: number
+    /** False if the pull itself failed, so the source may not have been read completely */
+    ok: boolean
+}
+
+/** What one run did with one target */
+export interface TargetRunResult {
+    targetId: string
+    /** Label of the target when the run started */
+    label: string
+    pushed: number
+    /** Tasks a handler of `evTaskPush` kept from this target */
+    excluded: number
+    failed: number
+}
+
 /** Counts of one sync run */
 export interface RunResult {
     /** Number of sources pulled */
@@ -160,6 +264,10 @@ export interface RunResult {
     pushed: number
     pushExcluded: number
     pushFailed: number
+    /** The same counts for each source pulled, in the order they were pulled */
+    sourceResults: SourceRunResult[]
+    /** The same counts for each target pushed to */
+    targetResults: TargetRunResult[]
 }
 
 /** One sync run, in progress or over */
@@ -214,8 +322,17 @@ async function onSync(scope: RunScope): Promise<RunResult> {
     const targets = app.getActiveTargets().filter(it => scope.targetId === null || it.instance.id === scope.targetId)
 
     const pulled = { saved: 0, canceled: 0, failed: 0, broken: 0 }
+    const sourceResults: SourceRunResult[] = []
     for (const source of sources) {
         const result = await pullSource(app, source)
+        sourceResults.push({
+            sourceId: source.instance.id,
+            label: source.instance.label,
+            saved: result.saved,
+            canceled: result.canceled,
+            failed: result.failed,
+            ok: !result.broken
+        })
         pulled.broken += result.broken ? 1 : 0
         pulled.saved += result.saved
         pulled.canceled += result.canceled
@@ -236,7 +353,9 @@ async function onSync(scope: RunScope): Promise<RunResult> {
         tasks: tasks.length,
         pushed: sum("pushed"),
         pushExcluded: sum("excluded"),
-        pushFailed: sum("failed")
+        pushFailed: sum("failed"),
+        sourceResults,
+        targetResults: targets.map((it, i) => ({ targetId: it.instance.id, label: it.instance.label, ...pushes[i]! }))
     }
 
     log.info({ ...scope, ...result, tookMs: Date.now() - startedAt }, "Sync finished")
@@ -301,11 +420,29 @@ function onLoad(this: Plugin) {
     pluginInstance = this
 
     Events.evEventServerReady.register(async ({ app }) => {
-        const cfg = SyncConfig.parse(await getPluginConfig(this))
-        // A trigger that falls into another run is skipped; the Scheduler waits for the one it started
-        await app.getScheduler().schedule(this, "Sync Tasks to Platforms", cfg.period, async () => {
-            await startSync("scheduled")?.done
-        })
+        const cfg = SyncConfig.safeParse(await getPluginConfig(this))
+        if (!cfg.success) {
+            // Better to sync on the default schedule than not at all
+            app.getFastify().log.warn({ plugin: this.name }, "The saved sync settings are not valid; using the defaults")
+        }
+
+        await applySchedule(app, cfg.data ?? SyncConfig.parse({}), Date.now())
+    })
+
+    // Settings changed, here or through the plugin config of the API: apply them without a restart
+    Events.evPluginConfigUpdate.register(async ({ plugin, config }) => {
+        if (plugin.name !== this.name) {
+            return
+        }
+
+        const cfg = SyncConfig.safeParse(config)
+        if (!cfg.success) {
+            getAppInstance().getFastify().log.warn({ plugin: this.name }, "Ignoring sync settings that are not valid; the schedule is unchanged")
+            return
+        }
+
+        // Not at once: changing the interval is no request for a run
+        await applySchedule(getAppInstance(), cfg.data, Date.now() + cfg.data.period)
     })
 
     // Lets a manually started run finish before providers and the database are closed

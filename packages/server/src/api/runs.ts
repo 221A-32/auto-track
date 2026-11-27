@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify'
-import type { RunScope, SyncRun } from '../core/builtin/sync'
+import type { RunScope, SyncRun, SyncSchedule } from '../core/builtin/sync'
 import { getAppInstance } from '../main'
-import { errorSchema, listOf, runQuerySchema, runSchema } from './schemas'
+import { errorSchema, listOf, runQuerySchema, runSchema, scheduleSchema, scheduleUpdateSchema } from './schemas'
 import { ApiError } from './shared'
 
 /** The response body of a run */
@@ -15,6 +15,15 @@ export function toRun(run: SyncRun) {
         startedAt: run.startedAt.toISOString(),
         finishedAt: run.finishedAt?.toISOString() ?? null,
         result: run.result
+    }
+}
+
+/** The response body of the schedule */
+function toSchedule(schedule: SyncSchedule) {
+    return {
+        enabled: schedule.enabled,
+        periodMs: schedule.periodMs,
+        nextRunAt: schedule.nextRunAt?.toISOString() ?? null
     }
 }
 
@@ -35,7 +44,7 @@ export function startRun(scope?: RunScope) {
 }
 
 /**
- * Routes for refresh runs: `/runs`.
+ * Routes for refresh runs and their schedule: `/runs` and `/schedule`.
  */
 export function runRoutes(): FastifyPluginAsync {
     return async (fastify) => {
@@ -61,5 +70,26 @@ export function runRoutes(): FastifyPluginAsync {
                 response: { 202: runSchema, 409: errorSchema }
             }
         }, (_req, rep) => rep.code(202).send(startRun()))
+
+        fastify.get("/schedule", {
+            schema: {
+                operationId: "getSchedule",
+                tags: [ "Runs" ],
+                summary: "Get whether runs are started automatically, how often, and when the next one starts.",
+                response: { 200: scheduleSchema }
+            }
+        }, () => toSchedule(getAppInstance().getSchedule()))
+
+        fastify.put<{ Body: { enabled: boolean; periodMs: number } }>("/schedule", {
+            schema: {
+                operationId: "setSchedule",
+                tags: [ "Runs" ],
+                summary: "Turn scheduled runs on or off and set their interval.",
+                description: "Takes effect at once and survives a restart. The next scheduled run starts one interval "
+                    + "from now; changing the schedule does not start a run.",
+                body: scheduleUpdateSchema,
+                response: { 200: scheduleSchema, 400: errorSchema }
+            }
+        }, async req => toSchedule(await getAppInstance().setSchedule(req.body)))
     }
 }

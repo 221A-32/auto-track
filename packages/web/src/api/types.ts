@@ -38,6 +38,8 @@ export interface ProviderInstance {
     enabled: boolean
     /** Whether its provider is built; false when disabled or when the saved config was rejected */
     active: boolean
+    /** One line from the plugin about the connection, e.g. its address and account; null if it tells nothing */
+    summary: string | null
     /** ISO 8601 timestamp */
     createdAt: string
     /** ISO 8601 timestamp */
@@ -126,6 +128,33 @@ export interface RunResult {
     /** Publications a plugin excluded, e.g. by a rule */
     pushExcluded: number
     pushFailed: number
+    /** What the run did with each source it fetched */
+    sourceResults: SourceRunResult[]
+    /** What the run did with each target it published to */
+    targetResults: TargetRunResult[]
+}
+
+/** What one run did with one source */
+export interface SourceRunResult {
+    sourceId: string
+    /** Label of the source when the run started */
+    label: string
+    saved: number
+    canceled: number
+    failed: number
+    /** False if the fetch itself failed, so the source may not have been read completely */
+    ok: boolean
+}
+
+/** What one run did with one target */
+export interface TargetRunResult {
+    targetId: string
+    /** Label of the target when the run started */
+    label: string
+    pushed: number
+    /** Publications a plugin excluded, e.g. by a rule */
+    excluded: number
+    failed: number
 }
 
 /** A refresh run, in progress or over */
@@ -144,6 +173,16 @@ export interface Run {
     finishedAt: string | null
     /** Null unless `status` is `finished` */
     result: RunResult | null
+}
+
+/** When runs are started automatically */
+export interface Schedule {
+    /** Whether runs are started on a schedule; manual runs always work */
+    enabled: boolean
+    /** Interval between scheduled runs, in milliseconds */
+    periodMs: number
+    /** ISO 8601 timestamp of the next scheduled run, or null while the schedule is off */
+    nextRunAt: string | null
 }
 
 /** Filters for listing Tasks; an omitted filter matches everything */

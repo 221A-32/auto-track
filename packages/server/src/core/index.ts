@@ -21,7 +21,10 @@ import { ProviderRegistry, type ActiveSource, type ActiveTarget } from './provid
 import type { SourceProviderFactory } from './source-provider'
 import type { TargetProviderFactory } from './target-provider'
 import { builtinPlugins } from './builtin'
-import { listSyncRuns, startSync, type RunScope, type RunTrigger, type StartedRun, type SyncRun } from './builtin/sync'
+import {
+    getSyncSchedule, listSyncRuns, setSyncSchedule, startSync,
+    type RunScope, type RunTrigger, type StartedRun, type SyncRun, type SyncSchedule
+} from './builtin/sync'
 
 // Used for attaching prisma to fastify instance
 // so that fastify can manage prisma life-cycle
@@ -241,6 +244,26 @@ export class AutoTrack {
      */
     listRuns(limit?: number): SyncRun[] {
         return listSyncRuns(limit)
+    }
+
+    /**
+     * @returns whether runs are started on a schedule, their interval and when the next one starts
+     * @pre `runApp` has resolved
+     */
+    getSchedule(): SyncSchedule {
+        return getSyncSchedule()
+    }
+
+    /**
+     * Change when runs are started automatically; see `setSyncSchedule`.
+     *
+     * @param schedule whether runs are scheduled, and their interval in milliseconds
+     * @returns the schedule now in effect
+     * @throws RangeError if the interval is out of range
+     * @pre `runApp` has resolved
+     */
+    setSchedule(schedule: Pick<SyncSchedule, "enabled" | "periodMs">): Promise<SyncSchedule> {
+        return setSyncSchedule(schedule)
     }
 
     /**

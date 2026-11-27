@@ -260,6 +260,17 @@ export class Scheduler {
         }))
     }
 
+    /**
+     * @param plugin plugin that owns the job
+     * @param label name of the job
+     * @returns when the job is triggered next, or null if there is no such job
+     * @post the schedule is unchanged
+     */
+    nextTrigger(plugin: Plugin, label: string): Date | null {
+        const task = this.tasks.get(keyOf(plugin.name, label))
+        return task ? new Date(task.nextTriggerAt) : null
+    }
+
     private async dispatch(): Promise<void> {
         while (!this.stopping) {
             const now = Date.now()

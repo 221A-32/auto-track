@@ -63,9 +63,21 @@ export function providerRoutes(kind: ProviderKind): FastifyPluginAsync {
             label: row.label,
             enabled: row.enabled,
             active: slot().get(row.id) !== null,
+            summary: summaryOf(row.id),
             createdAt: row.createdAt.toISOString(),
             updatedAt: row.updatedAt.toISOString(),
             ...kind === "source" ? pullState(row as SourceProviderInstance) : {}
+        }
+    }
+
+    /** What the provider of an instance tells about its connection; null if it is not active or tells nothing */
+    function summaryOf(id: string): string | null {
+        try {
+            return slot().get(id)?.provider.describe?.() ?? null
+        } catch (err) {
+            // Plugin code: a failure here must not take the whole list down
+            app.getFastify().log.warn({ err, instance: id }, `Failed to describe a ${name}`)
+            return null
         }
     }
 

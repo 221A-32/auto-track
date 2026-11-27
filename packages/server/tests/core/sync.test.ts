@@ -1,10 +1,11 @@
 import pino from 'pino'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { AutoTrack } from '../../src/core'
-import { builtinSyncPlugin, startSync } from '../../src/core/builtin/sync'
-import type { ActiveSource } from '../../src/core/providers'
+import { builtinSyncPlugin, getSyncSchedule, setSyncSchedule, startSync } from '../../src/core/builtin/sync'
+import type { ActiveSource, ActiveTarget } from '../../src/core/providers'
 import { SourceAuthExpiredError, type SourceProvider } from '../../src/core/source-provider'
 import type { StudentTask } from '../../src/core/task'
+import { Events } from '../../src/plugins/events'
 
 /** Stands in for every credential; must never be recorded as the reason of a failure */
 const CANARY = "CANARY-SECRET-7f3a"
@@ -21,25 +22,47 @@ function task(identifier: string): StudentTask {
 }
 
 function source(id: string, pull: SourceProvider["pullStreaming"]): ActiveSource {
-    return { instance: { id, pluginId: "canvas" } as ActiveSource["instance"], provider: { pullStreaming: pull } }
+    return { instance: { id, pluginId: "canvas", label: `Label of ${id}` } as ActiveSource["instance"], provider: { pullStreaming: pull } }
+}
+
+function target(id: string, push: ActiveTarget["provider"]["push"]): ActiveTarget {
+    return { instance: { id, pluginId: "caldav", label: `Label of ${id}` } as ActiveTarget["instance"], provider: { push } }
 }
 
 /** An application with the given sources, no targets, and a record of what the sync wrote */
-function fakeApp(sources: ActiveSource[]) {
+function fakeApp(sources: ActiveSource[], targets: ActiveTarget[] = [], stored: { id: string; title: string }[] = []) {
     const saved: StudentTask[] = []
     const recorded = new Map<string, Record<string, unknown>>()
+    /** The one job the sync registers: when it triggers first and how often, or null if there is none */
+    const job = { current: null as { periodMs: number; firstAt: number } | null }
+    const settings = { current: {} as Record<string, unknown> }
 
     const app = {
         getFastify: () => ({ log: pino({ level: "silent" }) }),
         getPluginManager: () => ({ getPlugin: () => null }),
         getActiveSources: () => sources,
-        getActiveTargets: () => [],
+        getActiveTargets: () => targets,
         addTask: async (_plugin: unknown, it: StudentTask) => {
             saved.push(it)
             return `task-${saved.length}`
         },
+        getScheduler: () => ({
+            schedule: async (_plugin: unknown, _label: string, periodMs: number, firstAt: number) => {
+                job.current = { periodMs, firstAt }
+            },
+            remove: async () => {
+                job.current = null
+            },
+            nextTrigger: () => job.current ? new Date(job.current.firstAt) : null
+        }),
         getPrisma: () => ({
-            task: { findMany: async () => [] },
+            pluginInstance: {
+                upsert: async ({ update }: { update: { config?: Record<string, unknown> } }) => {
+                    settings.current = update.config ?? settings.current
+                    return { config: settings.current }
+                }
+            },
+            task: { findMany: async () => stored },
             sourceProviderInstance: {
                 updateMany: async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => {
                     recorded.set(where.id, data)
@@ -48,7 +71,7 @@ function fakeApp(sources: ActiveSource[]) {
         })
     }
 
-    return { app: app as unknown as AutoTrack, saved, recorded }
+    return { app: app as unknown as AutoTrack, saved, recorded, job, settings }
 }
 
 /** Runs a full sync to its end and returns its result */
@@ -61,8 +84,8 @@ async function sync() {
 }
 
 describe("builtin sync", () => {
-    beforeEach(async () => {
-        // The sync logs under the name of its plugin, which it learns when loaded
+    beforeAll(async () => {
+        // The sync learns the name of its plugin and registers its event handlers when loaded
         await builtinSyncPlugin.instance.onLoad.call(builtinSyncPlugin, null as unknown as AutoTrack)
     })
 
@@ -112,5 +135,91 @@ describe("builtin sync", () => {
 
         expect(result).toMatchObject({ sourcesFailed: 1, saved: 0 })
         expect(fake.recorded.get("source-1")).toEqual({ status: "EXPIRED", lastError: "The session ran out. Paste new cookies." })
+    })
+
+    it("reports what it did per source and per target", async () => {
+        const fake = fakeApp(
+            [
+                source("source-1", async function* () {
+                    yield task("a")
+                }),
+                source("source-2", async function* () {
+                    yield task("b")
+                    throw new Error("broke off")
+                })
+            ],
+            [
+                target("target-1", async () => undefined),
+                target("target-2", async (it) => {
+                    if (it.title === "bad") {
+                        throw new Error("rejected")
+                    }
+                })
+            ],
+            [ { id: "task-1", title: "good" }, { id: "task-2", title: "bad" } ]
+        )
+        current.app = fake.app
+
+        const result = await sync()
+
+        expect(result.sourceResults).toEqual([
+            { sourceId: "source-1", label: "Label of source-1", saved: 1, canceled: 0, failed: 0, ok: true },
+            { sourceId: "source-2", label: "Label of source-2", saved: 1, canceled: 0, failed: 0, ok: false }
+        ])
+        expect(result.targetResults).toEqual([
+            { targetId: "target-1", label: "Label of target-1", pushed: 2, excluded: 0, failed: 0 },
+            { targetId: "target-2", label: "Label of target-2", pushed: 1, excluded: 0, failed: 1 }
+        ])
+        expect(result).toMatchObject({ pushed: 3, pushFailed: 1, sourcesFailed: 1 })
+    })
+
+    it("runs every hour unless told otherwise", () => {
+        const fake = fakeApp([])
+        current.app = fake.app
+
+        expect(getSyncSchedule()).toEqual({ enabled: true, periodMs: 3_600_000, nextRunAt: null })
+    })
+
+    it("applies a changed schedule at once, with the next run one interval away", async () => {
+        const fake = fakeApp([])
+        current.app = fake.app
+        const before = Date.now()
+
+        const schedule = await setSyncSchedule({ enabled: true, periodMs: 900_000 })
+
+        expect(fake.settings.current).toEqual({ enabled: true, period: 900_000 })
+        expect(fake.job.current?.periodMs).toBe(900_000)
+        expect(fake.job.current?.firstAt).toBeGreaterThanOrEqual(before + 900_000)
+        expect(schedule).toEqual({ enabled: true, periodMs: 900_000, nextRunAt: new Date(fake.job.current!.firstAt) })
+    })
+
+    it("stops scheduling runs when turned off, and remembers the interval", async () => {
+        const fake = fakeApp([])
+        current.app = fake.app
+        await setSyncSchedule({ enabled: true, periodMs: 900_000 })
+
+        expect(await setSyncSchedule({ enabled: false, periodMs: 900_000 })).toEqual({ enabled: false, periodMs: 900_000, nextRunAt: null })
+        expect(fake.job.current).toBeNull()
+    })
+
+    it("refuses an interval the scheduler cannot hold and keeps the schedule", async () => {
+        const fake = fakeApp([])
+        current.app = fake.app
+        await setSyncSchedule({ enabled: true, periodMs: 900_000 })
+
+        await expect(setSyncSchedule({ enabled: true, periodMs: 999 })).rejects.toBeInstanceOf(RangeError)
+        await expect(setSyncSchedule({ enabled: true, periodMs: 2 ** 31 })).rejects.toBeInstanceOf(RangeError)
+        expect(fake.job.current?.periodMs).toBe(900_000)
+    })
+
+    it("keeps reporting the schedule in effect when settings saved elsewhere are not valid", async () => {
+        const fake = fakeApp([])
+        current.app = fake.app
+        await setSyncSchedule({ enabled: false, periodMs: 900_000 })
+
+        // What `PUT /plugins/{name}/config` does, which does not know the settings of a plugin
+        await Events.evPluginConfigUpdate.invoke(new Events.EventPluginConfigUpdate(builtinSyncPlugin, { period: "soon" }))
+
+        expect(getSyncSchedule()).toEqual({ enabled: false, periodMs: 900_000, nextRunAt: null })
     })
 })

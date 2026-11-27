@@ -20,6 +20,8 @@ export interface PluginInstanceInfo {
     id: string
     /** Label shown to the user */
     label: string
+    /** What the plugin itself tells about the connection, e.g. its address and account, or null */
+    summary: string | null
 }
 
 /**

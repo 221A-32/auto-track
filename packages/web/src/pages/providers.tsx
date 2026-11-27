@@ -3,11 +3,13 @@ import { errorMessage, request } from '../api/client'
 import { listPlugins } from '../api/plugins'
 import type { ProviderApi } from '../api/providers'
 import { createList } from '../api/resource'
-import type { Plugin, ProviderInstance } from '../api/types'
+import { listRuns } from '../api/runs'
+import { listTasks } from '../api/tasks'
+import type { Plugin, ProviderInstance, TargetRunResult } from '../api/types'
 import { Button } from '../components/button'
 import { Dialog, DialogActions } from '../components/dialog'
 import { controlClass, Field, formClass, Notice } from '../components/form'
-import { formatDateTime } from '../components/format'
+import { formatDateTime, plural } from '../components/format'
 import layout from '../components/layout.module.css'
 import { EmptyState, Page } from '../components/page'
 import { StatusBadge } from '../components/status-badge'
@@ -34,6 +36,7 @@ export interface ProviderPageWords {
 type OpenDialog
     = { type: "add" }
         | { type: "edit"; instance: ProviderInstance }
+        | { type: "destination"; instance: ProviderInstance; webEntry: string }
         | { type: "remove"; instance: ProviderInstance }
 
 /** Parses the settings typed into the generic form; the server only accepts a JSON object */
@@ -81,7 +84,7 @@ export function providerPage(api: ProviderApi, words: ProviderPageWords): Compon
         const host = (): PluginHost => ({
             kind: api.kind,
             mode: editing ? "updateCredentials" : "add",
-            instance: editing ? { id: editing.id, label: editing.label } : null,
+            instance: editing ? { id: editing.id, label: editing.label, summary: editing.summary } : null,
             request,
             onDone: props.onDone,
             onCancel: props.onCancel
@@ -189,6 +192,28 @@ export function providerPage(api: ProviderApi, words: ProviderPageWords): Compon
 
         const providing = createMemo(() => plugins.items().filter(it => it[api.kind]))
 
+        // What a card tells beyond the instance itself: a source how many items it has,
+        // a target how the last run that published to it went
+        const tasks = createList(() => api.kind === "source" ? listTasks() : Promise.resolve([]))
+        const runs = createList(() => api.kind === "target" ? listRuns() : Promise.resolve([]))
+
+        const itemCount = (instance: ProviderInstance) => tasks.items().filter(it => it.sourceId === instance.id).length
+        /** The result of the newest finished run that published to the target; none after a restart */
+        const lastResult = (instance: ProviderInstance): TargetRunResult | undefined => {
+            for (const run of runs.items()) {
+                const result = run.result?.targetResults.find(it => it.targetId === instance.id)
+                if (result) {
+                    return result
+                }
+            }
+
+            return undefined
+        }
+        /** The view of the plugin of a target, if it brings one that could pick another list */
+        const destinationView = (instance: ProviderInstance) => {
+            return api.kind === "target" ? plugins.items().find(it => it.name === instance.pluginId)?.webEntry ?? null : null
+        }
+
         /** Runs an action on one instance, then reloads the list and reports the outcome */
         const act = async (instance: ProviderInstance, action: () => Promise<unknown>, done?: string) => {
             setBusy(instance.id)
@@ -203,6 +228,8 @@ export function providerPage(api: ProviderApi, words: ProviderPageWords): Compon
             } finally {
                 setBusy(null)
                 instances.refetch()
+                tasks.refetch()
+                runs.refetch()
             }
         }
 
@@ -261,6 +288,9 @@ export function providerPage(api: ProviderApi, words: ProviderPageWords): Compon
                                                 <Match when={instance.status === "STALE"}>
                                                     <StatusBadge tone="warn">Stale</StatusBadge>
                                                 </Match>
+                                                <Match when={(lastResult(instance)?.failed ?? 0) > 0}>
+                                                    <StatusBadge tone="error">Error</StatusBadge>
+                                                </Match>
                                                 <Match when={true}>
                                                     <StatusBadge tone="ok">OK</StatusBadge>
                                                 </Match>
@@ -268,11 +298,33 @@ export function providerPage(api: ProviderApi, words: ProviderPageWords): Compon
                                         </div>
                                     </div>
                                     <p class={layout["muted"]}>
-                                        {instance.pluginId} · added {formatDateTime(instance.createdAt)}
-                                        <Show when={instance.lastSuccessAt}>
-                                            {at => <> · last successful {words.runLabel.toLowerCase()} {formatDateTime(at())}</>}
+                                        <Show when={instance.summary} fallback={instance.pluginId}>
+                                            {summary => <>{summary()} · {instance.pluginId}</>}
                                         </Show>
                                     </p>
+                                    <Show when={api.kind === "source" && instance.active}>
+                                        <p class={layout["muted"]}>
+                                            <Show when={instance.lastSuccessAt} fallback="Not fetched yet">
+                                                {at => <>Last successful fetch {formatDateTime(at())}</>}
+                                            </Show>
+                                            <Show when={tasks.loaded()}> · {plural(itemCount(instance), "item")}</Show>
+                                        </p>
+                                    </Show>
+                                    <Show when={lastResult(instance)}>
+                                        {result => (
+                                            <p class={layout["muted"]}>
+                                                Last run: {result().pushed} published
+                                                <Show when={result().excluded > 0}> · {result().excluded} excluded</Show>
+                                                {" "}· {result().failed} failed
+                                            </p>
+                                        )}
+                                    </Show>
+                                    <Show when={instance.active && (lastResult(instance)?.failed ?? 0) > 0}>
+                                        <p>
+                                            The last run could not publish {plural(lastResult(instance)?.failed ?? 0, "item")}.
+                                            {" "}{words.runLabel} to try again; the server log has the cause.
+                                        </p>
+                                    </Show>
                                     <Show when={instance.active && instance.lastError}>
                                         {message => <p>{message()}</p>}
                                     </Show>
@@ -289,6 +341,13 @@ export function providerPage(api: ProviderApi, words: ProviderPageWords): Compon
                                         >
                                             {words.runLabel}
                                         </Button>
+                                        <Show when={destinationView(instance)}>
+                                            {webEntry => (
+                                                <Button onClick={() => setDialog({ type: "destination", instance, webEntry: webEntry() })}>
+                                                    Change list
+                                                </Button>
+                                            )}
+                                        </Show>
                                         <Button onClick={() => setDialog({ type: "edit", instance })}>Edit</Button>
                                         <Button variant="danger" onClick={() => setDialog({ type: "remove", instance })}>Remove</Button>
                                     </div>
@@ -305,6 +364,23 @@ export function providerPage(api: ProviderApi, words: ProviderPageWords): Compon
                     <Match when={((it = dialog()) => it?.type === "edit" && it.instance)()}>
                         {instance => (
                             <InstanceDialog plugins={plugins.items()} instance={instance()} onDone={closeAndReload} onCancel={() => setDialog(null)} />
+                        )}
+                    </Match>
+                    <Match when={((it = dialog()) => it?.type === "destination" && it)()}>
+                        {open => (
+                            <Dialog title={`Change the list of ${open().instance.label}`} onClose={() => setDialog(null)}>
+                                <PluginView
+                                    webEntry={open().webEntry}
+                                    host={{
+                                        kind: api.kind,
+                                        mode: "changeDestination",
+                                        instance: { id: open().instance.id, label: open().instance.label, summary: open().instance.summary },
+                                        request,
+                                        onDone: closeAndReload,
+                                        onCancel: () => setDialog(null)
+                                    }}
+                                />
+                            </Dialog>
                         )}
                     </Match>
                     <Match when={((it = dialog()) => it?.type === "remove" && it.instance)()}>

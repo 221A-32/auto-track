@@ -97,6 +97,7 @@ describe("CanvasSource", () => {
         const { deps, saved } = fakeDeps(canvas)
         const source = new CanvasSource(deps, instance({ instanceUrl: ORIGIN, cookies: `Cookie: canvas_session=${canvas.state.session}; other=1` }))
 
+        expect(source.describe()).toBe(ORIGIN)
         await pull(source)
 
         expect(saved.at(-1)).toEqual({
@@ -104,6 +105,8 @@ describe("CanvasSource", () => {
             cookies: `canvas_session=${canvas.state.session}; other=1`,
             account: { id: "11", name: "Jane Doe" }
         })
+        // What the user sees of the connection: where and who, never the cookies
+        expect(source.describe()).toBe(`${ORIGIN} · Jane Doe (#11)`)
 
         // The same provider keeps working, and so does one built from what was saved
         expect(await pull(source)).toHaveLength(3)
