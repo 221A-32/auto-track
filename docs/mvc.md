@@ -14,10 +14,17 @@ The MVC model will be divided into several submodules:
 - Models
     + Task
         - Source: `packages/server/prisma/models/task.prisma`
-        - Description: Represent a single academic task
+        - Description: Represent a single academic task as its source reports it. A pull replaces it; nothing the user decides is kept on it
         - Access:
-            + SourceProvider should create Task instance via CoreController
-            + TargetProvider should read Task instance via CoreController
+            + SourceProvider should create and replace Task instance via CoreController, by yielding it from `pullStreaming`
+            + TargetProvider should receive Task instance, with its course, as the `PushedTask` of `push`
+    + TaskTarget
+        - Source: `packages/server/prisma/models/task.prisma`
+        - Description: Represent the copy of a Task in one target: the id and version of the remote task, the fingerprint of the content last written, and whether the last attempt succeeded, failed or found the task deleted by the user. A task in a target without such a record is never touched
+        - Access:
+            + CoreController should create and update TaskTarget instance from what `TargetProvider.push` returns or throws (`packages/server/src/core/publish.ts`)
+            + TargetProvider should not read or write it; `push` is handed the remote id and version it returned last time
+            + HttpController should read TaskTarget instance for the state of a Task in each target, and delete those of a target via `forgetTargetTasks`
     + SourceCourse
         - Source: `packages/server/prisma/models/course.prisma`
         - Description: Represent a course as one source reports it: its full name, the name of its term as the source gives it, and whether it is still running. Tasks belong to it. A pull replaces all of it
@@ -68,6 +75,8 @@ The MVC model will be divided into several submodules:
             + Frontend should list and get Task via `/tasks`; these are read-only
             + Frontend should list Course, change its short name and archive it via `/courses`, and merge or split courses via `/source-courses/{id}`
             + Frontend should start a run and list recent runs via `/runs`, `/sources/{id}/refresh` and `/targets/{id}/retry`
+            + Frontend should read from `/tasks` whether a Task is excluded and by what, whether it is still on its source, and its state in each target
+            + Frontend should make a target start over via `/targets/{id}/forget`
             + HttpController should get the application via `getAppInstance`, manage provider instances through its ProviderRegistry, read Tasks through its PrismaClient, and read and change Courses through CoreController
             + Plugins may add their own routes on the Fastify instance; those are not part of the OpenAPI document
     + AssetRouter
@@ -88,6 +97,14 @@ The MVC model will be divided into several submodules:
         - Access:
             + Plugins should be loaded from their package path via `loadPlugin`
             + Other components should look up loaded plugins via `getPlugin` and `listPlugins`
+    + Publishing
+        - Source: `packages/server/src/core/publish.ts`, called by the builtin sync (`packages/server/src/core/builtin/sync.ts`)
+        - Description: Get Tasks from the database into targets. A Task is first asked to be excluded from every target (`evTaskFilter`), then, per target, held back or changed by plugins (`evTaskPush`). The target is only called when the Task is new there, changed since it was last written, or failed last time, and never for a task the user deleted there. What the target answers is recorded as TaskTarget and as the status of the target
+        - Access:
+            + Plugins should exclude a Task from every target by calling `exclude` with a reason on `evTaskFilter`; the reason is shown to the user
+            + TargetProvider should return the id and version of the remote task from `push`, or `{ removed: true }`; throw `PushError` to tell the user why a Task failed and `TargetAuthExpiredError` when its credentials ran out
+            + TargetProvider should lay a Task out its own way, e.g. the short name of the course as a category or as a prefix of the title, and change `fingerprint` when it would lay Tasks out differently
+            + SourceProvider may tell the time span a pull covers via `pullWindow`, so that a Task due outside it is not taken to be gone
     + CoreScheduler
         - Source: `packages/server/src/schedule/index.ts`
         - Description: Run periodic jobs registered by plugins and persist them as ScheduledTask
@@ -148,7 +165,7 @@ The frontend is a separate package (Solid, built with Vite) served to the browse
             + SourcesView and TargetsView should show the form of a plugin through PluginView when the plugin serves one
     + ItemsView
         - Source: `packages/web/src/pages/items.tsx`
-        - Description: Show Tasks with filters by source, course and title
+        - Description: Show Tasks with filters by source, course, status and title; whether each is eligible or excluded; its state in every enabled target; and, expanded, why it is excluded or failed and whether it is still on its source
         - Access:
             + ItemsView should read Tasks and Courses via TaskApi
     + CoursesView

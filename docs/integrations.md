@@ -19,7 +19,7 @@ Implemented by `plugins/plugin-canvas`. What follows was checked against the Can
 | Title | `plannable.title` |
 | Description | `plannable.details` (planner notes only) |
 | Link | `html_url`, resolved against the instance |
-| Type | `assignment`, `sub_assignment` → assignment; `quiz` → quiz; `announcement` → announcement; anything else → other |
+| Type | `assignment`, `sub_assignment` → assignment; `quiz` → quiz; `announcement` → announcement; anything else → other. `plannable_type` itself is kept as the source type of the Task, so rules can tell the rest apart |
 | Course | One per `course_id` (or `group_id`); items outside any course share one |
 
 - **Courses:** the planner only names the course of an item, so every pull also reads `GET /api/v1/courses?include[]=term&include[]=concluded`, and nothing is saved unless that list was read too. Groups and items outside any course are not in it and get the name the planner gives them, no term and no suggested short name.
@@ -37,6 +37,7 @@ The short name is only a suggestion and is never derived by parsing: how an inst
 
 - **Due:** for assignments and quizzes it is `plannable_date`, **not** `plannable.due_at`. `plannable_date` is the due date for this user, including an extension or a date set for their section; `plannable.due_at` is the date of the assignment itself and is empty when only sections have one. Pages, planner notes and ungraded discussions are due on their `todo_date`, if they have one. Announcements and calendar events have no deadline: their `plannable_date` only says when they were posted or start.
 - **Session (cookies):** kept alive on a best effort basis. Canvas keeps the session in the `canvas_session` cookie and issues a new one with every response; a cookie stops working a while after it was issued (one day unless the instance changed `session_store.expire_after`). The plugin applies every `Set-Cookie` and saves the renewed cookies after each pull, so the session lasts as long as pulls are more frequent than that. Once it is gone the plugin cannot get a new one: automated SSO login is out of scope, and the user has to paste new cookies.
+- **Availability:** the plugin tells the core the window a pull covers. An item due inside it that a later pull does not return is Missing; one due outside it, or without a due date, is Unconfirmed.
 - **Failures:** a `401`, or a redirect (as to the login page), marks the source **Expired** and asks for new credentials. Any other failure marks it **Stale**. Either way the Tasks of the last successful pull are kept.
 
 PrairieLearn and PrairieTest are planned for future support, and their adapters will follow the same contract.
