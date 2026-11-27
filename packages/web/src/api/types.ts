@@ -126,6 +126,33 @@ export interface RunResult {
     /** Publications a plugin excluded, e.g. by a rule */
     pushExcluded: number
     pushFailed: number
+    /** What the run did with each source it fetched */
+    sourceResults: SourceRunResult[]
+    /** What the run did with each target it published to */
+    targetResults: TargetRunResult[]
+}
+
+/** What one run did with one source */
+export interface SourceRunResult {
+    sourceId: string
+    /** Label of the source when the run started */
+    label: string
+    saved: number
+    canceled: number
+    failed: number
+    /** False if the fetch itself failed, so the source may not have been read completely */
+    ok: boolean
+}
+
+/** What one run did with one target */
+export interface TargetRunResult {
+    targetId: string
+    /** Label of the target when the run started */
+    label: string
+    pushed: number
+    /** Publications a plugin excluded, e.g. by a rule */
+    excluded: number
+    failed: number
 }
 
 /** A refresh run, in progress or over */

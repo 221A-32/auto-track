@@ -57,6 +57,7 @@ function describeTrigger(run: Run): string {
     return run.trigger
 }
 
+/** One line on a run for the line above the table, e.g. "27 fetched · 2 of 3 targets OK" */
 function describeResult(run: Run): string {
     if (run.status === "running") {
         return "Running…"
@@ -65,11 +66,25 @@ function describeResult(run: Run): string {
         return "Failed. See the server log."
     }
 
-    const { saved, sourcesFailed, pullFailed, pushed, pushFailed, targets } = run.result
-    const failed = pullFailed + pushFailed
-    return `${saved} fetched · ${pushed} published to ${plural(targets, "target")}`
+    const { saved, sourcesFailed, targetResults } = run.result
+    const ok = targetResults.filter(it => it.failed === 0).length
+    return `${saved} fetched`
         + (sourcesFailed > 0 ? ` · ${plural(sourcesFailed, "source")} failed` : "")
-        + (failed > 0 ? ` · ${plural(failed, "item")} failed` : "")
+        + (targetResults.length > 0 ? ` · ${ok} of ${plural(targetResults.length, "target")} OK` : "")
+}
+
+/** What a run fetched, e.g. "27 fetched" or "12 fetched · UBC failed" */
+function describeFetch(run: Run): string {
+    if (!run.result) {
+        return run.status === "running" ? "Running…" : "Failed. See the server log."
+    }
+    if (run.result.sources === 0) {
+        return "—"
+    }
+
+    const broken = run.result.sourceResults.filter(it => !it.ok).map(it => `${it.label} failed`)
+    const unsaved = run.result.pullFailed > 0 ? [ `${plural(run.result.pullFailed, "item")} not saved` ] : []
+    return [ `${run.result.saved} fetched`, ...broken, ...unsaved ].join(" · ")
 }
 
 /**
@@ -242,7 +257,8 @@ export function OverviewPage() {
                                 <tr>
                                     <th scope="col">Started</th>
                                     <th scope="col">Trigger</th>
-                                    <th scope="col">Result</th>
+                                    <th scope="col">Fetched</th>
+                                    <th scope="col">Published</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -251,7 +267,27 @@ export function OverviewPage() {
                                         <tr>
                                             <td class={layout["nowrap"]}>{formatTime(run.startedAt)}</td>
                                             <td class={layout["nowrap"]}>{describeTrigger(run)}</td>
-                                            <td>{describeResult(run)}</td>
+                                            <td>{describeFetch(run)}</td>
+                                            <td>
+                                                <Show when={run.result?.targetResults.length} fallback={run.result ? "—" : ""}>
+                                                    <div class={layout["row"]}>
+                                                        <For each={run.result?.targetResults}>
+                                                            {target => (
+                                                                <Show
+                                                                    when={target.failed > 0}
+                                                                    fallback={<StatusBadge tone="ok">{target.label} · {target.pushed}</StatusBadge>}
+                                                                >
+                                                                    <A href="/targets">
+                                                                        <StatusBadge tone="error">
+                                                                            {target.label} · {target.failed} failed
+                                                                        </StatusBadge>
+                                                                    </A>
+                                                                </Show>
+                                                            )}
+                                                        </For>
+                                                    </div>
+                                                </Show>
+                                            </td>
                                         </tr>
                                     )}
                                 </For>

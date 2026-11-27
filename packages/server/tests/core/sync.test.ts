@@ -2,7 +2,7 @@ import pino from 'pino'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { AutoTrack } from '../../src/core'
 import { builtinSyncPlugin, getSyncSchedule, setSyncSchedule, startSync } from '../../src/core/builtin/sync'
-import type { ActiveSource } from '../../src/core/providers'
+import type { ActiveSource, ActiveTarget } from '../../src/core/providers'
 import { SourceAuthExpiredError, type SourceProvider } from '../../src/core/source-provider'
 import type { StudentTask } from '../../src/core/task'
 
@@ -21,11 +21,15 @@ function task(identifier: string): StudentTask {
 }
 
 function source(id: string, pull: SourceProvider["pullStreaming"]): ActiveSource {
-    return { instance: { id, pluginId: "canvas" } as ActiveSource["instance"], provider: { pullStreaming: pull } }
+    return { instance: { id, pluginId: "canvas", label: `Label of ${id}` } as ActiveSource["instance"], provider: { pullStreaming: pull } }
+}
+
+function target(id: string, push: ActiveTarget["provider"]["push"]): ActiveTarget {
+    return { instance: { id, pluginId: "caldav", label: `Label of ${id}` } as ActiveTarget["instance"], provider: { push } }
 }
 
 /** An application with the given sources, no targets, and a record of what the sync wrote */
-function fakeApp(sources: ActiveSource[]) {
+function fakeApp(sources: ActiveSource[], targets: ActiveTarget[] = [], stored: { id: string; title: string }[] = []) {
     const saved: StudentTask[] = []
     const recorded = new Map<string, Record<string, unknown>>()
     /** The one job the sync registers: when it triggers first and how often, or null if there is none */
@@ -36,7 +40,7 @@ function fakeApp(sources: ActiveSource[]) {
         getFastify: () => ({ log: pino({ level: "silent" }) }),
         getPluginManager: () => ({ getPlugin: () => null }),
         getActiveSources: () => sources,
-        getActiveTargets: () => [],
+        getActiveTargets: () => targets,
         addTask: async (_plugin: unknown, it: StudentTask) => {
             saved.push(it)
             return `task-${saved.length}`
@@ -57,7 +61,7 @@ function fakeApp(sources: ActiveSource[]) {
                     return { config: settings.current }
                 }
             },
-            task: { findMany: async () => [] },
+            task: { findMany: async () => stored },
             sourceProviderInstance: {
                 updateMany: async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => {
                     recorded.set(where.id, data)
@@ -130,6 +134,42 @@ describe("builtin sync", () => {
 
         expect(result).toMatchObject({ sourcesFailed: 1, saved: 0 })
         expect(fake.recorded.get("source-1")).toEqual({ status: "EXPIRED", lastError: "The session ran out. Paste new cookies." })
+    })
+
+    it("reports what it did per source and per target", async () => {
+        const fake = fakeApp(
+            [
+                source("source-1", async function* () {
+                    yield task("a")
+                }),
+                source("source-2", async function* () {
+                    yield task("b")
+                    throw new Error("broke off")
+                })
+            ],
+            [
+                target("target-1", async () => undefined),
+                target("target-2", async (it) => {
+                    if (it.title === "bad") {
+                        throw new Error("rejected")
+                    }
+                })
+            ],
+            [ { id: "task-1", title: "good" }, { id: "task-2", title: "bad" } ]
+        )
+        current.app = fake.app
+
+        const result = await sync()
+
+        expect(result.sourceResults).toEqual([
+            { sourceId: "source-1", label: "Label of source-1", saved: 1, canceled: 0, failed: 0, ok: true },
+            { sourceId: "source-2", label: "Label of source-2", saved: 1, canceled: 0, failed: 0, ok: false }
+        ])
+        expect(result.targetResults).toEqual([
+            { targetId: "target-1", label: "Label of target-1", pushed: 2, excluded: 0, failed: 0 },
+            { targetId: "target-2", label: "Label of target-2", pushed: 1, excluded: 0, failed: 1 }
+        ])
+        expect(result).toMatchObject({ pushed: 3, pushFailed: 1, sourcesFailed: 1 })
     })
 
     it("runs every hour unless told otherwise", async () => {

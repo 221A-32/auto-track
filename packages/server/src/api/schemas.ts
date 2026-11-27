@@ -219,7 +219,7 @@ export const runSchema = {
             additionalProperties: false,
             required: [
                 "sources", "sourcesFailed", "targets", "saved", "canceled", "pullFailed",
-                "tasks", "pushed", "pushExcluded", "pushFailed"
+                "tasks", "pushed", "pushExcluded", "pushFailed", "sourceResults", "targetResults"
             ],
             properties: {
                 sources: count,
@@ -231,7 +231,40 @@ export const runSchema = {
                 tasks: count,
                 pushed: count,
                 pushExcluded: count,
-                pushFailed: count
+                pushFailed: count,
+                sourceResults: {
+                    description: "What the run did with each source it fetched.",
+                    type: "array",
+                    items: {
+                        type: "object",
+                        additionalProperties: false,
+                        required: [ "sourceId", "label", "saved", "canceled", "failed", "ok" ],
+                        properties: {
+                            sourceId: { type: "string" },
+                            label: { type: "string", description: "Label of the source when the run started." },
+                            saved: count,
+                            canceled: count,
+                            failed: count,
+                            ok: { type: "boolean", description: "False if the fetch itself failed, so the source may not have been read completely." }
+                        }
+                    }
+                },
+                targetResults: {
+                    description: "What the run did with each target it published to.",
+                    type: "array",
+                    items: {
+                        type: "object",
+                        additionalProperties: false,
+                        required: [ "targetId", "label", "pushed", "excluded", "failed" ],
+                        properties: {
+                            targetId: { type: "string" },
+                            label: { type: "string", description: "Label of the target when the run started." },
+                            pushed: count,
+                            excluded: count,
+                            failed: count
+                        }
+                    }
+                }
             }
         }
     }

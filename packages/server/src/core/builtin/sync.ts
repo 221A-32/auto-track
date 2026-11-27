@@ -213,6 +213,32 @@ export interface RunScope {
     targetId: string | null
 }
 
+/** What one run did with one source */
+export interface SourceRunResult {
+    sourceId: string
+    /** Label of the source when the run started; kept so the result still reads well once the source is removed */
+    label: string
+    /** Tasks created or replaced */
+    saved: number
+    /** Pulled Tasks a handler of `evTaskCreate` canceled */
+    canceled: number
+    /** Pulled Tasks that could not be saved */
+    failed: number
+    /** False if the pull itself failed, so the source may not have been read completely */
+    ok: boolean
+}
+
+/** What one run did with one target */
+export interface TargetRunResult {
+    targetId: string
+    /** Label of the target when the run started */
+    label: string
+    pushed: number
+    /** Tasks a handler of `evTaskPush` kept from this target */
+    excluded: number
+    failed: number
+}
+
 /** Counts of one sync run */
 export interface RunResult {
     /** Number of sources pulled */
@@ -233,6 +259,10 @@ export interface RunResult {
     pushed: number
     pushExcluded: number
     pushFailed: number
+    /** The same counts for each source pulled, in the order they were pulled */
+    sourceResults: SourceRunResult[]
+    /** The same counts for each target pushed to */
+    targetResults: TargetRunResult[]
 }
 
 /** One sync run, in progress or over */
@@ -287,8 +317,17 @@ async function onSync(scope: RunScope): Promise<RunResult> {
     const targets = app.getActiveTargets().filter(it => scope.targetId === null || it.instance.id === scope.targetId)
 
     const pulled = { saved: 0, canceled: 0, failed: 0, broken: 0 }
+    const sourceResults: SourceRunResult[] = []
     for (const source of sources) {
         const result = await pullSource(app, source)
+        sourceResults.push({
+            sourceId: source.instance.id,
+            label: source.instance.label,
+            saved: result.saved,
+            canceled: result.canceled,
+            failed: result.failed,
+            ok: !result.broken
+        })
         pulled.broken += result.broken ? 1 : 0
         pulled.saved += result.saved
         pulled.canceled += result.canceled
@@ -309,7 +348,9 @@ async function onSync(scope: RunScope): Promise<RunResult> {
         tasks: tasks.length,
         pushed: sum("pushed"),
         pushExcluded: sum("excluded"),
-        pushFailed: sum("failed")
+        pushFailed: sum("failed"),
+        sourceResults,
+        targetResults: targets.map((it, i) => ({ targetId: it.instance.id, label: it.instance.label, ...pushes[i]! }))
     }
 
     log.info({ ...scope, ...result, tookMs: Date.now() - startedAt }, "Sync finished")
