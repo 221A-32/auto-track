@@ -7,6 +7,9 @@ import { CANARY, fakeCanvas, ORIGIN, plannerItem } from './fake-canvas'
 vi.mock("@auto-track/server", () => ({
     SourceAuthExpiredError: class SourceAuthExpiredError extends Error {
         override name = "SourceAuthExpiredError"
+    },
+    ProviderRejection: class ProviderRejection extends Error {
+        override name = "ProviderRejection"
     }
 }))
 
@@ -20,7 +23,7 @@ function instance(config: Record<string, unknown>, fields: Partial<SourceProvide
 }
 
 /** The application around a source: saved instances, Courses, and everything that was logged */
-function fakeDeps(canvas: Canvas, instances: SourceProviderInstance[] = []) {
+function fakeDeps(canvas: Canvas, instances: SourceProviderInstance[] = [], active: { instance: { id: string }; provider: unknown }[] = []) {
     const saved: Record<string, unknown>[] = []
     const courses: Record<string, unknown>[] = []
     const logged: unknown[] = []
@@ -36,6 +39,7 @@ function fakeDeps(canvas: Canvas, instances: SourceProviderInstance[] = []) {
         now: () => NOW,
         app: {
             getFastify: () => ({ log }),
+            getActiveSources: () => active,
             addCourse: async (course: Record<string, unknown>) => {
                 courses.push(course)
                 return `id-of-${String(course["identifier"])}`
@@ -182,29 +186,49 @@ describe("sourceFactory", () => {
         await expect(factory.validate!(instance(valid(canvas)))).resolves.toBeUndefined()
     })
 
-    it("rejects a config without a URL, with both or neither kind of credentials, or with cookies of another site", async () => {
+    it("tells the user what to correct in a config, without getting as far as a request", async () => {
         const canvas = fakeCanvas()
         const factory = sourceFactory(fakeDeps(canvas).deps)
+        const url = "Enter the address of your Canvas as instanceUrl, such as https://canvas.ubc.ca"
+        const either = "Give either cookies or a token, not both"
 
-        for (const config of [
-            { cookies: "canvas_session=x" },
-            { instanceUrl: "canvas.example.edu", token: "t" },
-            { instanceUrl: "ftp://canvas.example.edu", token: "t" },
-            { instanceUrl: ORIGIN },
-            { instanceUrl: ORIGIN, cookies: "canvas_session=x", token: "t" },
-            { instanceUrl: ORIGIN, cookies: "other.example\tFALSE\t/\tTRUE\t0\tcanvas_session\tx" }
-        ]) {
-            await expect(Promise.resolve().then(() => factory.validate!(instance(config))), JSON.stringify(config)).rejects.toThrow()
+        for (const [ config, reason ] of [
+            [ { cookies: "canvas_session=x" }, url ],
+            [ { instanceUrl: "canvas.example.edu", token: "t" }, url ],
+            [ { instanceUrl: "ftp://canvas.example.edu", token: "t" }, url ],
+            [ { instanceUrl: ORIGIN }, either ],
+            [ { instanceUrl: ORIGIN, cookies: "canvas_session=x", token: "t" }, either ],
+            [ { instanceUrl: ORIGIN, cookies: 5 }, "cookies and token must be text" ],
+            [ { instanceUrl: ORIGIN, cookies: `other.example\tFALSE\t/\tTRUE\t0\tcanvas_session\t${CANARY}` }, "These cookies hold none for canvas.example.edu" ]
+        ] as const) {
+            const error = await Promise.resolve().then(() => factory.validate!(instance(config))).catch((e: unknown) => e as Error)
+
+            expect(error, JSON.stringify(config)).toMatchObject({ name: "ProviderRejection", message: expect.stringContaining(reason) })
+            expect((error as Error).message).not.toContain(CANARY)
         }
-        // None of them got as far as a request
         expect(canvas.state.seen).toEqual([])
     })
 
-    it("rejects credentials Canvas rejects", async () => {
+    it("tells the user when Canvas rejects the credentials or cannot be reached", async () => {
         const canvas = fakeCanvas()
         const factory = sourceFactory(fakeDeps(canvas).deps)
 
-        await expect(factory.validate!(instance({ instanceUrl: ORIGIN, token: "wrong" }))).rejects.toThrow("did not accept the credentials")
+        await expect(factory.validate!(instance({ instanceUrl: ORIGIN, cookies: "canvas_session=expired" }))).rejects.toMatchObject({
+            name: "ProviderRejection",
+            message: "Canvas did not accept these cookies. Copy them again while logged in."
+        })
+        await expect(factory.validate!(instance({ instanceUrl: ORIGIN, token: "wrong" }))).rejects.toMatchObject({
+            name: "ProviderRejection",
+            message: expect.stringContaining("Canvas did not accept this access token.")
+        })
+
+        const down = sourceFactory({ ...fakeDeps(canvas).deps, fetch: (async () => {
+            throw new TypeError(`fetch failed for ${CANARY}`)
+        }) as typeof fetch })
+        await expect(down.validate!(instance({ instanceUrl: ORIGIN, token: CANARY }))).rejects.toMatchObject({
+            name: "ProviderRejection",
+            message: "Could not reach canvas.example.edu."
+        })
     })
 
     it("rejects an account that is already connected, but not the same account on another instance", async () => {
@@ -215,9 +239,23 @@ describe("sourceFactory", () => {
         const otherPlugin = instance({ instanceUrl: ORIGIN, token: "t", account }, { id: "source-0", pluginId: "another-plugin" })
 
         await expect(sourceFactory(fakeDeps(canvas, [ here ]).deps).validate!(instance(valid(canvas))))
-            .rejects.toThrow("already connected as \"Old one\"")
+            .rejects.toMatchObject({ name: "ProviderRejection", message: "Jane Doe on canvas.example.edu is already connected as “Old one”." })
         await expect(sourceFactory(fakeDeps(canvas, [ elsewhere, otherPlugin ]).deps).validate!(instance(valid(canvas))))
             .resolves.toBeUndefined()
+    })
+
+    it("refuses a second source for an account whose first one has not pulled yet", async () => {
+        const canvas = fakeCanvas()
+        // As the core does it: the first source is validated, built and saved, with no account in its config yet
+        const saved = [ instance(valid(canvas), { id: "source-0", label: "First" }) ]
+        const active: { instance: { id: string }; provider: unknown }[] = []
+        const factory = sourceFactory(fakeDeps(canvas, saved, active).deps)
+
+        await factory.validate!(saved[0]!)
+        active.push({ instance: saved[0]!, provider: factory.create(saved[0]!) })
+
+        await expect(factory.validate!(instance(valid(canvas), { id: "source-1" })))
+            .rejects.toMatchObject({ message: "Jane Doe on canvas.example.edu is already connected as “First”." })
     })
 
     it("lets a source take new credentials of its own account only", async () => {
@@ -227,6 +265,6 @@ describe("sourceFactory", () => {
 
         await expect(sourceFactory(fakeDeps(canvas, [ mine ]).deps).validate!(instance(valid(canvas)))).resolves.toBeUndefined()
         await expect(sourceFactory(fakeDeps(canvas, [ someoneElses ]).deps).validate!(instance(valid(canvas))))
-            .rejects.toThrow("another Canvas account")
+            .rejects.toMatchObject({ name: "ProviderRejection", message: "These cookies belong to Jane Doe. Add that account as a new source instead." })
     })
 })

@@ -1,8 +1,8 @@
 import {
-    SourceAuthExpiredError,
+    ProviderRejection, SourceAuthExpiredError,
     type AutoTrack, type Plugin, type SourceProvider, type SourceProviderFactory, type SourceProviderInstance, type StudentTask
 } from '@auto-track/server'
-import { CanvasAuthError, CanvasClient } from './client'
+import { CanvasAuthError, CanvasClient, CanvasError } from './client'
 import { CanvasConfig, type CanvasAccount } from './config'
 import { CookieJar } from './cookies'
 import { toTask } from './mapping'
@@ -15,7 +15,7 @@ const WINDOW_AFTER = 90 * DAY
 
 /** What a source needs from its surroundings; narrowed down so tests can stand in for it */
 export interface SourceDeps {
-    app: Pick<AutoTrack, "addCourse" | "getProviders" | "getFastify">
+    app: Pick<AutoTrack, "addCourse" | "getProviders" | "getFastify" | "getActiveSources">
     plugin: Plugin
     /** Stands in for `fetch` in tests */
     fetch?: typeof fetch
@@ -29,12 +29,35 @@ function connect(config: CanvasConfig, fetchFn: typeof fetch | undefined): { cli
         return { client: new CanvasClient(config.instanceUrl, { token: config.token }, fetchFn), jar: null }
     }
 
-    const jar = CookieJar.parse(config.cookies ?? "", new URL(config.instanceUrl).hostname)
+    const host = new URL(config.instanceUrl).hostname
+    const jar = CookieJar.parse(config.cookies ?? "", host)
     if (jar.empty) {
-        throw new Error(`The cookies hold none for ${new URL(config.instanceUrl).hostname}`)
+        throw new ProviderRejection(`These cookies hold none for ${host}. Copy them while logged in to ${host}.`)
     }
 
     return { client: new CanvasClient(config.instanceUrl, { cookies: jar }, fetchFn), jar }
+}
+
+/**
+ * Read a config the user entered.
+ *
+ * @throws ProviderRejection telling the user what to correct, without repeating what they entered
+ */
+function parseConfig(raw: unknown): CanvasConfig {
+    const config = CanvasConfig.safeParse(raw)
+    if (config.success) {
+        return config.data
+    }
+
+    const fields = new Set(config.error.issues.map(it => it.path[0]))
+    if (fields.has("instanceUrl")) {
+        throw new ProviderRejection("Enter the address of your Canvas as instanceUrl, such as https://canvas.ubc.ca")
+    }
+    if (fields.has("cookies") || fields.has("token")) {
+        throw new ProviderRejection("cookies and token must be text that is not empty.")
+    }
+
+    throw new ProviderRejection("Give either cookies or a token, not both: {\"instanceUrl\": \"…\", \"cookies\": \"…\"}")
 }
 
 /**
@@ -56,14 +79,18 @@ export class CanvasSource implements SourceProvider {
     private readonly client: CanvasClient
     private readonly jar: CookieJar | null
     private closed = false
+    /** The account the credentials belong to, as far as it is known; saved with the config on the first pull */
+    private known: CanvasAccount | undefined
 
     /**
-     * @throws if `instance.config` is not a valid CanvasConfig
+     * @param verified the account the credentials were just checked to belong to, if they were
+     * @throws ProviderRejection if `instance.config` is not a valid CanvasConfig
      */
-    constructor(deps: SourceDeps, instance: SourceProviderInstance) {
+    constructor(deps: SourceDeps, instance: SourceProviderInstance, verified?: CanvasAccount) {
         this.deps = deps
         this.instanceId = instance.id
-        this.config = CanvasConfig.parse(instance.config)
+        this.config = parseConfig(instance.config)
+        this.known = this.config.account ?? verified
 
         const { client, jar } = connect(this.config, deps.fetch)
         this.client = client
@@ -79,8 +106,7 @@ export class CanvasSource implements SourceProvider {
         try {
             account = await this.client.getSelf()
 
-            const known = this.config.account
-            if (known && known.id !== account.id) {
+            if (this.known && this.known.id !== account.id) {
                 throw new SourceAuthExpiredError(
                     `These credentials belong to another Canvas account (${account.name}). Add that account as a new source instead.`
                 )
@@ -133,6 +159,11 @@ export class CanvasSource implements SourceProvider {
         }
     }
 
+    /** The Canvas account this source reads, or undefined if no request has told yet */
+    get account(): CanvasAccount | undefined {
+        return this.known
+    }
+
     close(): void {
         this.closed = true
     }
@@ -159,6 +190,7 @@ export class CanvasSource implements SourceProvider {
         try {
             await this.deps.app.getProviders().sources.saveConfig(this.instanceId, next)
             this.config = next
+            this.known = next.account ?? this.known
             this.jar?.markSaved()
         } catch (err) {
             this.deps.app.getFastify().log.error(
@@ -174,14 +206,44 @@ export class CanvasSource implements SourceProvider {
  * @returns the factory of Canvas sources
  */
 export function sourceFactory(deps: SourceDeps): SourceProviderFactory {
+    /**
+     * Instance id -> the account `validate` found, for the `create` that follows it. The account
+     * is only saved with the first pull, and until then a second source for it must still be refused.
+     */
+    const verified = new Map<string, CanvasAccount>()
+
+    /** The account of another instance: the saved one, or what its running provider knows */
+    const accountOf = (id: string, saved: CanvasConfig): CanvasAccount | undefined => {
+        const provider = deps.app.getActiveSources().find(it => it.instance.id === id)?.provider
+        return saved.account ?? (provider instanceof CanvasSource ? provider.account : undefined)
+    }
+
     return {
         /**
          * Accepts an instance if Canvas accepts its credentials, the account is not connected
          * already, and, when changing an instance, the credentials still belong to its account.
          */
         async validate(instance) {
-            const config = CanvasConfig.parse(instance.config)
-            const account = await connect(config, deps.fetch).client.getSelf()
+            const config = parseConfig(instance.config)
+            const host = new URL(config.instanceUrl).host
+            const what = config.token !== undefined ? "this access token" : "these cookies"
+
+            let account: CanvasAccount
+            try {
+                account = await connect(config, deps.fetch).client.getSelf()
+            } catch (e) {
+                if (e instanceof CanvasAuthError) {
+                    throw new ProviderRejection(config.token !== undefined
+                        ? "Canvas did not accept this access token. Generate a new one under Account > Settings."
+                        : "Canvas did not accept these cookies. Copy them again while logged in.")
+                }
+                // Written for the user and free of credentials, e.g. "Could not reach canvas.ubc.ca."
+                if (e instanceof CanvasError) {
+                    throw new ProviderRejection(e.message)
+                }
+
+                throw e
+            }
 
             for (const other of await deps.app.getProviders().sources.listInstances()) {
                 if (other.pluginId !== deps.plugin.name) {
@@ -189,19 +251,27 @@ export function sourceFactory(deps: SourceDeps): SourceProviderFactory {
                 }
 
                 const saved = CanvasConfig.safeParse(other.config)
-                if (!saved.success || saved.data.instanceUrl !== config.instanceUrl || saved.data.account === undefined) {
+                const theirs = saved.success ? accountOf(other.id, saved.data) : undefined
+                if (!saved.success || saved.data.instanceUrl !== config.instanceUrl || theirs === undefined) {
                     continue
                 }
 
-                const sameAccount = saved.data.account.id === account.id
+                const sameAccount = theirs.id === account.id
                 if (other.id === instance.id && !sameAccount) {
-                    throw new Error("These credentials belong to another Canvas account than the one of this source")
+                    throw new ProviderRejection(`${what.charAt(0).toUpperCase()}${what.slice(1)} belong${what.endsWith("s") ? "" : "s"} to ${account.name}. Add that account as a new source instead.`)
                 }
                 if (other.id !== instance.id && sameAccount) {
-                    throw new Error(`This Canvas account is already connected as "${other.label}"`)
+                    throw new ProviderRejection(`${account.name} on ${host} is already connected as “${other.label}”.`)
                 }
             }
+
+            verified.set(instance.id, account)
         },
-        create: instance => new CanvasSource(deps, instance)
+        create: (instance) => {
+            const account = verified.get(instance.id)
+            verified.delete(instance.id)
+
+            return new CanvasSource(deps, instance, account)
+        }
     }
 }
