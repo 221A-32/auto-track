@@ -1,6 +1,7 @@
 import type { Prisma } from '../generated/prisma/client'
 import { getAppInstance } from '../main'
 import type { Plugin } from './plugin'
+import { Events } from './events'
 
 /**
  * Get the config of a plugin, creating an empty one if it has none.
@@ -36,6 +37,7 @@ export async function getPluginConfig(plugin: Plugin): Promise<Record<string, un
  * @param plugin the plugin whose config to save
  * @param config the new config
  * @post the PluginInstance with id `plugin.name` is persisted with `config`
+ * @post `evPluginConfigUpdate` has been handled
  */
 export async function savePluginConfig(plugin: Plugin, config: Prisma.InputJsonObject): Promise<void> {
     const prisma = getAppInstance().getPrisma()
@@ -45,4 +47,6 @@ export async function savePluginConfig(plugin: Plugin, config: Prisma.InputJsonO
         create: { id: plugin.name, config },
         update: { config }
     })
+
+    await Events.evPluginConfigUpdate.invoke(new Events.EventPluginConfigUpdate(plugin, config))
 }
