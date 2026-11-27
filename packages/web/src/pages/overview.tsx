@@ -1,13 +1,14 @@
 import { A } from '@solidjs/router'
-import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js'
+import { createEffect, createMemo, createResource, createSignal, For, onCleanup, Show } from 'solid-js'
 import { errorMessage } from '../api/client'
 import { sourcesApi, targetsApi } from '../api/providers'
 import { createList } from '../api/resource'
-import { listRuns, startRun } from '../api/runs'
+import { getSchedule, listRuns, setSchedule, startRun } from '../api/runs'
 import { listTasks } from '../api/tasks'
-import type { ProviderInstance, Run } from '../api/types'
+import type { ProviderInstance, Run, Schedule } from '../api/types'
 import { Button } from '../components/button'
-import { Notice } from '../components/form'
+import { classes } from '../components/classes'
+import { controlClass, Notice } from '../components/form'
 import { formatDateTime, formatTime, plural } from '../components/format'
 import layout from '../components/layout.module.css'
 import { EmptyState, Page } from '../components/page'
@@ -16,6 +17,17 @@ import { StatusBadge, type StatusTone } from '../components/status-badge'
 /** How often the runs are reloaded, in milliseconds: quickly during a run, slowly otherwise */
 const POLL_RUNNING = 1500
 const POLL_IDLE = 15000
+
+const MINUTE = 60_000
+
+/** Intervals offered for scheduled runs, in milliseconds */
+const INTERVALS = [ 15, 30, 60, 180, 360, 720, 1440 ].map(it => it * MINUTE)
+
+/** "15 minutes", "1 hour", "3 hours"; an interval set elsewhere may be none of the offered ones */
+function intervalLabel(ms: number): string {
+    const minutes = Math.round(ms / MINUTE)
+    return minutes % 60 === 0 ? plural(minutes / 60, "hour") : plural(minutes, "minute")
+}
 
 /** The worst state among instances, as a card shows it */
 function worst(instances: ProviderInstance[]): { tone: StatusTone; text: string } {
@@ -70,6 +82,10 @@ export function OverviewPage() {
     const runs = createList(listRuns)
     const [ startError, setStartError ] = createSignal<string | null>(null)
 
+    const [ schedule, { mutate: showSchedule, refetch: reloadSchedule } ] = createResource(getSchedule)
+    const [ scheduleError, setScheduleError ] = createSignal<string | null>(null)
+    const [ savingSchedule, setSavingSchedule ] = createSignal(false)
+
     const running = createMemo(() => runs.items()[0]?.status === "running")
     const lastRun = createMemo(() => runs.items().find(it => it.status !== "running"))
 
@@ -81,9 +97,30 @@ export function OverviewPage() {
     createEffect((wasRunning: boolean) => {
         if (wasRunning && !running()) {
             tasks.refetch()
+            // A scheduled run has moved the time of the next one
+            void reloadSchedule()
         }
         return running()
     }, false)
+
+    /** Saves a changed schedule; on failure the controls go back to what the server has */
+    const changeSchedule = async (change: Partial<Pick<Schedule, "enabled" | "periodMs">>) => {
+        const now = schedule.latest
+        if (!now) {
+            return
+        }
+
+        setScheduleError(null)
+        setSavingSchedule(true)
+        try {
+            showSchedule(await setSchedule({ enabled: now.enabled, periodMs: now.periodMs, ...change }))
+        } catch (e) {
+            setScheduleError(errorMessage(e))
+            void reloadSchedule()
+        } finally {
+            setSavingSchedule(false)
+        }
+    }
 
     const refresh = async () => {
         setStartError(null)
@@ -142,13 +179,52 @@ export function OverviewPage() {
                 </div>
             </Show>
 
-            <Show when={lastRun()}>
-                {run => (
-                    <p>
-                        Last run {formatDateTime(run().startedAt)} · {describeResult(run())}
-                    </p>
+            <Show when={scheduleError()}>
+                {message => <Notice tone="error">{message()}</Notice>}
+            </Show>
+            <Show when={schedule.error as unknown}>
+                <Notice tone="error">The refresh schedule could not be loaded.</Notice>
+            </Show>
+
+            <Show when={schedule.latest}>
+                {current => (
+                    <div class={layout["row"]}>
+                        <label class={layout["switch"]}>
+                            <input
+                                type="checkbox"
+                                role="switch"
+                                checked={current().enabled}
+                                disabled={savingSchedule()}
+                                onChange={e => void changeSchedule({ enabled: e.currentTarget.checked })}
+                            />
+                            Auto refresh
+                        </label>
+                        <label class={layout["row"]}>
+                            every
+                            <select
+                                class={classes(controlClass, layout["inlineControl"])}
+                                value={current().periodMs}
+                                disabled={savingSchedule()}
+                                onChange={e => void changeSchedule({ periodMs: Number(e.currentTarget.value) })}
+                            >
+                                <For each={[ ...new Set([ ...INTERVALS, current().periodMs ]) ].sort((a, b) => a - b)}>
+                                    {ms => <option value={ms}>{intervalLabel(ms)}</option>}
+                                </For>
+                            </select>
+                        </label>
+                    </div>
                 )}
             </Show>
+
+            <p>
+                <Show when={lastRun()} fallback="No run since the server started.">
+                    {run => <>Last run {formatDateTime(run().startedAt)} · {describeResult(run())}</>}
+                </Show>
+                <br />
+                <Show when={schedule.latest?.nextRunAt} fallback={<Show when={schedule.latest}>Auto refresh is off.</Show>}>
+                    {at => <>Next run {formatDateTime(at())}</>}
+                </Show>
+            </p>
 
             <section class={layout["section"]}>
                 <h2 class={layout["sectionTitle"]}>Recent runs</h2>

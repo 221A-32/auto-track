@@ -1,7 +1,7 @@
 import pino from 'pino'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { AutoTrack } from '../../src/core'
-import { builtinSyncPlugin, startSync } from '../../src/core/builtin/sync'
+import { builtinSyncPlugin, getSyncSchedule, setSyncSchedule, startSync } from '../../src/core/builtin/sync'
 import type { ActiveSource } from '../../src/core/providers'
 import { SourceAuthExpiredError, type SourceProvider } from '../../src/core/source-provider'
 import type { StudentTask } from '../../src/core/task'
@@ -28,6 +28,9 @@ function source(id: string, pull: SourceProvider["pullStreaming"]): ActiveSource
 function fakeApp(sources: ActiveSource[]) {
     const saved: StudentTask[] = []
     const recorded = new Map<string, Record<string, unknown>>()
+    /** The one job the sync registers: when it triggers first and how often, or null if there is none */
+    const job = { current: null as { periodMs: number; firstAt: number } | null }
+    const settings = { current: {} as Record<string, unknown> }
 
     const app = {
         getFastify: () => ({ log: pino({ level: "silent" }) }),
@@ -38,7 +41,22 @@ function fakeApp(sources: ActiveSource[]) {
             saved.push(it)
             return `task-${saved.length}`
         },
+        getScheduler: () => ({
+            schedule: async (_plugin: unknown, _label: string, periodMs: number, firstAt: number) => {
+                job.current = { periodMs, firstAt }
+            },
+            remove: async () => {
+                job.current = null
+            },
+            nextTrigger: () => job.current ? new Date(job.current.firstAt) : null
+        }),
         getPrisma: () => ({
+            pluginInstance: {
+                upsert: async ({ update }: { update: { config?: Record<string, unknown> } }) => {
+                    settings.current = update.config ?? settings.current
+                    return { config: settings.current }
+                }
+            },
             task: { findMany: async () => [] },
             sourceProviderInstance: {
                 updateMany: async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => {
@@ -48,7 +66,7 @@ function fakeApp(sources: ActiveSource[]) {
         })
     }
 
-    return { app: app as unknown as AutoTrack, saved, recorded }
+    return { app: app as unknown as AutoTrack, saved, recorded, job, settings }
 }
 
 /** Runs a full sync to its end and returns its result */
@@ -61,8 +79,8 @@ async function sync() {
 }
 
 describe("builtin sync", () => {
-    beforeEach(async () => {
-        // The sync logs under the name of its plugin, which it learns when loaded
+    beforeAll(async () => {
+        // The sync learns the name of its plugin and registers its event handlers when loaded
         await builtinSyncPlugin.instance.onLoad.call(builtinSyncPlugin, null as unknown as AutoTrack)
     })
 
@@ -112,5 +130,44 @@ describe("builtin sync", () => {
 
         expect(result).toMatchObject({ sourcesFailed: 1, saved: 0 })
         expect(fake.recorded.get("source-1")).toEqual({ status: "EXPIRED", lastError: "The session ran out. Paste new cookies." })
+    })
+
+    it("runs every hour unless told otherwise", async () => {
+        const fake = fakeApp([])
+        current.app = fake.app
+
+        expect(await getSyncSchedule()).toEqual({ enabled: true, periodMs: 3_600_000, nextRunAt: null })
+    })
+
+    it("applies a changed schedule at once, with the next run one interval away", async () => {
+        const fake = fakeApp([])
+        current.app = fake.app
+        const before = Date.now()
+
+        const schedule = await setSyncSchedule({ enabled: true, periodMs: 900_000 })
+
+        expect(fake.settings.current).toEqual({ enabled: true, period: 900_000 })
+        expect(fake.job.current?.periodMs).toBe(900_000)
+        expect(fake.job.current?.firstAt).toBeGreaterThanOrEqual(before + 900_000)
+        expect(schedule).toEqual({ enabled: true, periodMs: 900_000, nextRunAt: new Date(fake.job.current!.firstAt) })
+    })
+
+    it("stops scheduling runs when turned off, and remembers the interval", async () => {
+        const fake = fakeApp([])
+        current.app = fake.app
+        await setSyncSchedule({ enabled: true, periodMs: 900_000 })
+
+        expect(await setSyncSchedule({ enabled: false, periodMs: 900_000 })).toEqual({ enabled: false, periodMs: 900_000, nextRunAt: null })
+        expect(fake.job.current).toBeNull()
+    })
+
+    it("refuses an interval the scheduler cannot hold and keeps the schedule", async () => {
+        const fake = fakeApp([])
+        current.app = fake.app
+        await setSyncSchedule({ enabled: true, periodMs: 900_000 })
+
+        await expect(setSyncSchedule({ enabled: true, periodMs: 1000 })).rejects.toBeInstanceOf(RangeError)
+        await expect(setSyncSchedule({ enabled: true, periodMs: 2 ** 31 })).rejects.toBeInstanceOf(RangeError)
+        expect(fake.job.current?.periodMs).toBe(900_000)
     })
 })

@@ -146,6 +146,16 @@ export interface Run {
     result: RunResult | null
 }
 
+/** When runs are started automatically */
+export interface Schedule {
+    /** Whether runs are started on a schedule; manual runs always work */
+    enabled: boolean
+    /** Interval between scheduled runs, in milliseconds */
+    periodMs: number
+    /** ISO 8601 timestamp of the next scheduled run, or null while the schedule is off */
+    nextRunAt: string | null
+}
+
 /** Filters for listing Tasks; an omitted filter matches everything */
 export interface TaskFilter {
     /** Only Tasks from this source */

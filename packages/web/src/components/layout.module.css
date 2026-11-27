@@ -110,6 +110,11 @@ a.card:hover {
     white-space: nowrap;
 }
 
+/* A form control that sits inside a line of text instead of filling its container */
+.inlineControl {
+    width: auto;
+}
+
 .switch {
     display: inline-flex;
     align-items: center;

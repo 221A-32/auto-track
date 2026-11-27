@@ -106,6 +106,7 @@ function fakeApp() {
     const runs: SyncRun[] = []
     let finishRun: (() => void) | null = null
     const database = { reachable: true }
+    let schedule: { enabled: boolean; periodMs: number; nextRunAt: Date | null } = { enabled: true, periodMs: 3_600_000, nextRunAt: new Date("2026-11-20T10:30:00Z") }
 
     const prisma = {
         $queryRaw: async () => {
@@ -174,7 +175,12 @@ function fakeApp() {
 
             return { run, done }
         },
-        listRuns: (limit = 10) => runs.slice(0, limit)
+        listRuns: (limit = 10) => runs.slice(0, limit),
+        getSchedule: async () => ({ ...schedule }),
+        setSchedule: async (next: { enabled: boolean; periodMs: number }) => {
+            schedule = { ...next, nextRunAt: next.enabled ? new Date("2026-11-20T11:00:00Z") : null }
+            return { ...schedule }
+        }
     }
 
     return { app: app as unknown as AutoTrack, taskQueries, database, sources: prisma.sourceProviderInstance, finishRun: () => finishRun?.() }
@@ -470,6 +476,28 @@ describe("HTTP API", () => {
 
             expect(res.statusCode).toBe(409)
             expect(res.json()).toMatchObject({ error: "Conflict", message: "This source is disabled." })
+        })
+    })
+
+    describe("schedule", () => {
+        it("tells and changes when runs are started automatically", async () => {
+            expect((await call("GET", "/schedule")).json()).toEqual({ enabled: true, periodMs: 3_600_000, nextRunAt: "2026-11-20T10:30:00.000Z" })
+
+            const off = await call("PUT", "/schedule", { enabled: false, periodMs: 900_000 })
+            expect(off.statusCode).toBe(200)
+            expect(off.json()).toEqual({ enabled: false, periodMs: 900_000, nextRunAt: null })
+            expect((await call("GET", "/schedule")).json()).toEqual(off.json())
+        })
+
+        it("rejects an interval that is missing, too short or not a whole number", async () => {
+            const responses = await Promise.all([
+                call("PUT", "/schedule", { enabled: true }),
+                call("PUT", "/schedule", { enabled: true, periodMs: 1000 }),
+                call("PUT", "/schedule", { enabled: true, periodMs: 90_000.5 }),
+                call("PUT", "/schedule", { enabled: "yes", periodMs: 900_000 })
+            ])
+
+            expect(responses.map(it => it.statusCode)).toEqual([ 400, 400, 400, 400 ])
         })
     })
 

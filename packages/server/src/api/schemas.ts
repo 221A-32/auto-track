@@ -237,6 +237,33 @@ export const runSchema = {
     }
 } as const
 
+export const scheduleSchema = {
+    description: "When runs are started automatically.",
+    type: "object",
+    additionalProperties: false,
+    required: [ "enabled", "periodMs", "nextRunAt" ],
+    properties: {
+        enabled: { type: "boolean", description: "Whether runs are started on a schedule. Manual runs always work." },
+        periodMs: { type: "integer", description: "Interval between scheduled runs, in milliseconds." },
+        nextRunAt: {
+            type: [ "string", "null" ],
+            format: "date-time",
+            description: "When the next scheduled run starts, or null while the schedule is off."
+        }
+    }
+} as const
+
+export const scheduleUpdateSchema = {
+    type: "object",
+    additionalProperties: false,
+    required: [ "enabled", "periodMs" ],
+    properties: {
+        enabled: { type: "boolean" },
+        // One minute to the longest interval the scheduler can hold, about 24 days
+        periodMs: { type: "integer", minimum: 60000, maximum: 2147483647 }
+    }
+} as const
+
 export const runQuerySchema = {
     type: "object",
     additionalProperties: false,
