@@ -250,7 +250,7 @@ export class AutoTrack {
      * @returns whether runs are started on a schedule, their interval and when the next one starts
      * @pre `runApp` has resolved
      */
-    getSchedule(): Promise<SyncSchedule> {
+    getSchedule(): SyncSchedule {
         return getSyncSchedule()
     }
 

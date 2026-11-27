@@ -5,6 +5,7 @@ import { builtinSyncPlugin, getSyncSchedule, setSyncSchedule, startSync } from '
 import type { ActiveSource, ActiveTarget } from '../../src/core/providers'
 import { SourceAuthExpiredError, type SourceProvider } from '../../src/core/source-provider'
 import type { StudentTask } from '../../src/core/task'
+import { Events } from '../../src/plugins/events'
 
 /** Stands in for every credential; must never be recorded as the reason of a failure */
 const CANARY = "CANARY-SECRET-7f3a"
@@ -172,11 +173,11 @@ describe("builtin sync", () => {
         expect(result).toMatchObject({ pushed: 3, pushFailed: 1, sourcesFailed: 1 })
     })
 
-    it("runs every hour unless told otherwise", async () => {
+    it("runs every hour unless told otherwise", () => {
         const fake = fakeApp([])
         current.app = fake.app
 
-        expect(await getSyncSchedule()).toEqual({ enabled: true, periodMs: 3_600_000, nextRunAt: null })
+        expect(getSyncSchedule()).toEqual({ enabled: true, periodMs: 3_600_000, nextRunAt: null })
     })
 
     it("applies a changed schedule at once, with the next run one interval away", async () => {
@@ -206,8 +207,19 @@ describe("builtin sync", () => {
         current.app = fake.app
         await setSyncSchedule({ enabled: true, periodMs: 900_000 })
 
-        await expect(setSyncSchedule({ enabled: true, periodMs: 1000 })).rejects.toBeInstanceOf(RangeError)
+        await expect(setSyncSchedule({ enabled: true, periodMs: 999 })).rejects.toBeInstanceOf(RangeError)
         await expect(setSyncSchedule({ enabled: true, periodMs: 2 ** 31 })).rejects.toBeInstanceOf(RangeError)
         expect(fake.job.current?.periodMs).toBe(900_000)
+    })
+
+    it("keeps reporting the schedule in effect when settings saved elsewhere are not valid", async () => {
+        const fake = fakeApp([])
+        current.app = fake.app
+        await setSyncSchedule({ enabled: false, periodMs: 900_000 })
+
+        // What `PUT /plugins/{name}/config` does, which does not know the settings of a plugin
+        await Events.evPluginConfigUpdate.invoke(new Events.EventPluginConfigUpdate(builtinSyncPlugin, { period: "soon" }))
+
+        expect(getSyncSchedule()).toEqual({ enabled: false, periodMs: 900_000, nextRunAt: null })
     })
 })

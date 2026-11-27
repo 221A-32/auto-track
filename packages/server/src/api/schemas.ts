@@ -297,8 +297,8 @@ export const scheduleUpdateSchema = {
     required: [ "enabled", "periodMs" ],
     properties: {
         enabled: { type: "boolean" },
-        // One minute to the longest interval the scheduler can hold, about 24 days
-        periodMs: { type: "integer", minimum: 60000, maximum: 2147483647 }
+        // One second to the longest interval the scheduler can hold, about 24 days
+        periodMs: { type: "integer", minimum: 1000, maximum: 2147483647 }
     }
 } as const
 

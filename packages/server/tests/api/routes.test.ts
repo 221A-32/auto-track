@@ -180,7 +180,7 @@ function fakeApp() {
             return { run, done }
         },
         listRuns: (limit = 10) => runs.slice(0, limit),
-        getSchedule: async () => ({ ...schedule }),
+        getSchedule: () => ({ ...schedule }),
         setSchedule: async (next: { enabled: boolean; periodMs: number }) => {
             schedule = { ...next, nextRunAt: next.enabled ? new Date("2026-11-20T11:00:00Z") : null }
             return { ...schedule }
@@ -498,7 +498,7 @@ describe("HTTP API", () => {
         it("rejects an interval that is missing, too short or not a whole number", async () => {
             const responses = await Promise.all([
                 call("PUT", "/schedule", { enabled: true }),
-                call("PUT", "/schedule", { enabled: true, periodMs: 1000 }),
+                call("PUT", "/schedule", { enabled: true, periodMs: 999 }),
                 call("PUT", "/schedule", { enabled: true, periodMs: 90_000.5 }),
                 call("PUT", "/schedule", { enabled: "yes", periodMs: 900_000 })
             ])

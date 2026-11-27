@@ -15,8 +15,8 @@ let pluginInstance!: Plugin
 /** Label of the job that starts scheduled runs */
 const JOB = "Sync Tasks to Platforms"
 
-/** Shortest interval between scheduled runs, in milliseconds */
-export const MIN_PERIOD = 60 * 1000
+/** Shortest interval between scheduled runs, in milliseconds; short enough to watch the sync work while developing */
+export const MIN_PERIOD = 1000
 
 /** Longest interval between scheduled runs, in milliseconds: what the Scheduler can hold */
 export const MAX_PERIOD = 2 ** 31 - 1
@@ -40,12 +40,17 @@ export interface SyncSchedule {
     nextRunAt: Date | null
 }
 
+/** The settings the schedule currently follows; the saved ones can differ if they are not valid */
+let applied: SyncConfig = SyncConfig.parse({})
+
 /**
  * (Re-)register or remove the job that starts scheduled runs, according to `cfg`.
  *
  * @param firstAt timestamp in ms of the first trigger
  */
 async function applySchedule(app: AutoTrack, cfg: SyncConfig, firstAt: number): Promise<void> {
+    applied = cfg
+
     if (!cfg.enabled) {
         await app.getScheduler().remove(pluginInstance, JOB)
         return
@@ -62,12 +67,12 @@ async function applySchedule(app: AutoTrack, cfg: SyncConfig, firstAt: number): 
  * @pre `runApp` has resolved
  * @post the schedule is unchanged
  */
-export async function getSyncSchedule(): Promise<SyncSchedule> {
-    const app = getAppInstance()
-    // Settings that were saved in a form this version cannot read count as the defaults
-    const cfg = SyncConfig.safeParse(await getPluginConfig(pluginInstance)).data ?? SyncConfig.parse({})
-
-    return { enabled: cfg.enabled, periodMs: cfg.period, nextRunAt: app.getScheduler().nextTrigger(pluginInstance, JOB) }
+export function getSyncSchedule(): SyncSchedule {
+    return {
+        enabled: applied.enabled,
+        periodMs: applied.period,
+        nextRunAt: getAppInstance().getScheduler().nextTrigger(pluginInstance, JOB)
+    }
 }
 
 /**
@@ -415,8 +420,13 @@ function onLoad(this: Plugin) {
     pluginInstance = this
 
     Events.evEventServerReady.register(async ({ app }) => {
-        const cfg = SyncConfig.parse(await getPluginConfig(this))
-        await applySchedule(app, cfg, Date.now())
+        const cfg = SyncConfig.safeParse(await getPluginConfig(this))
+        if (!cfg.success) {
+            // Better to sync on the default schedule than not at all
+            app.getFastify().log.warn({ plugin: this.name }, "The saved sync settings are not valid; using the defaults")
+        }
+
+        await applySchedule(app, cfg.data ?? SyncConfig.parse({}), Date.now())
     })
 
     // Settings changed, here or through the plugin config of the API: apply them without a restart

@@ -78,7 +78,7 @@ export function runRoutes(): FastifyPluginAsync {
                 summary: "Get whether runs are started automatically, how often, and when the next one starts.",
                 response: { 200: scheduleSchema }
             }
-        }, async () => toSchedule(await getAppInstance().getSchedule()))
+        }, () => toSchedule(getAppInstance().getSchedule()))
 
         fastify.put<{ Body: { enabled: boolean; periodMs: number } }>("/schedule", {
             schema: {
