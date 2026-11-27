@@ -1,20 +1,21 @@
 {
   "name": "@auto-track/plugin-mstd",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
+  "description": "Microsoft To Do target for auto-track",
+  "private": true,
+  "author": "auto-track",
   "license": "ARR",
   "packageManager": "pnpm@10.15.1",
+  "scripts": {
+    "build": "node build.mjs",
+    "lint": "eslint"
+  },
+  "at:server:entryPoint": "dist/server.cjs",
   "peerDependencies": {
     "@auto-track/server": "workspace:*"
   },
-  "auto-track-plugin": {
-    "web-root": "web/index.tsx",
-    "server-entry": "server/index.ts"
+  "devDependencies": {
+    "@auto-track/server": "workspace:*",
+    "esbuild": "^0.28.2"
   }
 }

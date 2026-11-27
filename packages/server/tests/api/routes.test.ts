@@ -94,8 +94,16 @@ function fakeApp() {
     const taskQueries: unknown[] = []
     const runs: SyncRun[] = []
     let finishRun: (() => void) | null = null
+    const database = { reachable: true }
 
     const prisma = {
+        $queryRaw: async () => {
+            if (!database.reachable) {
+                throw new Error(`cannot connect with password ${CANARY}`)
+            }
+
+            return [ { "?column?": 1 } ]
+        },
         sourceProviderInstance: instanceTable(),
         targetProviderInstance: instanceTable(),
         task: {
@@ -158,7 +166,7 @@ function fakeApp() {
         listRuns: (limit = 10) => runs.slice(0, limit)
     }
 
-    return { app: app as unknown as AutoTrack, taskQueries, finishRun: () => finishRun?.() }
+    return { app: app as unknown as AutoTrack, taskQueries, database, finishRun: () => finishRun?.() }
 }
 
 describe("HTTP API", () => {
@@ -222,6 +230,24 @@ describe("HTTP API", () => {
         const ids = operations.map(it => it.operationId)
         expect(operations.every(it => it.operationId && it.summary && it.tags?.length), "an operation lacks an id, summary or tag").toBe(true)
         expect(new Set(ids).size, "operation ids are not unique").toBe(ids.length)
+    })
+
+    describe("health", () => {
+        it("answers ok while the database is reachable", async () => {
+            const res = await call("GET", "/health")
+
+            expect(res.statusCode).toBe(200)
+            expect(res.json()).toEqual({ status: "ok" })
+        })
+
+        it("answers 503 without the cause while the database is unreachable", async () => {
+            fake.database.reachable = false
+
+            const res = await call("GET", "/health")
+
+            expect(res.statusCode).toBe(503)
+            expect(res.json()).toEqual({ error: "Internal", message: "The database is not reachable.", data: null })
+        })
     })
 
     describe("plugins", () => {

@@ -4,6 +4,7 @@
   "description": "A modular tool for collecting student to-do items from different learning platforms and publishing them to task services",
   "private": true,
   "scripts": {
+    "build": "pnpm -r build",
     ":server:": "pnpm --filter server exec",
     ":server:build": "pnpm --filter server build",
     ":server:lint": "pnpm --filter server lint",

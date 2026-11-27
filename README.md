@@ -40,17 +40,32 @@ Planned later: PrairieLearn and PrairieTest sources.
 
 ## Development
 
-Requires Node.js 20 or newer, pnpm 10, and a PostgreSQL database.
+Requires Node.js 22.15 or newer, pnpm 10, and a PostgreSQL database.
 
 ```sh
 pnpm install
-pnpm prisma      # generate the Prisma client
-pnpm build       # bundle src/main.ts to dist/
-pnpm test
-pnpm lint
+pnpm build                                        # bundle the server, the web app and every plugin
+pnpm :server: prisma migrate deploy               # create or upgrade the tables (needs DATABASE_URL)
+pnpm :server:test
+pnpm exec eslint .
 ```
 
-Database and other settings are read from `.env`.
+A database whose tables were created before migrations existed (with `prisma db push`) has to be marked as up to date once: `pnpm :server: prisma migrate resolve --applied 20261127000000_init`.
+
+## Configuration
+
+The server reads `config.json` from the working directory, or the file given with `-c`. These environment variables override the matching field, and with `DATABASE_URL` set no config file is needed at all:
+
+| Variable | Config field |
+| --- | --- |
+| `DATABASE_URL` | `database` |
+| `AUTO_TRACK_LISTEN_ADDRESS` | `listenAddress` |
+| `AUTO_TRACK_PORT` | `port` |
+| `AUTO_TRACK_LOG_LEVEL` | `logLevel` |
+| `AUTO_TRACK_PLUGIN_DIR` | `pluginBaseDir` |
+| `AUTO_TRACK_FRONTEND_DIR` | `frontEndBaseDir` |
+
+`GET /api/v1/health` answers 200 while the server can reach its database, and 503 otherwise.
 
 ## Roadmap
 
