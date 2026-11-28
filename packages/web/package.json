@@ -4,6 +4,10 @@
   "description": "Web frontend of auto-track",
   "private": true,
   "type": "module",
+  "exports": {
+    "./plugin": "./src/plugins/host.ts",
+    "./plugin-build": "./plugin-build.ts"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
