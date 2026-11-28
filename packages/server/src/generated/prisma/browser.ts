@@ -61,7 +61,7 @@ export type Task = Prisma.TaskModel
 /**
  * Model TaskTarget
  * What the core last wrote of a Task to one target, and how that went. Which remote task
- * is the copy of the Task is told by the anchor the target wrote into it, not by this
+ * is the copy of the Task is told by the tag the target wrote into it, not by this
  * record: `remoteId` only saves the target the search.
  */
 export type TaskTarget = Prisma.TaskTargetModel
