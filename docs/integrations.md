@@ -60,19 +60,24 @@ PrairieLearn and PrairieTest are planned for future support, and their adapters 
 
 ## Microsoft To Do (target)
 
-- **Registration:** a Microsoft Entra multitenant public client (work, school, and personal accounts) is the intended default. Until it is registered the UI offers only a custom registration (client id and tenant, default `common`). Public client flow must be enabled; no client secret is used.
-- **Sign-in:** [device code flow](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-device-code) via [MSAL Node](https://learn.microsoft.com/en-us/entra/msal/javascript/node/acquire-token-requests). Scopes `Tasks.ReadWrite offline_access`. The token cache is persisted per connection; silent renewal runs before each publish, and a failed renewal marks the target as sign-in required.
+- **Registration:** a Microsoft Entra multitenant public client (work, school, and personal accounts) is the intended default; its client id is the constant `DEFAULT_CLIENT_ID` of the plugin. Until it is registered the UI offers only a custom registration (client id and tenant, default `common`). Either way the registration is a public client: public client flows must be enabled, and there is no client secret anywhere, since the device code flow and token renewal only need the client id. Delegated permission `Tasks.ReadWrite`; no redirect URI.
+- **Sign-in:** [device code flow](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-device-code) via [MSAL Node](https://learn.microsoft.com/en-us/entra/msal/javascript/node/acquire-token-requests). Scopes `Tasks.ReadWrite offline_access`. The sign-in runs between the server and Microsoft: the browser is only shown the code, and the target is saved on the server from the finished sign-in, so tokens never reach the browser. The MSAL token cache is persisted per connection and saved again whenever MSAL renews a token; silent renewal runs before each request, and a failed renewal marks the target as sign-in required. Signing in again must be as the same account.
 - **Mapping** ([Graph todoTask](https://learn.microsoft.com/en-us/graph/api/resources/todotask?view=graph-rest-1.0)):
 
 | Item field | todoTask field |
 | --- | --- |
 | Title | `title` |
-| Course, type, link | `body.content` (text) and `linkedResources[0]` |
-| Tag | `linkedResources[0].externalId` |
-| Due | `dueDateTime` (date and timezone; the To Do app shows the date only) |
-| Completion | `status`, `completedDateTime` are read, never written |
+| Course, type, exact due time, brief, link | `body.content` (text), one line each |
+| Link | `linkedResources[0].webUrl` |
+| Tag | `linkedResources[0].externalId`, written when the task is created |
+| Due | `dueDateTime`: the day it is due on, as midnight in the time zone of the target (see below) |
+| Completion | `status` and `completedDateTime` are never written |
 
-- **Lists:** `GET /me/todo/lists` for destination selection; tasks live under `/me/todo/lists/{id}/tasks`. On a `404`, or a task without the tag of the item, a new task is created.
+- **Due day:** the To Do app shows a due date without a time, so the plugin has to turn a due time into a day. Each target has a time zone (an IANA name, taken from the browser when the target is added) and a start of the day (`dayStartsAt`, default `12:00`). The day is the calendar date of the due time in that time zone, or the day before if the due time is earlier in the day than `dayStartsAt`: something due at 00:00 or 09:00 has to be done the evening before. `00:00` turns that off. The exact due time is in the body. Changing either setting writes every task again. How the To Do apps show the date after the user changes the time zone of a device is theirs to decide.
+- **Lists:** `GET /me/todo/lists` for destination selection; tasks live under `/me/todo/lists/{id}/tasks`.
+- **Updates:** the task is read with `$expand=linkedResources`; if it is gone (`404`) or has no link with the tag of the item, a new task is created. Otherwise `PATCH` writes `title`, `body` and `dueDateTime` only, so completion, categories, reminders and steps stay the user's. A task the user moved to another list has another id there and is treated as gone.
+- **Holding:** a task with the category `AutoTrack: hold` (any case) is not updated.
+- **Throttling:** `429`, `503` and `504` are retried up to three times, waiting as `Retry-After` says, at most 20 s each.
 
 ## References
 

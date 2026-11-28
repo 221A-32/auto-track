@@ -182,6 +182,7 @@ The frontend is a separate package (Solid, built with Vite) served to the browse
     + PluginView
         - Source: `packages/web/src/plugins/plugin-view.tsx`, `packages/web/src/plugins/host.ts`, `packages/web/src/plugins/runtime.ts`, `packages/web/src/plugins/shared-modules.ts`, `packages/web/shared-runtime.ts`
         - Description: Load the web entry point of a plugin from AssetRouter and render the Solid component it exports with a `PluginHost`. The view runs on the Solid runtime of the application, which is shared through the modules served under `/shared/`
+        - Build: a plugin builds its view with `pluginViewConfig` of `@auto-track/web/plugin-build` (`packages/web/plugin-build.ts`) as its Vite config, which leaves the shared modules out and puts everything else, styles included, into one `index.js`; `@auto-track/web/plugin` gives it the types of `PluginHost`
         - Access:
             + Plugin views should import `solid-js` and `solid-js/web` from the shared modules instead of bundling them
             + Plugin views should call the server via the `request` of their `PluginHost`
@@ -280,28 +281,33 @@ Publishes Tasks to a CalDAV calendar. Each TargetProviderInstance of this plugin
 
 ## Microsoft To-Do
 
-Publishes Tasks to a Microsoft To Do list. Each TargetProviderInstance of this plugin is one task list of one Microsoft account.
+Publishes Tasks to a Microsoft To Do list. Each TargetProviderInstance of this plugin is one task list of one Microsoft account. The Microsoft side is specified in [integrations.md](integrations.md#microsoft-to-do-target).
 
 - Models
     + ToDoConfig
         - Source: `plugins/plugin-mstd/server/config.ts`
-        - Description: MSAL token cache, account and destination task list of one TargetProviderInstance, stored in `TargetProviderInstance.config`
+        - Description: App registration, MSAL token cache, account, destination task list, time zone and start of the day of one TargetProviderInstance, stored in `TargetProviderInstance.config`
         - Access:
-            + ToDoTarget and ToDoClient should read ToDoConfig of the instance via CoreController
-            + ToDoClient should write back the refreshed token cache via CoreController
+            + ToDoRoutes should write ToDoConfig from a finished sign-in via `ProviderSlot.add` and `ProviderSlot.update`; it is never entered or read by the user
+            + ToDoTarget should read ToDoConfig from the instance it is built for, and write the renewed token cache back via `ProviderSlot.saveConfig`
     + ToDoTask
-        - Source: `plugins/plugin-mstd/server/client.ts`
-        - Description: A Microsoft To Do task managed by this plugin, identified by the `[at-mstd:<source>/<id>]` tag in its body
+        - Source: `plugins/plugin-mstd/server/mapping.ts`
+        - Description: A Task as it is written to Microsoft To Do: title, body, the day it is due on, and the link that carries the tag of the Task
         - Access:
-            + ToDoTarget should build ToDoTask from Task via `toToDoTask`
-            + ToDoClient should read and write ToDoTask through Microsoft Graph
+            + ToDoTarget should build ToDoTask from Task via `toToDoTask`, which tells the due day via `dueDay`
+            + ToDoClient should write ToDoTask through Microsoft Graph
+    + SignIn
+        - Source: `plugins/plugin-mstd/server/auth.ts`
+        - Description: A sign-in through the device code flow and, once finished, the tokens it ended with. Kept in memory by `SignIns` for half an hour at most
+        - Access:
+            + ToDoRoutes should start, watch and drop sign-ins via `SignIns`, and save a target from a finished one
 
 - Views
     + ToDoConfigView
-        - Source: `plugins/plugin-mstd/web/index.tsx` (TBD)
-        - Description: Sign-in flow and task list picker for ToDoConfig, served by AssetRouter
+        - Source: `plugins/plugin-mstd/web/index.tsx`, built to `dist/web/index.js` with `pluginViewConfig`
+        - Description: Sign-in flow, task list picker and due day settings of a target, shown by PluginView. Adds a target, edits one or signs it in again, or points it to another list, as the `mode` of its `PluginHost` asks
         - Access:
-            + ToDoConfigView should save ToDoConfig via ManageApi (`addTarget`, `setTargetConfig`)
+            + ToDoConfigView should sign in and save targets via ToDoRoutes, so that tokens stay on the server
 
 - Controller
     + ToDoPlugin
@@ -309,16 +315,31 @@ Publishes Tasks to a Microsoft To Do list. Each TargetProviderInstance of this p
         - Description: Entry point of the plugin
         - Access:
             + PluginManager should call `onLoad` with the running application after loading the plugin
-            + ToDoPlugin should register ToDoTarget to the core (TBD)
+            + ToDoPlugin should register the factory of ToDoTarget via `registerTargetFactory`, its view via `AssetRouter.registerPlugin`, and ToDoRoutes on `evFastifyPostInit`
+    + ToDoRoutes
+        - Source: `plugins/plugin-mstd/server/routes.ts`
+        - Description: The routes under `/api/v1/plugin/mstd` the view signs in and saves targets through
+        - Access:
+            + ToDoConfigView should start a sign-in via `POST /sign-ins` and ask where it stands via `GET /sign-ins/{id}`
+            + ToDoConfigView should add a target via `POST /targets`, and sign it in again, point it to another list or change its settings via `PATCH /targets/{id}`
+            + ToDoRoutes should make a target start over via `forgetTargetTasks` when it is pointed to another list
     + ToDoTarget
         - Source: `plugins/plugin-mstd/server/target.ts`
-        - Description: Publish Tasks to the task list of one TargetProviderInstance
+        - Description: Publish Tasks to the task list of one TargetProviderInstance, and check an instance before it is saved
         - Access:
-            + CoreAPIController should publish Tasks via `publish` during `sync`, and receive the created, updated and failed counts
-            + ToDoTarget should list and write tasks via ToDoClient
+            + Publishing should write a Task via `push`; a `TargetAuthExpiredError` marks the target as needing a sign-in
+            + CoreAPIController should check an added or changed instance via `validate` of the factory
+            + ToDoTarget should read and write tasks via ToDoClient, with tokens from TokenSource
+    + TokenSource
+        - Source: `plugins/plugin-mstd/server/auth.ts`
+        - Description: The access tokens of one signed-in account, renewed from its MSAL token cache as needed
+        - Access:
+            + ToDoClient should get a token via `token` before every request
+            + TokenSource communicates with the Microsoft identity platform through MSAL Node
     + ToDoClient
-        - Source: `plugins/plugin-mstd/server/client.ts`
-        - Description: Talk to Microsoft Graph on behalf of one TargetProviderInstance
+        - Source: `plugins/plugin-mstd/server/graph.ts`
+        - Description: Talk to Microsoft Graph on behalf of one Microsoft account
         - Access:
-            + ToDoTarget should check the token cache via `validate`, list task lists via `listTaskLists`, and find and write tasks via `listManagedTasks` and `putTask`
+            + ToDoRoutes should list task lists via `listTaskLists`
+            + ToDoTarget should read a task via `getTask` and write it via `createTask`, `updateTask` and `updateLink`
             + ToDoClient communicates with Microsoft Graph over HTTP

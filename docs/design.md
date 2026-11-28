@@ -165,7 +165,6 @@ Microsoft To Do:
 
 ```text
 ┌ Add Microsoft To Do ───────────────────────────────┐
-│ Label         [ Personal              ]            │
 │ Registration  (•) Default   ( ) Custom             │
 │   Client ID   [                       ]            │
 │   Tenant      [ common                ]            │
@@ -181,11 +180,13 @@ Client ID and Tenant are shown only for Custom; Tenant defaults to `common`. If 
 
 | Result | Message or outcome |
 | --- | --- |
-| Signed in | Shows "Signed in as {email}", then a list dropdown and **Save**. |
+| Signed in | Shows "Signed in as {email}", then Label, a list dropdown, **Time zone** (the one of the browser), **Day starts at** (12:00) and **Save**. |
 | Declined | "Sign-in was cancelled." with **Sign in** enabled again. |
 | Code expired | "The code expired. Sign in again." |
 | Admin consent needed | "Your organization requires approval for this app. Use a custom registration or ask your administrator." |
 | Account already a target with this list | "This list is already a target." (at Save) |
+
+Microsoft To Do shows a due date without a time. **Time zone** decides which day an item is due on, and an item due earlier in the day than **Day starts at** is shown as due the day before; 00:00 turns that off. The exact due time is in the notes of the task. **Edit** changes the label and these two settings, and offers **Sign in again**, which must be as the same account.
 
 #### Config
 
