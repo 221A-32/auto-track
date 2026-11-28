@@ -73,6 +73,12 @@ export class ProviderRejection extends Error {
     }
 }
 
+/**
+ * What a config the plugin accepted does to the outcome of the last run: whatever that run
+ * reported, e.g. that a sign-in ran out, was about the config that is now replaced.
+ */
+const RENEWED = { status: "OK", lastError: null } as const
+
 /** Shape shared by SourceProviderInstance and TargetProviderInstance */
 interface InstanceRow {
     id: string
@@ -91,7 +97,7 @@ interface InstanceTable<Row extends InstanceRow> {
     findAll(): Promise<Row[]>
     findEnabled(): Promise<Row[]>
     create(fields: ProviderInstanceFields & { id: string }): Promise<Row>
-    update(id: string, patch: ProviderInstancePatch): Promise<Row>
+    update(id: string, patch: ProviderInstancePatch & Partial<typeof RENEWED>): Promise<Row>
     delete(id: string): Promise<void>
 }
 
@@ -230,10 +236,14 @@ export class ProviderSlot<Row extends InstanceRow, Provider extends Closable> {
      * Change an instance and rebuild its provider with the changed fields. If the instance
      * stays or becomes enabled, the factory validates it first.
      *
+     * A new `config` sets the status of the instance back to `OK` and clears its last error,
+     * whoever changes it: the HTTP API or a plugin renewing credentials on its own routes.
+     *
      * @returns the persisted instance
      * @throws ProviderInstanceError if there is no such instance, or the factory rejects
      *         the changed instance or cannot build it
      * @post the instance holds `patch`; it is active iff it is enabled
+     * @post if `patch.config` is given, the status of the instance is `OK` and its last error null
      */
     update(id: string, patch: ProviderInstancePatch): Promise<Row> {
         return this.serial(async () => {
@@ -245,7 +255,7 @@ export class ProviderSlot<Row extends InstanceRow, Provider extends Closable> {
                 provider = this.build(draft)
             }
 
-            const row = await this.table.update(id, patch)
+            const row = await this.table.update(id, patch.config === undefined ? patch : { ...patch, ...RENEWED })
             await this.swap(row, provider)
 
             return row

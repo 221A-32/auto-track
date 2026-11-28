@@ -154,16 +154,8 @@ export function providerRoutes(kind: ProviderKind): FastifyPluginAsync {
                 response: { 200: instanceSchema, 400: errorSchema, 404: errorSchema, 422: errorSchema }
             }
         }, async (req) => {
-            const row = await slot().update(req.params.id, req.body)
-            if (req.body.config === undefined) {
-                return toInstance(row)
-            }
-
-            // The plugin accepted new credentials, so what the last run reported no longer holds
-            const renewed = { where: { id: row.id }, data: { status: "OK", lastError: null } } as const
-            return toInstance(kind === "source"
-                ? await app.getPrisma().sourceProviderInstance.update(renewed)
-                : await app.getPrisma().targetProviderInstance.update(renewed))
+            // A new config the plugin accepted also sets the status back to OK; see `ProviderSlot.update`
+            return toInstance(await slot().update(req.params.id, req.body))
         })
 
         fastify.delete<{ Params: IdParams }>(`${base}/:id`, {
