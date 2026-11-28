@@ -1,7 +1,7 @@
 import type { AutoTrack, Plugin } from '@auto-track/server'
 import { PluginConfig } from './config'
 
-type Logger = ReturnType<AutoTrack["getFastify"]>["log"]
+type Logger = ReturnType<AutoTrack["getLogger"]>
 
 /** State shared by every part of the plugin, exposed by `GET /state` */
 export class Context {
@@ -21,7 +21,7 @@ export class Context {
 
     /** Logger of the plugin; available once Fastify is created */
     get log(): Logger {
-        return this.app.getFastify().log.child({ plugin: this.plugin.name })
+        return this.app.getLogger().child({ plugin: this.plugin.name })
     }
 
     /** Reload the config from the database, filling defaults */

@@ -1,5 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify'
-import type { RunScope, SyncRun, SyncSchedule } from '../core/builtin/sync'
+import { getSyncSchedule, setSyncSchedule, type RunScope, type SyncRun, type SyncSchedule } from '../core/builtin/sync'
 import { getAppInstance } from '../main'
 import { errorSchema, listOf, runQuerySchema, runSchema, scheduleSchema, scheduleUpdateSchema } from './schemas'
 import { ApiError } from './shared'
@@ -78,7 +78,7 @@ export function runRoutes(): FastifyPluginAsync {
                 summary: "Get whether runs are started automatically, how often, and when the next one starts.",
                 response: { 200: scheduleSchema }
             }
-        }, () => toSchedule(getAppInstance().getSchedule()))
+        }, () => toSchedule(getSyncSchedule()))
 
         fastify.put<{ Body: { enabled: boolean; periodMs: number } }>("/schedule", {
             schema: {
@@ -90,6 +90,6 @@ export function runRoutes(): FastifyPluginAsync {
                 body: scheduleUpdateSchema,
                 response: { 200: scheduleSchema, 400: errorSchema }
             }
-        }, async req => toSchedule(await getAppInstance().setSchedule(req.body)))
+        }, async req => toSchedule(await setSyncSchedule(req.body)))
     }
 }

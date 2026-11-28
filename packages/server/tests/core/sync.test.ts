@@ -52,7 +52,7 @@ function fakeApp(sources: ActiveSource[], targets: ActiveTarget[] = [], stored: 
     const settings = { current: {} as Record<string, unknown> }
 
     const app = {
-        getFastify: () => ({ log: pino({ level: "silent" }) }),
+        getLogger: () => pino({ level: "silent" }),
         getPluginManager: () => ({ getPlugin: () => null }),
         getActiveSources: () => sources,
         getActiveTargets: () => targets,

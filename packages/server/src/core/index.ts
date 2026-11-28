@@ -26,8 +26,8 @@ import {
     type CoursePatch, type CourseWithSources
 } from './courses'
 import {
-    getSyncSchedule, listSyncRuns, setSyncSchedule, startSync,
-    type RunScope, type RunTrigger, type StartedRun, type SyncRun, type SyncSchedule
+    listSyncRuns, startSync,
+    type RunScope, type RunTrigger, type StartedRun, type SyncRun
 } from './builtin/sync'
 
 // Used for attaching prisma to fastify instance
@@ -248,26 +248,6 @@ export class AutoTrack {
      */
     listRuns(limit?: number): SyncRun[] {
         return listSyncRuns(limit)
-    }
-
-    /**
-     * @returns whether runs are started on a schedule, their interval and when the next one starts
-     * @pre `runApp` has resolved
-     */
-    getSchedule(): SyncSchedule {
-        return getSyncSchedule()
-    }
-
-    /**
-     * Change when runs are started automatically; see `setSyncSchedule`.
-     *
-     * @param schedule whether runs are scheduled, and their interval in milliseconds
-     * @returns the schedule now in effect
-     * @throws RangeError if the interval is out of range
-     * @pre `runApp` has resolved
-     */
-    setSchedule(schedule: Pick<SyncSchedule, "enabled" | "periodMs">): Promise<SyncSchedule> {
-        return setSyncSchedule(schedule)
     }
 
     /**
@@ -599,6 +579,13 @@ export class AutoTrack {
      */
     getAssetRouter(): AssetRouter {
         return this.assetRouter
+    }
+
+    /**
+     * @returns the logger of the application; use `child` to tell where a line comes from
+     */
+    getLogger(): Logger {
+        return this.logger
     }
 
     /**

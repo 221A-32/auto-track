@@ -395,6 +395,6 @@ export class Scheduler {
     }
 
     private get log() {
-        return this.app.getFastify().log
+        return this.app.getLogger()
     }
 }

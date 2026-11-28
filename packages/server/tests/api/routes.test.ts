@@ -13,11 +13,24 @@ import type { Plugin } from '../../src/plugins/plugin'
 const CANARY = "CANARY-SECRET-7f3a"
 
 /** The application the routes act on; replaced for every test */
-const current = vi.hoisted(() => ({ app: null as unknown }))
+const current = vi.hoisted(() => ({
+    app: null as unknown,
+    /** Stands in for the schedule of the Sync plugin */
+    schedule: null as unknown as {
+        get: () => { enabled: boolean; periodMs: number; nextRunAt: Date | null }
+        set: (next: { enabled: boolean; periodMs: number }) => Promise<{ enabled: boolean; periodMs: number; nextRunAt: Date | null }>
+    }
+}))
 
 // The routes get the application from `getAppInstance`. The real module starts the server
 // when imported, so it is replaced as a whole.
 vi.mock("../../src/main", () => ({ getAppInstance: () => current.app }))
+// The schedule is the Sync plugin's; the routes ask it directly
+vi.mock("../../src/core/builtin/sync", async original => ({
+    ...await original<typeof import("../../src/core/builtin/sync")>(),
+    getSyncSchedule: () => current.schedule.get(),
+    setSyncSchedule: (next: { enabled: boolean; periodMs: number }) => current.schedule.set(next)
+}))
 
 interface Row {
     id: string
@@ -221,9 +234,12 @@ function fakeApp() {
         forgetTargetTasks: async (id: string) => {
             forgotten.push(id)
             return 23
-        },
-        getSchedule: () => ({ ...schedule }),
-        setSchedule: async (next: { enabled: boolean; periodMs: number }) => {
+        }
+    }
+
+    current.schedule = {
+        get: () => ({ ...schedule }),
+        set: async (next: { enabled: boolean; periodMs: number }) => {
             schedule = { ...next, nextRunAt: next.enabled ? new Date("2026-11-20T11:00:00Z") : null }
             return { ...schedule }
         }

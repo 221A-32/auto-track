@@ -76,7 +76,7 @@ export function providerRoutes(kind: ProviderKind): FastifyPluginAsync {
             return slot().get(id)?.provider.describe?.() ?? null
         } catch (err) {
             // Plugin code: a failure here must not take the whole list down
-            app.getFastify().log.warn({ err, instance: id }, `Failed to describe a ${name}`)
+            app.getLogger().warn({ err, instance: id }, `Failed to describe a ${name}`)
             return null
         }
     }

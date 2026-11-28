@@ -15,7 +15,7 @@ const WINDOW_AFTER = 90 * DAY
 
 /** What a source needs from its surroundings; narrowed down so tests can stand in for it */
 export interface SourceDeps {
-    app: Pick<AutoTrack, "addCourse" | "resolveCourseId" | "getProviders" | "getFastify" | "getActiveSources">
+    app: Pick<AutoTrack, "addCourse" | "resolveCourseId" | "getProviders" | "getLogger" | "getActiveSources">
     plugin: Plugin
     /** Stands in for `fetch` in tests */
     fetch?: typeof fetch
@@ -106,7 +106,7 @@ export class CanvasSource implements SourceProvider {
 
     async* pullStreaming(): AsyncGenerator<StudentTask> {
         const window = this.pullWindow()
-        const log = this.deps.app.getFastify().log.child({ plugin: this.deps.plugin.name, source: this.instanceId })
+        const log = this.deps.app.getLogger().child({ plugin: this.deps.plugin.name, source: this.instanceId })
 
         let account: CanvasAccount
         let listed: Awaited<ReturnType<CanvasClient["listPlannerItems"]>>
@@ -234,7 +234,7 @@ export class CanvasSource implements SourceProvider {
             this.known = next.account ?? this.known
             this.jar?.markSaved()
         } catch (err) {
-            this.deps.app.getFastify().log.error(
+            this.deps.app.getLogger().error(
                 { err, plugin: this.deps.plugin.name, source: this.instanceId },
                 "Failed to save the renewed Canvas session"
             )

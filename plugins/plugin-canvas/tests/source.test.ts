@@ -38,7 +38,7 @@ function fakeDeps(canvas: Canvas, instances: SourceProviderInstance[] = [], acti
         fetch: canvas.fetch,
         now: () => NOW,
         app: {
-            getFastify: () => ({ log }),
+            getLogger: () => log,
             getActiveSources: () => active,
             resolveCourseId: async (_source: string, identifier: string) => known.includes(identifier) ? `id-of-${identifier}` : null,
             addCourse: async (course: Record<string, unknown>) => {

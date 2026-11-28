@@ -141,7 +141,7 @@ async function recordPull(app: AutoTrack, sourceId: string, error: unknown, span
     try {
         await app.getPrisma().sourceProviderInstance.updateMany({ where: { id: sourceId }, data })
     } catch (err) {
-        app.getFastify().log.error({ err, source: sourceId }, "Failed to record the outcome of a pull")
+        app.getLogger().error({ err, source: sourceId }, "Failed to record the outcome of a pull")
     }
 }
 
@@ -154,7 +154,7 @@ async function recordPull(app: AutoTrack, sourceId: string, error: unknown, span
  * on the source as its status.
  */
 async function pullSource(app: AutoTrack, { instance, provider }: ActiveSource): Promise<PullResult> {
-    const log = app.getFastify().log.child({ source: instance.id, plugin: instance.pluginId })
+    const log = app.getLogger().child({ source: instance.id, plugin: instance.pluginId })
     const owner = app.getPluginManager().getPlugin(instance.pluginId) ?? pluginInstance
     const result: PullResult = { saved: 0, canceled: 0, failed: 0, broken: false }
     let error: unknown = null
@@ -300,7 +300,7 @@ let current: StartedRun | null = null
  */
 async function onSync(scope: RunScope): Promise<RunResult> {
     const app = getAppInstance()
-    const log = app.getFastify().log.child({ plugin: pluginInstance.name })
+    const log = app.getLogger().child({ plugin: pluginInstance.name })
     const startedAt = Date.now()
 
     const sources = scope.targetId !== null
@@ -339,7 +339,7 @@ async function onSync(scope: RunScope): Promise<RunResult> {
     }
 
     const published = await Promise.all(targets.map((it) => {
-        const targetLog = app.getFastify().log.child({ target: it.instance.id, plugin: it.instance.pluginId })
+        const targetLog = app.getLogger().child({ target: it.instance.id, plugin: it.instance.pluginId })
         return publishToTarget(app.getPrisma(), targetLog, it, eligible)
     }))
     const sum = (key: keyof PublishCounts) => published.reduce((acc, it) => acc + it[key], 0)
@@ -400,7 +400,7 @@ export function startSync(trigger: RunTrigger, scope: RunScope = FULL_RUN): Star
             run.status = "finished"
         }, (err: unknown) => {
             run.status = "failed"
-            getAppInstance().getFastify().log.error({ err, run: run.id }, "Sync failed")
+            getAppInstance().getLogger().error({ err, run: run.id }, "Sync failed")
         })
         .finally(() => {
             run.finishedAt = new Date()
@@ -426,7 +426,7 @@ function onLoad(this: Plugin) {
         const cfg = SyncConfig.safeParse(await getPluginConfig(this))
         if (!cfg.success) {
             // Better to sync on the default schedule than not at all
-            app.getFastify().log.warn({ plugin: this.name }, "The saved sync settings are not valid; using the defaults")
+            app.getLogger().warn({ plugin: this.name }, "The saved sync settings are not valid; using the defaults")
         }
 
         await applySchedule(app, cfg.data ?? SyncConfig.parse({}), Date.now())
@@ -440,7 +440,7 @@ function onLoad(this: Plugin) {
 
         const cfg = SyncConfig.safeParse(config)
         if (!cfg.success) {
-            getAppInstance().getFastify().log.warn({ plugin: this.name }, "Ignoring sync settings that are not valid; the schedule is unchanged")
+            getAppInstance().getLogger().warn({ plugin: this.name }, "Ignoring sync settings that are not valid; the schedule is unchanged")
             return
         }
 
