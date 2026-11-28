@@ -1,5 +1,7 @@
 {
   // Visit https://aka.ms/tsconfig to read more about this file
+  // The view under web/ runs in the browser and has a tsconfig of its own
+  "include": ["server", "tests"],
   "compilerOptions": {
     // File Layout
     "rootDir": ".",

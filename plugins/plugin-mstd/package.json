@@ -7,15 +7,29 @@
   "license": "ARR",
   "packageManager": "pnpm@10.15.1",
   "scripts": {
-    "build": "node build.mjs",
-    "lint": "eslint"
+    "build": "node build.mjs && vite build",
+    "lint": "eslint",
+    "typecheck": "tsc && tsc -p web",
+    "test": "vitest"
   },
   "at:server:entryPoint": "dist/server.cjs",
+  "at:web:baseDir": "dist/web",
   "peerDependencies": {
     "@auto-track/server": "workspace:*"
   },
   "devDependencies": {
     "@auto-track/server": "workspace:*",
-    "esbuild": "^0.28.2"
+    "@auto-track/web": "workspace:*",
+    "esbuild": "^0.28.2",
+    "fastify": "^5.12.7",
+    "solid-js": "^1.9.20",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.8",
+    "vite-plugin-solid": "^2.11.17",
+    "vitest": "^5.0.5"
+  },
+  "dependencies": {
+    "@azure/msal-node": "^7.2.3",
+    "zod": "^4.6.7"
   }
 }

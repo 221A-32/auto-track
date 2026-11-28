@@ -38,12 +38,14 @@ jobs:
           pnpm --filter server exec tsc
           pnpm --filter server exec tsc -p tests
           pnpm --filter @auto-track/plugin-canvas typecheck
+          pnpm --filter @auto-track/plugin-mstd typecheck
           pnpm :web:typecheck
 
       - name: Test
         run: |
           pnpm --filter server exec vitest run
           pnpm --filter @auto-track/plugin-canvas exec vitest run
+          pnpm --filter @auto-track/plugin-mstd exec vitest run
 
       - name: Build
         run: pnpm build

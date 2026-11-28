@@ -1,0 +1,128 @@
+/*
+ * The view is shown inside a dialog of the application and is meant to look like its own
+ * forms, so these follow `components/form.module.css` and `button.module.css` of the web
+ * package, built on the same design tokens.
+ */
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.label {
+    font-weight: 500;
+}
+
+.hint {
+    color: var(--color-text-muted);
+    font-size: var(--text-1);
+}
+
+.control {
+    width: 100%;
+    min-height: 32px;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-2);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+}
+
+.choice {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.steps {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-3) var(--space-3) var(--space-3) var(--space-6);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-2);
+    background: var(--color-bg-subtle);
+}
+
+.code {
+    margin-right: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-3);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+}
+
+.muted {
+    color: var(--color-text-muted);
+}
+
+.notice {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-2);
+}
+
+.error {
+    background: var(--color-error-bg);
+    color: var(--color-error-text);
+}
+
+.info {
+    background: var(--color-accent-subtle);
+    color: var(--color-accent-text);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+}
+
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-2);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+    background: var(--color-bg-hover);
+}
+
+.button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.primary {
+    border-color: transparent;
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+}
+
+.primary:hover:not(:disabled) {
+    background: var(--color-accent-hover);
+}
