@@ -117,8 +117,8 @@ export interface Task {
 /** What became of a Task in one target */
 export interface TaskTargetState {
     targetId: string
-    /** `REMOVED_IN_TARGET`: the user deleted it there, and it is not created again */
-    state: "SYNCED" | "FAILED" | "REMOVED_IN_TARGET"
+    /** `HELD`: the user marked the copy there as not to be updated, so it is left as it is */
+    state: "SYNCED" | "FAILED" | "HELD"
     /** Why the last attempt failed, or null unless `state` is `FAILED` */
     error: string | null
     /** ISO 8601 timestamp of the last write to the target, or null if there was none */
@@ -226,8 +226,8 @@ export interface TargetRunResult {
     unchanged: number
     /** Tasks a plugin kept from this target only */
     excluded: number
-    /** Tasks the user deleted in the target; they are not created again */
-    removed: number
+    /** Tasks whose copy the user marked in the target as not to be updated */
+    held: number
     failed: number
 }
 

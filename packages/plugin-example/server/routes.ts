@@ -103,23 +103,48 @@ export function registerRoutes(fastify: Fastify, ctx: Context): void {
                 instance,
                 pushes: provider instanceof ExampleTarget ? provider.pushes : null,
                 received: provider instanceof ExampleTarget
-                    ? [ ...provider.received ].map(([ remoteId, it ]) => ({ remoteId, ...it, deleted: provider.deleted.has(remoteId) }))
+                    ? [ ...provider.received ].map(([ remoteId, it ]) => ({ remoteId, ...it }))
                     : null
             })),
             plugins: app.getPluginManager().listPlugins().map(it => ({ name: it.name, version: it.version, path: it.path }))
         }))
 
-        // Delete a task in the list of an example target, as its user would; the next run that
-        // has to update it finds it gone and does not create it again
-        f.delete("/targets/:id/received/:remoteId", async (req, rep) => {
-            const { id, remoteId } = z.object({ id: z.string(), remoteId: z.string() }).parse(req.params)
+        /** The task `remoteId` in the list of the example target `id`, or undefined if there is none */
+        const receivedTask = (params: unknown) => {
+            const { id, remoteId } = z.object({ id: z.string(), remoteId: z.string() }).parse(params)
             const provider = app.getActiveTargets().find(it => it.instance.id === id)?.provider
-            if (!(provider instanceof ExampleTarget) || !provider.received.delete(remoteId)) {
-                return rep.code(404).send({ error: "NotFound", message: "No such task in an example target", data: null })
+            return provider instanceof ExampleTarget ? { list: provider.received, remoteId, task: provider.received.get(remoteId) } : undefined
+        }
+        const noSuchTask = { error: "NotFound", message: "No such task in an example target", data: null }
+
+        // Delete a task in the list of an example target, as its user would; once its Task
+        // changes, the next run finds it gone and creates it again
+        f.delete("/targets/:id/received/:remoteId", async (req, rep) => {
+            const found = receivedTask(req.params)
+            if (!found?.task) {
+                return rep.code(404).send(noSuchTask)
             }
 
-            provider.deleted.add(remoteId)
+            found.list.delete(found.remoteId)
             return { deleted: true }
+        })
+
+        // Change a task in the list as its user would: `held` marks it as not to be updated
+        // any more, and `anchor: false` removes its anchor, after which it is no longer the
+        // copy of its Task and a new one is made next to it
+        f.patch("/targets/:id/received/:remoteId", async (req, rep) => {
+            const found = receivedTask(req.params)
+            if (!found?.task) {
+                return rep.code(404).send(noSuchTask)
+            }
+
+            const change = z.object({ held: z.boolean().optional(), anchor: z.literal(false).optional() }).parse(req.body)
+            found.task.held = change.held ?? found.task.held
+            if (change.anchor === false) {
+                found.task.anchor = null
+            }
+
+            return { remoteId: found.remoteId, ...found.task }
         })
 
         // Plugin config: getConfig / saveConfig, which fires evPluginConfigUpdate

@@ -2,7 +2,7 @@ import pino from 'pino'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { ActiveTarget } from '../../src/core/providers'
 import { availabilityOf, contentHash, exclusionsOf, publishToTarget, type PullState } from '../../src/core/publish'
-import { PushError, TargetAuthExpiredError, type PushedTask, type PushResult, type RemoteTask } from '../../src/core/target-provider'
+import { anchorOf, anchorTag, PushError, TargetAuthExpiredError, type PushedTask, type PushResult, type RemoteTask } from '../../src/core/target-provider'
 import { Events } from '../../src/plugins/events'
 import { fakeTaskTargets } from './fake-task-targets'
 
@@ -33,9 +33,17 @@ function task(id: string, fields: Partial<PushedTask> = {}): PushedTask {
     }
 }
 
+/** A remote task: `anchor` is null once the user removed it, `held` is set once they marked it */
+interface RemoteCopy {
+    title: string
+    version: number
+    anchor: string | null
+    held?: boolean
+}
+
 /** A target that keeps what it is given under ids of its own, like a task list would */
 function fakeTarget(id = "target-1") {
-    const remote = new Map<string, { title: string; version: number }>()
+    const remote = new Map<string, RemoteCopy>()
     const calls: { task: string; existing: RemoteTask | null }[] = []
     const state = {
         /** Throws this instead of writing, for the Task with the given id */
@@ -54,15 +62,15 @@ function fakeTarget(id = "target-1") {
                     throw state.fail.get(it.id)
                 }
 
-                if (existing === null) {
+                const found = existing ? remote.get(existing.remoteId) : undefined
+                const copy = found?.anchor === anchorOf(it) ? found : undefined
+                if (!existing || !copy) {
                     const remoteId = `remote-${nextId++}`
-                    remote.set(remoteId, { title: it.title, version: 1 })
-                    return { remoteId, version: "1" }
+                    remote.set(remoteId, { title: it.title, version: 1, anchor: anchorOf(it) })
+                    return { remoteId, version: "1", created: true }
                 }
-
-                const copy = remote.get(existing.remoteId)
-                if (!copy) {
-                    return { removed: true }
+                if (copy.held) {
+                    return { held: true }
                 }
 
                 copy.title = it.title
@@ -87,7 +95,7 @@ describe("publishToTarget", () => {
     })
 
     it("creates a task once and remembers which remote task it is", async () => {
-        expect(await publish([ task("a"), task("b") ])).toEqual({ created: 2, updated: 0, unchanged: 0, excluded: 0, removed: 0, failed: 0 })
+        expect(await publish([ task("a"), task("b") ])).toEqual({ created: 2, updated: 0, unchanged: 0, excluded: 0, held: 0, failed: 0 })
 
         expect(db.record("a", "target-1")).toMatchObject({ state: "SYNCED", remoteId: "remote-1", version: "1", lastError: null })
         expect(db.record("a", "target-1")?.lastPushedAt).toBeInstanceOf(Date)
@@ -112,7 +120,7 @@ describe("publishToTarget", () => {
         expect(await publish([ task("a", { title: "Renamed" }) ])).toMatchObject({ created: 0, updated: 1, unchanged: 0 })
 
         expect(list.calls).toEqual([ { task: "a", existing: { remoteId: "remote-1", version: "1" } } ])
-        expect(list.remote.get("remote-1")).toEqual({ title: "Renamed", version: 2 })
+        expect(list.remote.get("remote-1")).toEqual({ title: "Renamed", version: 2, anchor: "at:a" })
         expect(db.record("a", "target-1")).toMatchObject({ version: "2" })
     })
 
@@ -138,18 +146,68 @@ describe("publishToTarget", () => {
         expect(await publish([ task("a"), task("b") ])).toMatchObject({ created: 0, updated: 2, unchanged: 0 })
     })
 
-    it("does not create again what the user deleted in the target", async () => {
+    it("creates again what the user deleted in the target, once the task changes", async () => {
         await publish([ task("a") ])
         list.remote.clear()
 
-        // The deletion is noticed when the task has to be updated
-        expect(await publish([ task("a", { title: "Renamed" }) ])).toMatchObject({ created: 0, updated: 0, removed: 1 })
-        expect(db.record("a", "target-1")).toMatchObject({ state: "REMOVED_IN_TARGET" })
-
-        list.calls.length = 0
-        expect(await publish([ task("a", { title: "Renamed again" }) ])).toMatchObject({ created: 0, removed: 1 })
-        expect(list.calls).toEqual([])
+        // Nothing is written while the task stays as it is, so the deletion goes unnoticed
+        expect(await publish([ task("a") ])).toMatchObject({ created: 0, unchanged: 1 })
         expect(list.remote.size).toBe(0)
+
+        expect(await publish([ task("a", { title: "Renamed" }) ])).toMatchObject({ created: 1, updated: 0 })
+        expect(list.remote.get("remote-2")).toMatchObject({ title: "Renamed", anchor: "at:a" })
+        expect(db.record("a", "target-1")).toMatchObject({ state: "SYNCED", remoteId: "remote-2", version: "1" })
+    })
+
+    it("makes a new copy when the anchor is gone from the old one, which it leaves alone", async () => {
+        await publish([ task("a") ])
+        list.remote.get("remote-1")!.anchor = null
+
+        expect(await publish([ task("a", { title: "Renamed" }) ])).toMatchObject({ created: 1, updated: 0 })
+
+        expect(list.remote.get("remote-1")).toMatchObject({ title: "Title of a", version: 1 })
+        expect(list.remote.get("remote-2")).toMatchObject({ title: "Renamed", anchor: "at:a" })
+        expect(db.record("a", "target-1")).toMatchObject({ remoteId: "remote-2" })
+    })
+
+    it("does not take the copy of another task for its own", async () => {
+        await publish([ task("a") ])
+        list.remote.get("remote-1")!.anchor = anchorOf({ id: "b" })
+
+        expect(await publish([ task("a", { title: "Renamed" }) ])).toMatchObject({ created: 1 })
+        expect(list.remote.get("remote-1")).toMatchObject({ title: "Title of a" })
+    })
+
+    it("leaves a copy the user holds as it is, and updates it once they let go", async () => {
+        await publish([ task("a") ])
+        list.remote.get("remote-1")!.held = true
+
+        expect(await publish([ task("a", { title: "Renamed" }) ])).toMatchObject({ created: 0, updated: 0, held: 1, failed: 0 })
+        expect(list.remote.get("remote-1")).toMatchObject({ title: "Title of a", version: 1 })
+        expect(db.record("a", "target-1")).toMatchObject({ state: "HELD", remoteId: "remote-1", lastError: null })
+        expect(db.statuses.get("target-1")).toEqual({ status: "OK", lastError: null })
+
+        // Asked again on every run, also while the task stays as it is
+        list.calls.length = 0
+        expect(await publish([ task("a", { title: "Renamed" }) ])).toMatchObject({ held: 1, unchanged: 0 })
+        expect(list.calls).toHaveLength(1)
+
+        list.remote.get("remote-1")!.held = false
+        expect(await publish([ task("a", { title: "Renamed" }) ])).toMatchObject({ updated: 1, held: 0 })
+        expect(list.remote.get("remote-1")).toMatchObject({ title: "Renamed", version: 2 })
+        expect(db.record("a", "target-1")).toMatchObject({ state: "SYNCED" })
+    })
+
+    it("counts a target that holds a task it was never given as a failure", async () => {
+        const provider = list.target.provider as { push: unknown }
+        provider.push = async () => ({ held: true })
+
+        expect(await publish([ task("a") ])).toMatchObject({ held: 0, failed: 1 })
+        expect(db.record("a", "target-1")).toMatchObject({ state: "FAILED", remoteId: null })
+    })
+
+    it("puts the anchor of a task in brackets for text", () => {
+        expect(anchorTag({ id: "0193-abc" })).toBe("[at:0193-abc]")
     })
 
     it("records a failure with the reason the target gives, and publishes the rest", async () => {

@@ -196,8 +196,8 @@ export const taskSchema = {
                     targetId: { type: "string" },
                     state: {
                         type: "string",
-                        enum: [ "SYNCED", "FAILED", "REMOVED_IN_TARGET" ],
-                        description: "`REMOVED_IN_TARGET`: the user deleted it there, and it is not created again."
+                        enum: [ "SYNCED", "FAILED", "HELD" ],
+                        description: "`HELD`: the user marked the copy there as not to be updated, so it is left as it is."
                     },
                     error: { ...nullableString, description: "Why the last attempt failed, or null unless the state is `FAILED`." },
                     pushedAt: { type: [ "string", "null" ], format: "date-time", description: "When it was last written to the target." }
@@ -368,7 +368,7 @@ export const runSchema = {
                     items: {
                         type: "object",
                         additionalProperties: false,
-                        required: [ "targetId", "label", "created", "updated", "unchanged", "excluded", "removed", "failed" ],
+                        required: [ "targetId", "label", "created", "updated", "unchanged", "excluded", "held", "failed" ],
                         properties: {
                             targetId: { type: "string" },
                             label: { type: "string", description: "Label of the target when the run started." },
@@ -376,7 +376,7 @@ export const runSchema = {
                             updated: count,
                             unchanged: count,
                             excluded: { ...count, description: "Tasks a plugin kept from this target only." },
-                            removed: { ...count, description: "Tasks the user deleted in the target; they are not created again." },
+                            held: { ...count, description: "Tasks whose copy the user marked in the target as not to be updated." },
                             failed: count
                         }
                     }

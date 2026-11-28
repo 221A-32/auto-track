@@ -1,5 +1,6 @@
+import { randomUUID } from 'node:crypto'
 import {
-    PushError, TargetAuthExpiredError,
+    anchorOf, PushError, TargetAuthExpiredError,
     type PushedTask, type PushResult, type RemoteTask, type TargetProvider, type TargetProviderFactory, type TargetProviderInstance
 } from '@auto-track/server'
 import { TargetConfig } from './config'
@@ -13,24 +14,27 @@ export interface ReceivedTask {
     category: string | null
     /** Counts how often the task was written */
     version: number
+    /** The anchor of the Task it is the copy of; null once the user removed it, as through the debug route */
+    anchor: string | null
+    /** Whether the user marked it as not to be updated any more; a real list might use a category for that */
+    held: boolean
 }
 
 /**
  * A task list in memory. It shows what a real target does with a Task: lay it out its own way,
  * here with the short name of the course as a category or, with `prefixCourse`, in front of
- * the title; return an id and a version for the core to hand back; and report a task the
- * user deleted instead of creating it again.
+ * the title; write the anchor of the Task into the task it makes, and only update a task
+ * that still carries it; leave a task the user holds as it is; and return an id and a
+ * version for the core to hand back.
  *
- * The list is lost with a restart, which a real one would not be. A Task the core knows
- * and the list does not is therefore written again under the id it had.
+ * The list is lost with a restart, which a real one would not be. A Task that changes
+ * afterwards is then created again, like one the user deleted.
  */
 export class ExampleTarget implements TargetProvider {
     readonly instanceId: string
     readonly config: TargetConfig
-    /** Remote id -> task; the remote id is the id of the Task with a prefix */
+    /** Remote id -> task */
     readonly received = new Map<string, ReceivedTask>()
-    /** Remote ids deleted through the debug route, as a user deleting them in the list would */
-    readonly deleted = new Set<string>()
     pushes = 0
     private readonly ctx: Context
 
@@ -48,20 +52,30 @@ export class ExampleTarget implements TargetProvider {
         if (this.config.signedOut) {
             throw new TargetAuthExpiredError("The example target is configured as signed out. Edit it to sign in again.")
         }
-        if (existing && this.deleted.has(existing.remoteId)) {
-            return { removed: true }
+
+        // The task the core points to is only the copy of this Task while it carries its anchor
+        const anchor = anchorOf(task)
+        const found = existing ? this.received.get(existing.remoteId) : undefined
+        const copy = existing && found?.anchor === anchor ? { remoteId: existing.remoteId, task: found } : null
+        if (copy?.task.held) {
+            return { held: true }
         }
 
-        const remoteId = existing?.remoteId ?? `example-${task.id}`
-        const version = Number(existing?.version ?? 0) + 1
+        const remoteId = copy?.remoteId ?? `example-${randomUUID()}`
+        const version = (copy?.task.version ?? 0) + 1
         const label = task.course.shortName ?? task.course.name
 
         this.pushes++
-        this.received.set(remoteId, this.config.prefixCourse
-            ? { title: `[${label}] ${task.title}`, category: null, version }
-            : { title: task.title, category: label, version })
+        this.received.set(remoteId, {
+            ...(this.config.prefixCourse
+                ? { title: `[${label}] ${task.title}`, category: null }
+                : { title: task.title, category: label }),
+            version,
+            anchor,
+            held: false
+        })
 
-        return { remoteId, version: String(version) }
+        return { remoteId, version: String(version), created: copy === null }
     }
 
     /** Changes with the one setting that decides how a Task is laid out, so that every Task is written again */

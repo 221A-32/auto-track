@@ -206,8 +206,8 @@ describe("builtin sync", () => {
             { sourceId: "source-2", label: "Label of source-2", saved: 1, canceled: 0, failed: 0, ok: false }
         ])
         expect(result.targetResults).toEqual([
-            { targetId: "target-1", label: "Label of target-1", created: 2, updated: 0, unchanged: 0, excluded: 0, removed: 0, failed: 0 },
-            { targetId: "target-2", label: "Label of target-2", created: 1, updated: 0, unchanged: 0, excluded: 0, removed: 0, failed: 1 }
+            { targetId: "target-1", label: "Label of target-1", created: 2, updated: 0, unchanged: 0, excluded: 0, held: 0, failed: 0 },
+            { targetId: "target-2", label: "Label of target-2", created: 1, updated: 0, unchanged: 0, excluded: 0, held: 0, failed: 1 }
         ])
         expect(result).toMatchObject({ tasks: 2, excluded: 0, created: 3, updated: 0, unchanged: 0, pushFailed: 1, sourcesFailed: 1 })
     })

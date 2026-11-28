@@ -43,7 +43,7 @@ export type TargetStatus = (typeof TargetStatus)[keyof typeof TargetStatus]
 export const TaskTargetState = {
   SYNCED: 'SYNCED',
   FAILED: 'FAILED',
-  REMOVED_IN_TARGET: 'REMOVED_IN_TARGET'
+  HELD: 'HELD'
 } as const
 
 export type TaskTargetState = (typeof TaskTargetState)[keyof typeof TaskTargetState]

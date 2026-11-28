@@ -15,7 +15,33 @@ export interface TaskCourse {
 /** A Task as it is handed to a target: with the course it belongs to */
 export type PushedTask = Task & { course: TaskCourse }
 
-/** What the core remembers of the copy of a Task in a target, from the last time it was written */
+/**
+ * The anchor of a Task: what a target writes into the remote task it makes of it, and what
+ * tells that a remote task is still the copy of that Task. It never changes for a Task.
+ *
+ * Where it goes is the target's to decide: a field the user does not see if the target has
+ * one, such as the `UID` of a calendar entry, or else `anchorTag` somewhere in the text.
+ *
+ * @returns the anchor, `at:` followed by the id of the Task
+ */
+export function anchorOf(task: Pick<Task, "id">): string {
+    return `at:${task.id}`
+}
+
+/**
+ * The anchor of a Task in the form that goes into text the user can see and edit, e.g. the
+ * last line of the notes of a remote task.
+ *
+ * @returns the anchor in square brackets, e.g. `[at:0193…]`
+ */
+export function anchorTag(task: Pick<Task, "id">): string {
+    return `[${anchorOf(task)}]`
+}
+
+/**
+ * Where the core last saw the copy of a Task in a target. It is a pointer that saves a
+ * search, not a promise: the remote task may be gone, or no longer carry the anchor.
+ */
 export interface RemoteTask {
     /** Id of the task on the target, as `push` returned it */
     remoteId: string
@@ -24,12 +50,17 @@ export interface RemoteTask {
 }
 
 /**
- * What became of a Task in a target: it exists there under `remoteId`, or the user has
- * deleted it there. A deleted one is not created again.
+ * What became of a Task in a target: it was written to the remote task `remoteId`, or the
+ * user marked its copy there as not to be updated any more, so nothing was written.
  */
 export type PushResult
-    = { remoteId: string; version?: string | null }
-        | { removed: true }
+    = {
+        remoteId: string
+        version?: string | null
+        /** Whether a remote task was made for it; if left out, whether `existing` was null */
+        created?: boolean
+    }
+    | { held: true }
 
 /**
  * Thrown by `TargetProvider.push` when the target no longer accepts the saved credentials,
@@ -64,25 +95,38 @@ export class PushError extends Error {
 
 export interface TargetProvider {
     /**
-     * Write one Task to the target: create it, or update the copy made earlier.
+     * Write one Task to the target: update its copy there, or make one.
+     *
+     * The copy of a Task is the remote task `existing` points to, as long as that one still
+     * carries the anchor of the Task (`anchorOf`). If `existing` is null, the remote task is
+     * gone, or its anchor is missing or another one, there is no copy: a new remote task is
+     * made, with the anchor, and the old one is left as it is. So a task the user deleted
+     * in the target comes back, and one whose anchor they removed is theirs from then on.
+     *
+     * A target may offer the user a way to mark a copy as not to be updated any more, e.g. a
+     * word added to the anchor or a category; what that is, is the target's to decide. A
+     * marked copy is not written, and `{ held: true }` is returned.
      *
      * The core calls this only when there is something to do: the Task was never written
-     * here, the last attempt failed, or its content changed since. It never calls it for a
-     * Task the user deleted in the target.
+     * here, the last attempt failed, its content changed since, or its copy was held last
+     * time. So a deleted task comes back once its Task changes, not before.
      *
      * How the Task is laid out is the target's to decide, e.g. whether the short name of the
      * course becomes a category or a prefix of the title. Whether the user completed the
      * task in the target is theirs: an update must leave it as it is.
      *
      * @param task the Task with its course
-     * @param existing the copy written earlier, or null if the Task has to be created
-     * @returns the id, and optionally a version, of the remote task, which the core hands
-     *          back as `existing` next time; or `{ removed: true }` if `existing` is gone
-     *          from the target
+     * @param existing where the copy was last time, or null if none was ever made here
+     * @returns the id, and optionally a version, of the remote task written, which the core
+     *          hands back as `existing` next time; or `{ held: true }` if the user marked
+     *          the copy as not to be updated
      * @throws TargetAuthExpiredError if the target no longer accepts the saved credentials
      * @throws PushError to tell the user why this Task could not be written; anything else
      *         is logged and shown as a failure without a reason
-     * @post on a returned id, the remote task holds `task`; nothing else in the target has changed
+     * @pre `{ held: true }` is only returned if `existing` is not null
+     * @post on a returned id, the remote task holds `task` and its anchor; nothing else in
+     *       the target has changed
+     * @post on `{ held: true }`, nothing in the target has changed
      */
     push(task: PushedTask, existing: RemoteTask | null): Promise<PushResult>
 

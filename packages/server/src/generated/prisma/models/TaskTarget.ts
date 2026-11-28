@@ -14,9 +14,9 @@ import type * as Prisma from "../internal/prismaNamespace"
 
 /**
  * Model TaskTarget
- * The copy of a Task in one target: which remote task it is, and how the last attempt to
- * publish it went. A copy the core has no record of is never touched, so this is what
- * makes a task in a target "managed by AutoTrack".
+ * What the core last wrote of a Task to one target, and how that went. Which remote task
+ * is the copy of the Task is told by the anchor the target wrote into it, not by this
+ * record: `remoteId` only saves the target the search.
  */
 export type TaskTargetModel = runtime.Types.Result.DefaultSelection<Prisma.$TaskTargetPayload>
 
@@ -866,7 +866,8 @@ export type $TaskTargetPayload<ExtArgs extends runtime.Types.Extensions.Internal
     taskId: string
     targetId: string
     /**
-     * Id of the task on the target; null while it was never created there
+     * Where the copy was last time; null while none was ever made there. The remote task
+     * may be gone since, or no longer carry the anchor: then a new one is made
      */
     remoteId: string | null
     /**

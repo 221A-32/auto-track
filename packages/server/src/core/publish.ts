@@ -12,8 +12,13 @@ import { PushError, TargetAuthExpiredError, type PushedTask, type RemoteTask } f
  * A Task is first asked to be excluded (`evTaskFilter`); an excluded one is published
  * nowhere. For each target, the core then looks at its record of the Task there, a
  * TaskTarget, and only calls the target when there is something to do: create the Task,
- * update it because its content changed, or try again what failed. What the target answers
- * is written back to the record, so the next run, also after a restart, starts from there.
+ * update it because its content changed, try again what failed, or ask again about a copy
+ * the user held. What the target answers is written back to the record, so the next run,
+ * also after a restart, starts from there.
+ *
+ * The record tells what was last written and how that went. Which remote task is the copy
+ * of a Task is not the record's to say: the target tells by the anchor it wrote into it,
+ * and the remote id in the record only saves it the search.
  */
 
 /** A Task as stored, with the course of its source and the course of the user that one is part of */
@@ -113,8 +118,8 @@ export interface PublishCounts {
     unchanged: number
     /** Tasks a handler of `evTaskPush` kept from this target */
     excluded: number
-    /** Tasks the user deleted in the target; they are not created again */
-    removed: number
+    /** Tasks whose copy the user marked in the target as not to be updated; nothing was written */
+    held: number
     failed: number
 }
 
@@ -140,7 +145,7 @@ type PublishStore = Pick<PrismaClient, "taskTarget" | "targetProviderInstance">
  */
 export async function publishToTarget(prisma: PublishStore, log: Log, target: ActiveTarget, tasks: PushedTask[]): Promise<PublishCounts> {
     const { instance, provider } = target
-    const counts: PublishCounts = { created: 0, updated: 0, unchanged: 0, excluded: 0, removed: 0, failed: 0 }
+    const counts: PublishCounts = { created: 0, updated: 0, unchanged: 0, excluded: 0, held: 0, failed: 0 }
 
     const records = new Map((await prisma.taskTarget.findMany({ where: { targetId: instance.id } })).map(it => [ it.taskId, it ]))
     const key = (taskId: string) => ({ taskId_targetId: { taskId, targetId: instance.id } })
@@ -157,10 +162,6 @@ export async function publishToTarget(prisma: PublishStore, log: Log, target: Ac
 
     for (const task of tasks) {
         const record = records.get(task.id)
-        if (record?.state === "REMOVED_IN_TARGET") {
-            counts.removed++
-            continue
-        }
 
         // A copy, so a handler's changes reach neither other targets nor the database
         const ev = await Events.evTaskPush.invoke(new Events.EventTaskPush(structuredClone(task), target))
@@ -184,13 +185,15 @@ export async function publishToTarget(prisma: PublishStore, log: Log, target: Ac
         try {
             const result = await provider.push(ev.task, existing)
 
-            if ("removed" in result) {
-                await prisma.taskTarget.upsert({
-                    where: key(task.id),
-                    create: { taskId: task.id, targetId: instance.id, state: "REMOVED_IN_TARGET" },
-                    update: { state: "REMOVED_IN_TARGET", lastError: null }
-                })
-                counts.removed++
+            if ("held" in result) {
+                if (!existing) {
+                    throw new Error("The target held a task it has no copy of")
+                }
+
+                // What was last written stays on record. The target is asked again on every
+                // run, so the Task is updated once the user takes the mark away
+                await prisma.taskTarget.update({ where: key(task.id), data: { state: "HELD", lastError: null } })
+                counts.held++
                 continue
             }
 
@@ -207,7 +210,7 @@ export async function publishToTarget(prisma: PublishStore, log: Log, target: Ac
                 create: { taskId: task.id, targetId: instance.id, ...written },
                 update: written
             })
-            counts[existing ? "updated" : "created"]++
+            counts[(result.created ?? existing === null) ? "created" : "updated"]++
         } catch (err) {
             counts.failed++
             log.error({ err, task: task.id }, "Failed to push task")
@@ -218,7 +221,7 @@ export async function publishToTarget(prisma: PublishStore, log: Log, target: Ac
 
             const reason = err instanceof PushError || err instanceof TargetAuthExpiredError ? err.message : PUSH_FAILED
             try {
-                // What is known of the remote task stays, so the next attempt updates it instead of creating another
+                // Where the copy was stays on record, so the next attempt updates it instead of creating another
                 await prisma.taskTarget.upsert({
                     where: key(task.id),
                     create: { taskId: task.id, targetId: instance.id, state: "FAILED", lastError: reason },

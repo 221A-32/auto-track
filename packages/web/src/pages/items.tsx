@@ -24,8 +24,8 @@ function targetState(task: Task, target: ProviderInstance): { text: string; tone
             return { text: "Synced", tone: "ok" }
         case "FAILED":
             return { text: "Failed", tone: "error" }
-        case "REMOVED_IN_TARGET":
-            return { text: "Removed in target", tone: "neutral" }
+        case "HELD":
+            return { text: "Held in target", tone: "neutral" }
         default:
             // Nothing was published yet. Nothing will be for an excluded item, nor for one whose source is gone.
             return task.excludedBy.length > 0 || task.sourceId === null

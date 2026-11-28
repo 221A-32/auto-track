@@ -317,7 +317,7 @@ export function providerPage(api: ProviderApi, words: ProviderPageWords): Compon
                                         {result => (
                                             <p class={layout["muted"]}>
                                                 Last run: {result().created} created · {result().updated} updated · {result().failed} failed
-                                                <Show when={result().removed > 0}> · {result().removed} removed in the list</Show>
+                                                <Show when={result().held > 0}> · {result().held} held in the list</Show>
                                             </p>
                                         )}
                                     </Show>

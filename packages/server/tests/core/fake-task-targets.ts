@@ -6,7 +6,7 @@ export interface TaskTargetRow {
     targetId: string
     remoteId: string | null
     version: string | null
-    state: "SYNCED" | "FAILED" | "REMOVED_IN_TARGET"
+    state: "SYNCED" | "FAILED" | "HELD"
     contentHash: string | null
     lastError: string | null
     lastPushedAt: Date | null
@@ -38,6 +38,12 @@ export function fakeTaskTargets() {
                 const row = existing
                     ? { ...existing, ...update }
                     : { remoteId: null, version: null, contentHash: null, lastError: null, lastPushedAt: null, ...create }
+                rows.set(key, row)
+                return row
+            },
+            update: async ({ where, data }: { where: { taskId_targetId: { taskId: string; targetId: string } }; data: Partial<TaskTargetRow> }) => {
+                const key = keyOf(where.taskId_targetId.taskId, where.taskId_targetId.targetId)
+                const row = { ...rows.get(key)!, ...data }
                 rows.set(key, row)
                 return row
             }

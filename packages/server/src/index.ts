@@ -4,7 +4,7 @@
 export { Events } from './plugins/events'
 export { ProviderInstanceError, ProviderRejection } from './core/providers'
 export { SourceAuthExpiredError } from './core/source-provider'
-export { PushError, TargetAuthExpiredError } from './core/target-provider'
+export { anchorOf, anchorTag, PushError, TargetAuthExpiredError } from './core/target-provider'
 export { getAppInstance } from './main'
 
 export type { AutoTrack } from './core'
