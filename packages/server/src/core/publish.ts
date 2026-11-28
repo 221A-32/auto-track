@@ -17,7 +17,7 @@ import { PushError, TargetAuthExpiredError, type PushedTask, type RemoteTask } f
  * also after a restart, starts from there.
  *
  * The record tells what was last written and how that went. Which remote task is the copy
- * of a Task is not the record's to say: the target tells by the anchor it wrote into it,
+ * of a Task is not the record's to say: the target tells by the tag it wrote into it,
  * and the remote id in the record only saves it the search.
  */
 

@@ -35,7 +35,7 @@ model Task {
 }
 
 /// What the core last wrote of a Task to one target, and how that went. Which remote task
-/// is the copy of the Task is told by the anchor the target wrote into it, not by this
+/// is the copy of the Task is told by the tag the target wrote into it, not by this
 /// record: `remoteId` only saves the target the search.
 model TaskTarget {
   id        String   @id @default(uuid(7))
@@ -49,7 +49,7 @@ model TaskTarget {
   targetId String
 
   /// Where the copy was last time; null while none was ever made there. The remote task
-  /// may be gone since, or no longer carry the anchor: then a new one is made
+  /// may be gone since, or no longer carry the tag: then a new one is made
   remoteId     String?
   /// What the target needs to change the remote task safely, e.g. an ETag; means nothing to the core
   version      String?

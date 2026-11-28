@@ -2,7 +2,7 @@ import pino from 'pino'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { ActiveTarget } from '../../src/core/providers'
 import { availabilityOf, contentHash, exclusionsOf, publishToTarget, type PullState } from '../../src/core/publish'
-import { anchorOf, anchorTag, PushError, TargetAuthExpiredError, type PushedTask, type PushResult, type RemoteTask } from '../../src/core/target-provider'
+import { metadataTag, PushError, TargetAuthExpiredError, type PushedTask, type PushResult, type RemoteTask } from '../../src/core/target-provider'
 import { Events } from '../../src/plugins/events'
 import { fakeTaskTargets } from './fake-task-targets'
 
@@ -33,11 +33,11 @@ function task(id: string, fields: Partial<PushedTask> = {}): PushedTask {
     }
 }
 
-/** A remote task: `anchor` is null once the user removed it, `held` is set once they marked it */
+/** A remote task: `tag` is null once the user removed it, `held` is set once they marked it */
 interface RemoteCopy {
     title: string
     version: number
-    anchor: string | null
+    tag: string | null
     held?: boolean
 }
 
@@ -63,10 +63,10 @@ function fakeTarget(id = "target-1") {
                 }
 
                 const found = existing ? remote.get(existing.remoteId) : undefined
-                const copy = found?.anchor === anchorOf(it) ? found : undefined
+                const copy = found?.tag === metadataTag(it) ? found : undefined
                 if (!existing || !copy) {
                     const remoteId = `remote-${nextId++}`
-                    remote.set(remoteId, { title: it.title, version: 1, anchor: anchorOf(it) })
+                    remote.set(remoteId, { title: it.title, version: 1, tag: metadataTag(it) })
                     return { remoteId, version: "1", created: true }
                 }
                 if (copy.held) {
@@ -120,7 +120,7 @@ describe("publishToTarget", () => {
         expect(await publish([ task("a", { title: "Renamed" }) ])).toMatchObject({ created: 0, updated: 1, unchanged: 0 })
 
         expect(list.calls).toEqual([ { task: "a", existing: { remoteId: "remote-1", version: "1" } } ])
-        expect(list.remote.get("remote-1")).toEqual({ title: "Renamed", version: 2, anchor: "at:a" })
+        expect(list.remote.get("remote-1")).toEqual({ title: "Renamed", version: 2, tag: "[at:a]" })
         expect(db.record("a", "target-1")).toMatchObject({ version: "2" })
     })
 
@@ -155,24 +155,24 @@ describe("publishToTarget", () => {
         expect(list.remote.size).toBe(0)
 
         expect(await publish([ task("a", { title: "Renamed" }) ])).toMatchObject({ created: 1, updated: 0 })
-        expect(list.remote.get("remote-2")).toMatchObject({ title: "Renamed", anchor: "at:a" })
+        expect(list.remote.get("remote-2")).toMatchObject({ title: "Renamed", tag: "[at:a]" })
         expect(db.record("a", "target-1")).toMatchObject({ state: "SYNCED", remoteId: "remote-2", version: "1" })
     })
 
-    it("makes a new copy when the anchor is gone from the old one, which it leaves alone", async () => {
+    it("makes a new copy when the tag is gone from the old one, which it leaves alone", async () => {
         await publish([ task("a") ])
-        list.remote.get("remote-1")!.anchor = null
+        list.remote.get("remote-1")!.tag = null
 
         expect(await publish([ task("a", { title: "Renamed" }) ])).toMatchObject({ created: 1, updated: 0 })
 
         expect(list.remote.get("remote-1")).toMatchObject({ title: "Title of a", version: 1 })
-        expect(list.remote.get("remote-2")).toMatchObject({ title: "Renamed", anchor: "at:a" })
+        expect(list.remote.get("remote-2")).toMatchObject({ title: "Renamed", tag: "[at:a]" })
         expect(db.record("a", "target-1")).toMatchObject({ remoteId: "remote-2" })
     })
 
     it("does not take the copy of another task for its own", async () => {
         await publish([ task("a") ])
-        list.remote.get("remote-1")!.anchor = anchorOf({ id: "b" })
+        list.remote.get("remote-1")!.tag = metadataTag({ id: "b" })
 
         expect(await publish([ task("a", { title: "Renamed" }) ])).toMatchObject({ created: 1 })
         expect(list.remote.get("remote-1")).toMatchObject({ title: "Title of a" })
@@ -206,8 +206,8 @@ describe("publishToTarget", () => {
         expect(db.record("a", "target-1")).toMatchObject({ state: "FAILED", remoteId: null })
     })
 
-    it("puts the anchor of a task in brackets for text", () => {
-        expect(anchorTag({ id: "0193-abc" })).toBe("[at:0193-abc]")
+    it("tags a task with its id in brackets", () => {
+        expect(metadataTag({ id: "0193-abc" })).toBe("[at:0193-abc]")
     })
 
     it("records a failure with the reason the target gives, and publishes the rest", async () => {

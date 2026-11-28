@@ -275,7 +275,7 @@ One card per course, courses in use first. Under the short name the card lists t
 
 **Publication.** For each eligible item and target: create a task if the item has none there, update it if title, description, due, or link changed, otherwise leave it alone. A task's completion state is read and preserved on every update and never copied anywhere.
 
-**Anchor.** Every task AutoTrack creates carries an anchor, `at:` followed by the id of the item. The target puts it where it fits: a field the user does not see if there is one, otherwise in brackets in the notes, as `[at:…]`. The task of an item in a target is the one AutoTrack last wrote there, as long as it still carries the anchor of that item; only such a task is ever touched. AutoTrack remembers where it last wrote the task, which saves a search, and what it wrote, which tells whether anything changed.
+**Tag.** Every task AutoTrack creates carries a tag, `[at:…]` with the id of the item. The target puts it where it fits: a field the user does not see if there is one, otherwise in the notes. The task of an item in a target is the one AutoTrack last wrote there, as long as it still carries the tag of that item; only such a task is ever touched. AutoTrack remembers where it last wrote the task, which saves a search, and what it wrote, which tells whether anything changed.
 
 **Retention.** AutoTrack never deletes a task.
 
@@ -288,7 +288,7 @@ One card per course, courses in use first. Under the short name the card lists t
 | Rule removed or disabled | Resume updates with the existing records; completion preserved. |
 | User completes a task | Field updates still apply; completion untouched; other targets and the source unchanged. |
 | User deletes a task in a target | Created again, once the item next changes; until then nothing is written, so the deletion goes unnoticed. Excluding the item is the way to keep it away. |
-| User removes or changes the anchor of a task | The task is theirs from then on and is never touched again. Once the item next changes, a new task is created next to it. |
+| User removes or changes the tag of a task | The task is theirs from then on and is never touched again. Once the item next changes, a new task is created next to it. |
 | User marks a task as held (how is up to the target) | Not updated while the mark is there; per-target state Held in target. Updates resume once the mark is taken away. |
 | Target fails | Other targets proceed; Retry republishes that target only. |
 | Credentials expire | Source Expired or target Sign-in required; data and records kept until renewed. |

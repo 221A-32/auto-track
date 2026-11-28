@@ -22,7 +22,7 @@ the real HTTP API exists.
 | `evTaskDelete` | Cancels deleting titles containing `[keep]` |
 | `evTaskFilter` | A rule for every target: Tasks whose title contains one of `excludeTitles` of the plugin config are excluded |
 | `evTaskPush` | A rule for one target: keeps the types in a target's `excludeTypes` away from it |
-| Publishing contract | `ExampleTarget` returns an id and a version per Task, lays the course out as a category or, with `prefixCourse`, as a prefix of the title, writes the anchor of the Task into the task it makes and only updates one that still carries it. `DELETE /targets/:id/received/:remoteId` deletes a task as its user would, `PATCH` with `{"held": true}` holds it and with `{"anchor": false}` removes its anchor |
+| Publishing contract | `ExampleTarget` returns an id and a version per Task, lays the course out as a category or, with `prefixCourse`, as a prefix of the title, writes the tag of the Task into the task it makes and only updates one that still carries it. `DELETE /targets/:id/received/:remoteId` deletes a task as its user would, `PATCH` with `{"held": true}` holds it and with `{"tag": false}` removes its tag |
 | `PushError`, `TargetAuthExpiredError` | `failOnTitle` fails one Task with a reason for the user; `signedOut` makes the target need a sign-in |
 | AssetRouter | Serves `web/` at `/plugin/assets/%40auto-track%2Fplugin-example/` |
 

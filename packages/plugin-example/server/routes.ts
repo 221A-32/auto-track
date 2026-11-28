@@ -130,7 +130,7 @@ export function registerRoutes(fastify: Fastify, ctx: Context): void {
         })
 
         // Change a task in the list as its user would: `held` marks it as not to be updated
-        // any more, and `anchor: false` removes its anchor, after which it is no longer the
+        // any more, and `tag: false` removes its tag, after which it is no longer the
         // copy of its Task and a new one is made next to it
         f.patch("/targets/:id/received/:remoteId", async (req, rep) => {
             const found = receivedTask(req.params)
@@ -138,10 +138,10 @@ export function registerRoutes(fastify: Fastify, ctx: Context): void {
                 return rep.code(404).send(noSuchTask)
             }
 
-            const change = z.object({ held: z.boolean().optional(), anchor: z.literal(false).optional() }).parse(req.body)
+            const change = z.object({ held: z.boolean().optional(), tag: z.literal(false).optional() }).parse(req.body)
             found.task.held = change.held ?? found.task.held
-            if (change.anchor === false) {
-                found.task.anchor = null
+            if (change.tag === false) {
+                found.task.tag = null
             }
 
             return { remoteId: found.remoteId, ...found.task }

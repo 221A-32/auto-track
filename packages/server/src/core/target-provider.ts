@@ -16,31 +16,22 @@ export interface TaskCourse {
 export type PushedTask = Task & { course: TaskCourse }
 
 /**
- * The anchor of a Task: what a target writes into the remote task it makes of it, and what
+ * The tag of a Task: what a target writes into the remote task it makes of it, and what
  * tells that a remote task is still the copy of that Task. It never changes for a Task.
  *
  * Where it goes is the target's to decide: a field the user does not see if the target has
- * one, such as the `UID` of a calendar entry, or else `anchorTag` somewhere in the text.
+ * one, such as the `UID` of a calendar entry, or else somewhere in the text, e.g. as the
+ * last line of the notes.
  *
- * @returns the anchor, `at:` followed by the id of the Task
+ * @returns the tag: `at:` followed by the id of the Task, in square brackets, e.g. `[at:0193…]`
  */
-export function anchorOf(task: Pick<Task, "id">): string {
-    return `at:${task.id}`
-}
-
-/**
- * The anchor of a Task in the form that goes into text the user can see and edit, e.g. the
- * last line of the notes of a remote task.
- *
- * @returns the anchor in square brackets, e.g. `[at:0193…]`
- */
-export function anchorTag(task: Pick<Task, "id">): string {
-    return `[${anchorOf(task)}]`
+export function metadataTag(task: Pick<Task, "id">): string {
+    return `[at:${task.id}]`
 }
 
 /**
  * Where the core last saw the copy of a Task in a target. It is a pointer that saves a
- * search, not a promise: the remote task may be gone, or no longer carry the anchor.
+ * search, not a promise: the remote task may be gone, or no longer carry the tag.
  */
 export interface RemoteTask {
     /** Id of the task on the target, as `push` returned it */
@@ -98,13 +89,13 @@ export interface TargetProvider {
      * Write one Task to the target: update its copy there, or make one.
      *
      * The copy of a Task is the remote task `existing` points to, as long as that one still
-     * carries the anchor of the Task (`anchorOf`). If `existing` is null, the remote task is
-     * gone, or its anchor is missing or another one, there is no copy: a new remote task is
-     * made, with the anchor, and the old one is left as it is. So a task the user deleted
-     * in the target comes back, and one whose anchor they removed is theirs from then on.
+     * carries the tag of the Task (`metadataTag`). If `existing` is null, the remote task is
+     * gone, or its tag is missing or another one, there is no copy: a new remote task is
+     * made, with the tag, and the old one is left as it is. So a task the user deleted
+     * in the target comes back, and one whose tag they removed is theirs from then on.
      *
      * A target may offer the user a way to mark a copy as not to be updated any more, e.g. a
-     * word added to the anchor or a category; what that is, is the target's to decide. A
+     * word added to the tag or a category; what that is, is the target's to decide. A
      * marked copy is not written, and `{ held: true }` is returned.
      *
      * The core calls this only when there is something to do: the Task was never written
@@ -124,7 +115,7 @@ export interface TargetProvider {
      * @throws PushError to tell the user why this Task could not be written; anything else
      *         is logged and shown as a failure without a reason
      * @pre `{ held: true }` is only returned if `existing` is not null
-     * @post on a returned id, the remote task holds `task` and its anchor; nothing else in
+     * @post on a returned id, the remote task holds `task` and its tag; nothing else in
      *       the target has changed
      * @post on `{ held: true }`, nothing in the target has changed
      */

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import {
-    anchorOf, PushError, TargetAuthExpiredError,
+    metadataTag, PushError, TargetAuthExpiredError,
     type PushedTask, type PushResult, type RemoteTask, type TargetProvider, type TargetProviderFactory, type TargetProviderInstance
 } from '@auto-track/server'
 import { TargetConfig } from './config'
@@ -14,8 +14,8 @@ export interface ReceivedTask {
     category: string | null
     /** Counts how often the task was written */
     version: number
-    /** The anchor of the Task it is the copy of; null once the user removed it, as through the debug route */
-    anchor: string | null
+    /** The tag of the Task it is the copy of; null once the user removed it, as through the debug route */
+    tag: string | null
     /** Whether the user marked it as not to be updated any more; a real list might use a category for that */
     held: boolean
 }
@@ -23,7 +23,7 @@ export interface ReceivedTask {
 /**
  * A task list in memory. It shows what a real target does with a Task: lay it out its own way,
  * here with the short name of the course as a category or, with `prefixCourse`, in front of
- * the title; write the anchor of the Task into the task it makes, and only update a task
+ * the title; write the tag of the Task into the task it makes, and only update a task
  * that still carries it; leave a task the user holds as it is; and return an id and a
  * version for the core to hand back.
  *
@@ -53,10 +53,10 @@ export class ExampleTarget implements TargetProvider {
             throw new TargetAuthExpiredError("The example target is configured as signed out. Edit it to sign in again.")
         }
 
-        // The task the core points to is only the copy of this Task while it carries its anchor
-        const anchor = anchorOf(task)
+        // The task the core points to is only the copy of this Task while it carries its tag
+        const tag = metadataTag(task)
         const found = existing ? this.received.get(existing.remoteId) : undefined
-        const copy = existing && found?.anchor === anchor ? { remoteId: existing.remoteId, task: found } : null
+        const copy = existing && found?.tag === tag ? { remoteId: existing.remoteId, task: found } : null
         if (copy?.task.held) {
             return { held: true }
         }
@@ -71,7 +71,7 @@ export class ExampleTarget implements TargetProvider {
                 ? { title: `[${label}] ${task.title}`, category: null }
                 : { title: task.title, category: label }),
             version,
-            anchor,
+            tag,
             held: false
         })
 
