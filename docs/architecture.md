@@ -58,10 +58,10 @@ Credentials (cookies, CalDAV passwords, MSAL token caches) are stored by the bac
 1. Acquire the single run lock. If held, a manual request returns "already running" and a scheduled tick is skipped.
 2. For each enabled source: fetch all pages. On any failure keep the previous snapshot and mark the source stale or expired. On success upsert items, mark seen items present and unseen items missing.
 3. Evaluate rules over all items and compute the eligible collection.
-4. For each enabled target, independently: create tasks for eligible items without a mapping, update tasks whose source fields changed, skip the rest. Use the target's version tag to avoid overwriting a concurrent completion change. Record created, updated, failed, and removed-in-target counts.
+4. For each enabled target, independently: create tasks for eligible items that have none there, update tasks whose source fields changed, skip the rest. A task is only updated while it still carries the anchor of its item; otherwise a new one is created. Use the target's version tag to avoid overwriting a concurrent completion change. Record created, updated, failed, and removed-in-target counts.
 5. Save the run and release the lock.
 
-A target failure never rolls back another target. Retrying a target reruns step 4 for that connection only. Mappings are the source of truth for "managed by AutoTrack"; tasks without a mapping are never touched.
+A target failure never rolls back another target. Retrying a target reruns step 4 for that connection only. A task in a target is managed by AutoTrack while it carries the anchor of its item; tasks without it are never touched. A mapping records where the task was last written and what was written, not which task it is.
 
 ## Layout
 

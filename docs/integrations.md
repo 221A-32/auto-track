@@ -49,14 +49,14 @@ PrairieLearn and PrairieTest are planned for future support, and their adapters 
 
 | Item field | VTODO property |
 | --- | --- |
-| Identity | `UID` (stable, derived from item identity) |
+| Anchor | `UID` |
 | Title | `SUMMARY` |
 | Course, type, link | `DESCRIPTION` |
 | Due | `DUE` (date-time with timezone when available, otherwise date) |
 | Link | `URL` |
 | Completion | `STATUS`, `COMPLETED`, `PERCENT-COMPLETE` are read, never written |
 
-- **Updates:** `PUT` with `If-Match: <etag>`; on `412` re-read the resource, merge completion properties, and retry once. A `404` on update marks the mapping removed in target.
+- **Updates:** `PUT` with `If-Match: <etag>`; on `412` re-read the resource, merge completion properties, and retry once. On a `404`, or a `UID` that is not the anchor of the item, a new resource is created.
 
 ## Microsoft To Do (target)
 
@@ -68,10 +68,11 @@ PrairieLearn and PrairieTest are planned for future support, and their adapters 
 | --- | --- |
 | Title | `title` |
 | Course, type, link | `body.content` (text) and `linkedResources[0]` |
+| Anchor | `linkedResources[0].externalId` |
 | Due | `dueDateTime` (date and timezone; the To Do app shows the date only) |
 | Completion | `status`, `completedDateTime` are read, never written |
 
-- **Lists:** `GET /me/todo/lists` for destination selection; tasks live under `/me/todo/lists/{id}/tasks`. A `404` on update marks the mapping removed in target.
+- **Lists:** `GET /me/todo/lists` for destination selection; tasks live under `/me/todo/lists/{id}/tasks`. On a `404`, or a task without the anchor of the item, a new task is created.
 
 ## References
 

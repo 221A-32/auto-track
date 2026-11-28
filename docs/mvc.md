@@ -20,7 +20,7 @@ The MVC model will be divided into several submodules:
             + TargetProvider should receive Task instance, with its course, as the `PushedTask` of `push`
     + TaskTarget
         - Source: `packages/server/prisma/models/task.prisma`
-        - Description: Represent the copy of a Task in one target: the id and version of the remote task, the fingerprint of the content last written, and whether the last attempt succeeded, failed or found the task deleted by the user. A task in a target without such a record is never touched
+        - Description: Represent what the core last wrote of a Task to one target: where the remote task was, its version, the fingerprint of the content written, and whether the last attempt succeeded, failed or found the copy held by the user. Which remote task is the copy of the Task is told by the anchor in it, not by this record
         - Access:
             + CoreController should create and update TaskTarget instance from what `TargetProvider.push` returns or throws (`packages/server/src/core/publish.ts`)
             + TargetProvider should not read or write it; `push` is handed the remote id and version it returned last time
@@ -99,10 +99,10 @@ The MVC model will be divided into several submodules:
             + Other components should look up loaded plugins via `getPlugin` and `listPlugins`
     + Publishing
         - Source: `packages/server/src/core/publish.ts`, called by the builtin sync (`packages/server/src/core/builtin/sync.ts`)
-        - Description: Get Tasks from the database into targets. A Task is first asked to be excluded from every target (`evTaskFilter`), then, per target, held back or changed by plugins (`evTaskPush`). The target is only called when the Task is new there, changed since it was last written, or failed last time, and never for a task the user deleted there. What the target answers is recorded as TaskTarget and as the status of the target
+        - Description: Get Tasks from the database into targets. A Task is first asked to be excluded from every target (`evTaskFilter`), then, per target, held back or changed by plugins (`evTaskPush`). The target is only called when the Task is new there, changed since it was last written, failed last time, or was held by the user there. The target writes the anchor of the Task into the remote task it makes and only updates a remote task that still carries it; otherwise it makes a new one. What the target answers is recorded as TaskTarget and as the status of the target
         - Access:
             + Plugins should exclude a Task from every target by calling `exclude` with a reason on `evTaskFilter`; the reason is shown to the user
-            + TargetProvider should return the id and version of the remote task from `push`, or `{ removed: true }`; throw `PushError` to tell the user why a Task failed and `TargetAuthExpiredError` when its credentials ran out
+            + TargetProvider should write `anchorOf(task)` into the remote task and return its id and version from `push`, or `{ held: true }` for a copy the user marked as not to be updated; throw `PushError` to tell the user why a Task failed and `TargetAuthExpiredError` when its credentials ran out
             + TargetProvider should lay a Task out its own way, e.g. the short name of the course as a category or as a prefix of the title, and change `fingerprint` when it would lay Tasks out differently
             + SourceProvider may tell the time span a pull covers via `pullWindow`, so that a Task due outside it is not taken to be gone
     + CoreScheduler
